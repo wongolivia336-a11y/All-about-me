@@ -3,9 +3,9 @@ import { RoundedBox } from "@react-three/drei";
 import { MeshStandardMaterial } from "three";
 import { Hotspot } from "../interaction/Hotspot";
 import { layout } from "./layout";
-import { makeWood } from "./textures";
+import { disposeSurfaceMaps, makeWood } from "./textures";
 import { eachChiselMaterial, useChiselModelNode } from "./chiselModelNodes";
-import { makeChiselCorkTexture, makeChiselNoteTexture, type ChiselNoteStyle } from "./chiselArtDirection";
+import { makeChiselBlankNoteTexture, makeChiselCorkTexture } from "./chiselArtDirection";
 /** Deterministic pseudo-random, so the books don't reshuffle on every render. */
 const rnd = (seed: number) => {
   const x = Math.sin(seed * 127.1) * 43758.5453;
@@ -27,6 +27,12 @@ export function Bookshelf() {
   const { pos, rotY } = layout.shelf;
   const oak = useMemo(() => makeWood("#c9a375", "#966c3e", [2, 1]), []);
   const backPanel = useMemo(() => makeWood("#c2a07c", "#8e6b42", [3, 2]), []);
+
+  useEffect(() => () => {
+    disposeSurfaceMaps(oak);
+    disposeSurfaceMaps(backPanel);
+  }, [backPanel, oak]);
+
   const W = 1.17; // inner width
   const D = 0.3;
   const H = 1.85;
@@ -40,8 +46,9 @@ export function Bookshelf() {
             <boxGeometry args={[0.03, H, D]} />
             <meshStandardMaterial
               map={oak.map}
-              bumpMap={oak.bumpMap}
-              bumpScale={0.2}
+              normalMap={oak.normalMap}
+              normalScale={[0.1, 0.1]}
+              roughnessMap={oak.roughnessMap}
               roughness={0.58}
             />
           </mesh>
@@ -51,8 +58,9 @@ export function Bookshelf() {
           <boxGeometry args={[W + 0.03, H, 0.014]} />
           <meshStandardMaterial
             map={backPanel.map}
-            bumpMap={backPanel.bumpMap}
-            bumpScale={0.2}
+            normalMap={backPanel.normalMap}
+            normalScale={[0.1, 0.1]}
+            roughnessMap={backPanel.roughnessMap}
             roughness={0.82}
           />
         </mesh>
@@ -62,8 +70,9 @@ export function Bookshelf() {
             <boxGeometry args={[W, 0.028, D]} />
             <meshStandardMaterial
               map={oak.map}
-              bumpMap={oak.bumpMap}
-              bumpScale={0.2}
+              normalMap={oak.normalMap}
+              normalScale={[0.1, 0.1]}
+              roughnessMap={oak.roughnessMap}
               roughness={0.58}
             />
           </mesh>
@@ -166,20 +175,15 @@ export function Corkboard() {
   const board = useChiselModelNode("BOARD_about_cork");
   const cork = useMemo(makeChiselCorkTexture, []);
   const notesArtwork = useMemo(
-    () => ({
-      city: makeChiselNoteTexture("city"),
-      botanical: makeChiselNoteTexture("botanical"),
-      blueprint: makeChiselNoteTexture("blueprint"),
-      coral: makeChiselNoteTexture("coral"),
-    }),
+    () => Array.from({ length: 4 }, (_, index) => makeChiselBlankNoteTexture(index)),
     [],
   );
   const notes = useMemo(
     () => [
-      { x: -0.235, y: 0.105, w: 0.205, h: 0.155, angle: -0.045, style: "city" as const },
-      { x: 0.018, y: 0.105, w: 0.17, h: 0.205, angle: 0.035, style: "botanical" as const },
-      { x: 0.235, y: 0.095, w: 0.205, h: 0.155, angle: -0.028, style: "blueprint" as const },
-      { x: -0.12, y: -0.145, w: 0.19, h: 0.12, angle: 0.035, style: "coral" as const },
+      { x: -0.235, y: 0.105, w: 0.205, h: 0.155, angle: -0.045 },
+      { x: 0.018, y: 0.105, w: 0.17, h: 0.205, angle: 0.035 },
+      { x: 0.235, y: 0.095, w: 0.205, h: 0.155, angle: -0.028 },
+      { x: -0.12, y: -0.145, w: 0.19, h: 0.12, angle: 0.035 },
     ],
     [],
   );
@@ -217,7 +221,7 @@ export function Corkboard() {
             <mesh castShadow receiveShadow>
               <boxGeometry args={[note.w, note.h, 0.005]} />
               <meshStandardMaterial
-                map={notesArtwork[note.style as ChiselNoteStyle]}
+                map={notesArtwork[index]}
                 roughness={0.96}
                 metalness={0}
               />

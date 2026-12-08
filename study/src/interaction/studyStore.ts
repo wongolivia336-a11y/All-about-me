@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import type { Collection } from "../data/library";
 import type { HotspotId } from "../data/hotspots";
 import {
   DEFAULT_LAMP_BRIGHTNESS,
@@ -17,8 +16,6 @@ import {
 interface StudyState {
   /** which object the camera is pushed into, if any */
   focused: HotspotId | null;
-  /** a one-shot request from a physical object to the DOM Index */
-  archiveRequest: Collection | null;
   /** ambient time of day; this never follows a local task-light action */
   isNight: boolean;
   /** physical switch state; never inferred from a brightness adjustment */
@@ -43,7 +40,6 @@ interface StudyState {
 
 let state: StudyState = {
   focused: null,
-  archiveRequest: null,
   isNight: initialNightMode(),
   lampPower: false,
   lampPowerRevision: 0,
@@ -79,9 +75,6 @@ function initialNightMode() {
 }
 
 export const focus = (id: HotspotId | null) => setState({ focused: id });
-export const requestArchive = (collection: Collection) =>
-  setState({ archiveRequest: collection, focused: null });
-export const clearArchiveRequest = () => setState({ archiveRequest: null });
 export const setNightMode = (isNight: boolean) => {
   if (state.isNight !== isNight) setState({ isNight });
 };
@@ -187,8 +180,6 @@ export function useStudy() {
   return {
     ...snapshot,
     focus,
-    requestArchive,
-    clearArchiveRequest,
     setNightMode,
     setLampBrightness,
     toggleLampPower,

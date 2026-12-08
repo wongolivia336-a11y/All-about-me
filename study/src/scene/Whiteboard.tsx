@@ -1,22 +1,19 @@
 import { useEffect, useMemo } from "react";
 import { Hotspot } from "../interaction/Hotspot";
-import { requestArchive } from "../interaction/studyStore";
 import { layout } from "./layout";
 import { useChiselModelNode } from "./chiselModelNodes";
 import { makeChiselWhiteboardTexture } from "./chiselArtDirection";
+import { useLanguage } from "../i18n";
 const W = 0.8928;
 const H = 0.624;
 export function Whiteboard() {
-  const drawing = useMemo(makeChiselWhiteboardTexture, []);
+  const { language } = useLanguage();
+  const drawing = useMemo(() => makeChiselWhiteboardTexture(language), [language]);
   const boardModel = useChiselModelNode("BOARD_research_whiteboard");
   const { pos } = layout.whiteboard;
   useEffect(() => () => drawing.dispose(), [drawing]);
   return (
-    <Hotspot
-      id="whiteboard"
-      onSelect={() => requestArchive("research")}
-      labelAt={[pos[0], pos[1] + 0.44, pos[2]]}
-    >
+    <Hotspot id="whiteboard" labelAt={[pos[0], pos[1] + 0.44, pos[2]]}>
       <group position={[pos[0], pos[1], pos[2]]}>
         <primitive object={boardModel} dispose={null} />
         <mesh position={[0, 0, 0.0215]}>

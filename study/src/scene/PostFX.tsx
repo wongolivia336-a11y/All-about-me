@@ -1,4 +1,4 @@
-import { Bloom, EffectComposer, N8AO, SMAA, Vignette } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, N8AO, Noise, SMAA, Vignette } from "@react-three/postprocessing";
 import { usePostFXLighting } from "../interaction/studyStore";
 import { sceneDebug } from "./debug";
 
@@ -20,11 +20,12 @@ export function PostFX() {
   // Time of day establishes the spatial mood. The dimmer only adds a subtle
   // local response, so a daytime task light cannot accidentally turn the
   // complete room into a night-grade post-processing treatment.
-  const aoIntensity = isNight ? 2.45 + effectiveBrightness * 0.25 : 2.35;
+  const aoIntensity = isNight ? 1.9 + effectiveBrightness * 0.2 : 1.8;
   const bloomIntensity = isNight
     ? 0.16 + effectiveBrightness * 0.82
     : 0.06 + effectiveBrightness * 0.35;
-  const vignetteDarkness = isNight ? 0.52 - effectiveBrightness * 0.13 : 0.34;
+  const vignetteDarkness = isNight ? 0.37 - effectiveBrightness * 0.08 : 0.2;
+  const grainOpacity = isNight ? 0.022 : 0.012;
 
   return (
     <EffectComposer multisampling={0}>
@@ -47,6 +48,7 @@ export function PostFX() {
         luminanceSmoothing={0.16}
         mipmapBlur
       />}
+      <Noise opacity={grainOpacity} />
       {sceneDebug.vignetteEnabled && <Vignette offset={0.28} darkness={vignetteDarkness} />}
       {sceneDebug.smaaEnabled && <SMAA />}
     </EffectComposer>

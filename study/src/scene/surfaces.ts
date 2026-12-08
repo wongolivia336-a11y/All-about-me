@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { makeSurfaceMaps, type SurfaceMaps } from "./textures";
 
 /**
  * Drawn surfaces: sketchbook pages, the whiteboard, and the ring a mug leaves
@@ -201,33 +202,95 @@ export function makeWhiteboard() {
   return texture(c);
 }
 
-/** A dried ring, drawn with alpha so it sits on the desk as a stain. */
-export function makeCoffeeRing() {
-  const S = 256;
-  const { c, ctx } = canvas(S, S);
-  ctx.clearRect(0, 0, S, S);
-
+/** A dried ring whose single mask drives its stain, deposit and matte residue. */
+export function makeCoffeeRing(): SurfaceMaps {
+  const S = 512;
+  const { c: colorCanvas, ctx: colorCtx } = canvas(S, S);
+  const { ctx: maskCtx } = canvas(S, S);
+  const { c: heightCanvas, ctx: heightCtx } = canvas(S, S);
+  const { c: roughnessCanvas, ctx: roughnessCtx } = canvas(S, S);
   const cx = S / 2;
   const cy = S / 2;
-  // the rim is darkest — coffee dries outward and concentrates at the edge
-  const g = ctx.createRadialGradient(cx, cy, S * 0.3, cx, cy, S * 0.42);
-  g.addColorStop(0, "rgba(90,58,34,0)");
-  g.addColorStop(0.72, "rgba(90,58,34,0.05)");
-  g.addColorStop(0.9, "rgba(84,52,30,0.34)");
-  g.addColorStop(1, "rgba(90,58,34,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, S, S);
 
-  // break the ring up so it is not a perfect circle
-  ctx.globalCompositeOperation = "destination-out";
-  for (let i = 0; i < 26; i++) {
-    const a = rand(i) * Math.PI * 2;
-    const r = S * (0.36 + rand(i + 0.5) * 0.08);
-    ctx.beginPath();
-    ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 4 + rand(i + 1) * 9, 0, Math.PI * 2);
-    ctx.fill();
+  heightCtx.fillStyle = "#808080";
+  heightCtx.fillRect(0, 0, S, S);
+  roughnessCtx.fillStyle = "#c7c7c7";
+  roughnessCtx.fillRect(0, 0, S, S);
+
+  const steps = 128;
+  for (let i = 0; i <= steps; i++) {
+    const angle = (i / steps) * Math.PI * 2;
+    const radius = S * (
+      0.358
+      + Math.sin(angle * 3 + 0.7) * 0.009
+      + Math.sin(angle * 7 - 1.2) * 0.004
+      + (rand(i + 180) - 0.5) * 0.004
+    );
+    const x = cx + Math.cos(angle) * radius;
+    const y = cy + Math.sin(angle) * radius * 0.94;
+    if (i === 0) maskCtx.moveTo(x, y);
+    else maskCtx.lineTo(x, y);
   }
-  ctx.globalCompositeOperation = "source-over";
+  maskCtx.closePath();
 
-  return texture(c);
+  // A soft outer bloom, then two uneven deposits where coffee dries darkest.
+  maskCtx.save();
+  maskCtx.filter = "blur(5px)";
+  maskCtx.strokeStyle = "rgba(255,255,255,0.24)";
+  maskCtx.lineWidth = 34;
+  maskCtx.stroke();
+  maskCtx.restore();
+  maskCtx.strokeStyle = "rgba(255,255,255,0.30)";
+  maskCtx.lineWidth = 24;
+  maskCtx.stroke();
+  maskCtx.strokeStyle = "rgba(255,255,255,0.30)";
+  maskCtx.lineWidth = 11;
+  maskCtx.stroke();
+
+  // Wear breaks the rim; small drops feather just beyond it.
+  maskCtx.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 20; i++) {
+    const angle = rand(i + 201) * Math.PI * 2;
+    const radius = S * (0.352 + rand(i + 202) * 0.038);
+    const x = cx + Math.cos(angle) * radius;
+    const y = cy + Math.sin(angle) * radius * 0.94;
+    maskCtx.beginPath();
+    maskCtx.arc(x, y, 3 + rand(i + 203) * 8, 0, Math.PI * 2);
+    maskCtx.fill();
+  }
+  maskCtx.globalCompositeOperation = "source-over";
+  for (let i = 0; i < 24; i++) {
+    const angle = rand(i + 230) * Math.PI * 2;
+    const radius = S * (0.37 + rand(i + 231) * 0.055);
+    const x = cx + Math.cos(angle) * radius;
+    const y = cy + Math.sin(angle) * radius * 0.94;
+    maskCtx.fillStyle = `rgba(255,255,255,${0.05 + rand(i + 232) * 0.09})`;
+    maskCtx.beginPath();
+    maskCtx.arc(x, y, 1.5 + rand(i + 233) * 3.5, 0, Math.PI * 2);
+    maskCtx.fill();
+  }
+
+  const mask = maskCtx.getImageData(0, 0, S, S).data;
+  const color = colorCtx.createImageData(S, S);
+  const height = heightCtx.getImageData(0, 0, S, S);
+  const roughness = roughnessCtx.getImageData(0, 0, S, S);
+  for (let pixel = 0; pixel < S * S; pixel++) {
+    const offset = pixel * 4;
+    const deposit = mask[offset + 3] / 255;
+    color.data[offset] = 86;
+    color.data[offset + 1] = 54;
+    color.data[offset + 2] = 34;
+    color.data[offset + 3] = mask[offset + 3];
+
+    // The same deposit leaves a barely raised, more matte ring on the wood.
+    const relief = Math.round(deposit * 9);
+    height.data[offset] = height.data[offset + 1] = height.data[offset + 2] = 128 + relief;
+    const matte = 199 + Math.round(deposit * 38);
+    roughness.data[offset] = roughness.data[offset + 1] = roughness.data[offset + 2] = matte;
+  }
+  colorCtx.putImageData(color, 0, 0);
+  heightCtx.putImageData(height, 0, 0);
+  roughnessCtx.putImageData(roughness, 0, 0);
+
+  return makeSurfaceMaps(colorCanvas, heightCanvas, roughnessCanvas, [1, 1]);
 }

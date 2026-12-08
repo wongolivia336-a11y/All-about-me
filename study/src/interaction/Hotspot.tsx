@@ -12,11 +12,6 @@ interface Props {
   /** where the floating label sits, in the hotspot's local space */
   labelAt?: [number, number, number];
   /**
-   * Overrides the default push-the-camera-in behaviour. The desk lamp uses
-   * this to flip the lights instead of becoming a destination.
-   */
-  onSelect?: () => void;
-  /**
    * Runs *alongside* the default behaviour rather than replacing it, for
    * objects that react to being touched as well as opening. The cat both
    * startles and opens her panel.
@@ -34,7 +29,6 @@ export function Hotspot({
   id,
   children,
   labelAt = [0, 0.16, 0],
-  onSelect,
   onActivate,
 }: Props) {
   const [hovered, setHovered] = useState(false);
@@ -60,8 +54,7 @@ export function Hotspot({
       onClick={(e) => {
         e.stopPropagation();
         onActivate?.();
-        if (onSelect) onSelect();
-        else focus(isFocused ? null : id);
+        focus(isFocused ? null : id);
       }}
     >
       {children}

@@ -107,8 +107,6 @@ export default function App() {
   const { begin } = useLoading();
   const { language, copy } = useLanguage();
   const {
-    archiveRequest,
-    clearArchiveRequest,
     focused,
     isNight,
     lampPower,
@@ -302,12 +300,6 @@ export default function App() {
     applyIndexRoute(next);
     turnPage("index", false);
   }, [applyIndexRoute, turnPage]);
-
-  useEffect(() => {
-    if (!archiveRequest) return;
-    openIndex(archiveRequest);
-    clearArchiveRequest();
-  }, [archiveRequest, clearArchiveRequest, openIndex]);
 
   useEffect(() => () => settleRoomLoading(), [settleRoomLoading]);
 

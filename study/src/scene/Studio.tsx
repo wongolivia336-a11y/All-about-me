@@ -11,8 +11,8 @@ export function Studio({ isNight }: StudioProps) {
 
   return (
     <>
-      <hemisphereLight args={["#fffaf1", "#b7aa94", isNight ? 0.22 : 1.45]} />
-      <ambientLight color="#fff8ed" intensity={isNight ? 0.1 : 0.65} />
+      <hemisphereLight args={["#fffaf1", "#8e8274", isNight ? 0.12 : 0.5]} />
+      <ambientLight color="#fff4e6" intensity={isNight ? 0.025 : 0.14} />
 
       <directionalLight
         castShadow
@@ -32,14 +32,14 @@ export function Studio({ isNight }: StudioProps) {
 
       <directionalLight
         position={[-4, 2.5, 1.5]}
-        intensity={0.25 * daylight}
-        color="#dce6e7"
+        intensity={0.48 * daylight}
+        color="#d5e5ee"
       />
 
       <Environment key={isNight ? "night" : "day"} resolution={256} frames={1}>
         <Lightformer
           form="rect"
-          intensity={3.4 * environment}
+          intensity={2.8 * environment}
           position={[0, 4, -1]}
           rotation={[Math.PI / 2, 0, 0]}
           scale={[6, 4, 1]}
@@ -47,7 +47,7 @@ export function Studio({ isNight }: StudioProps) {
         />
         <Lightformer
           form="rect"
-          intensity={2.6 * environment}
+          intensity={1.8 * environment}
           position={[-4, 1.8, 0.5]}
           rotation={[0, Math.PI / 2, 0]}
           scale={[5, 3, 1]}
@@ -55,7 +55,7 @@ export function Studio({ isNight }: StudioProps) {
         />
         <Lightformer
           form="rect"
-          intensity={isNight ? 1.25 : 1.5}
+          intensity={isNight ? 1.15 : 1.35}
           position={[3.5, 1.4, -1]}
           rotation={[0, -Math.PI / 2, 0]}
           scale={[4, 2, 1]}
@@ -63,14 +63,14 @@ export function Studio({ isNight }: StudioProps) {
         />
         <Lightformer
           form="rect"
-          intensity={4 * environment}
+          intensity={2.5 * environment}
           position={[-1.2, 2.4, 1.6]}
           rotation={[Math.PI / 3, 0, 0]}
           scale={[3, 0.25, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={3 * environment}
+          intensity={1.8 * environment}
           position={[1.6, 2.2, 1.4]}
           rotation={[Math.PI / 3, 0, 0]}
           scale={[2, 0.2, 1]}
@@ -83,7 +83,7 @@ export function Studio({ isNight }: StudioProps) {
         frames={1}
         resolution={1024}
         blur={2.6}
-        opacity={isNight ? 0.38 : 0.5}
+        opacity={isNight ? 0.34 : 0.44}
         far={2.2}
         color="#4a3a2a"
       />

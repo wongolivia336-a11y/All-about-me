@@ -1,9 +1,17 @@
 import { useEffect, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
-import { Group, MeshStandardMaterial, type Object3D } from "three";
+import { CanvasTexture, Group, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, type Object3D, type Texture } from "three";
 import { Hotspot } from "../interaction/Hotspot";
+import { readingCategories } from "../data/reading";
 import { layout } from "./layout";
-import { makeFabric, makePlaster, makeWood } from "./textures";
+import {
+  disposeSurfaceMaps,
+  makeFabric,
+  makePlaster,
+  makeSatinMetal,
+  makeWood,
+  type SurfaceMaps,
+} from "./textures";
 import { cloneChiselMaterials, eachChiselMaterial, FOUR_HEARTS_ROOM_MODEL } from "./chiselModelNodes";
 
 const SHELF_ROOT = "SHELF_interaction_root";
@@ -11,32 +19,41 @@ const SHELF_ROOT = "SHELF_interaction_root";
 function applyChiselSurfaceTreatment(root: Object3D, surfaces: RoomSurfaces) {
   eachChiselMaterial(root, (material) => {
     if (!(material instanceof MeshStandardMaterial)) return;
-    const surface = material;
     const name = material.name.toLowerCase();
+    let maps: SurfaceMaps;
+    let roughness: number;
+    let metalness = 0;
+    let normalStrength: number;
 
     if (name.includes("plaster") || name.includes("chalk")) {
-      surface.color.set("#ffffff");
-      surface.map = surfaces.plaster.map;
-      surface.bumpMap = surfaces.plaster.bumpMap;
-      surface.bumpScale = 0.022;
-      surface.roughness = 0.94;
+      maps = surfaces.plaster;
+      roughness = 0.94;
+      normalStrength = 0.12;
     } else if (name.includes("oak")) {
-      surface.color.set("#ffffff");
-      surface.map = surfaces.oak.map;
-      surface.bumpMap = surfaces.oak.bumpMap;
-      surface.bumpScale = 0.035;
-      surface.roughness = 0.74;
+      maps = surfaces.oak;
+      roughness = 0.74;
+      normalStrength = 0.32;
     } else if (name.includes("fabric")) {
-      surface.color.set("#ffffff");
-      surface.map = surfaces.fabric.map;
-      surface.bumpMap = surfaces.fabric.bumpMap;
-      surface.bumpScale = 0.014;
-      surface.roughness = 0.98;
+      maps = surfaces.fabric;
+      roughness = 0.98;
+      normalStrength = 0.08;
     } else if (name.includes("graphite")) {
-      surface.color.set("#3e4a4d");
-      surface.metalness = 0.12;
-      surface.roughness = 0.52;
-    }
+      maps = surfaces.graphite;
+      roughness = 0.76;
+      metalness = 0.72;
+      normalStrength = 0.12;
+    } else return;
+
+    material.color.set("#ffffff");
+    material.map = maps.map;
+    material.bumpMap = null;
+    material.normalMap = maps.normalMap ?? null;
+    material.normalScale.set(normalStrength, normalStrength);
+    material.roughnessMap = maps.roughnessMap ?? null;
+    material.metalnessMap = maps.metalnessMap ?? null;
+    material.roughness = roughness;
+    material.metalness = metalness;
+    material.needsUpdate = true;
   });
 }
 
@@ -47,6 +64,7 @@ function createRoomSurfaces() {
     plaster: makePlaster("#f1f0e9", [2.5, 1.5]),
     oak: makeWood("#d4b38b", "#98704a", [1.6, 2]),
     fabric: makeFabric("#eee9df", [2.3, 2.3]),
+    graphite: makeSatinMetal("#3e4a4d", [1.5, 1.5]),
   };
 }
 
@@ -71,8 +89,76 @@ function createRoomParts(source: Group, surfaces: RoomSurfaces) {
   const shelfWithMaterials = cloneChiselMaterials(shelf);
   applyChiselSurfaceTreatment(shellWithMaterials, surfaces);
   applyChiselSurfaceTreatment(shelfWithMaterials, surfaces);
+  const spineTextures = applyBookSpines(shelfWithMaterials);
 
-  return { shell: shellWithMaterials, shelf: shelfWithMaterials };
+  return { shell: shellWithMaterials, shelf: shelfWithMaterials, spineTextures };
+}
+
+function makeBookSpineTexture(title: string, color: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D is unavailable for book-spine labels.");
+  const base = new CanvasTexture(canvas);
+  const gradient = ctx.createLinearGradient(0, 0, 128, 0);
+  gradient.addColorStop(0, "#00000018");
+  gradient.addColorStop(0.2, color);
+  gradient.addColorStop(0.72, color);
+  gradient.addColorStop(1, "#00000024");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 128, 512);
+  ctx.fillStyle = "rgba(255,255,255,.12)";
+  ctx.fillRect(13, 0, 2, 512);
+  ctx.fillStyle = "rgba(35,28,22,.12)";
+  ctx.fillRect(114, 0, 2, 512);
+  ctx.fillStyle = "rgba(247,239,220,.92)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "600 29px 'Songti SC', 'Noto Serif CJK SC', serif";
+  const glyphs = [...title].slice(0, 10);
+  const step = Math.min(43, 440 / Math.max(glyphs.length, 1));
+  const startY = (512 - step * glyphs.length) / 2 + step / 2;
+  glyphs.forEach((glyph, index) => ctx.fillText(glyph, 64, startY + index * step));
+  base.needsUpdate = true;
+  base.colorSpace = SRGBColorSpace;
+  base.anisotropy = 8;
+  base.magFilter = LinearFilter;
+  return base;
+}
+
+function applyBookSpines(shelf: Object3D): Texture[] {
+  const textures: Texture[] = [];
+  readingCategories.forEach((category, row) => {
+    for (let index = 0; index < 12; index++) {
+      const book = shelf.getObjectByName(`SHELF_book_${String(row).padStart(2, "0")}_${String(index).padStart(2, "0")}`);
+      if (!(book instanceof Mesh)) continue;
+      const materials = Array.isArray(book.material) ? book.material : [book.material];
+      materials.forEach((material) => {
+        if (material instanceof MeshStandardMaterial) {
+          material.color.set(category.color);
+          material.roughness = 0.86;
+          material.metalness = 0;
+        }
+      });
+
+      const title = category.books[index]?.spineLabel;
+      if (!title) continue;
+      const map = makeBookSpineTexture(title, category.color);
+      textures.push(map);
+      const label = new Mesh(
+        new PlaneGeometry(0.052, 0.19),
+        new MeshStandardMaterial({ map, roughness: 0.78, metalness: 0 }),
+      );
+      label.name = "SHELF_book_spine_label";
+      label.position.set(0, 0, 0.0906);
+      label.castShadow = false;
+      label.receiveShadow = false;
+      label.userData.generatedSpineLabel = true;
+      book.add(label);
+    }
+  });
+  return textures;
 }
 
 /**
@@ -82,16 +168,17 @@ function createRoomParts(source: Group, surfaces: RoomSurfaces) {
 export function ChiselRoomModel() {
   const { scene } = useGLTF(FOUR_HEARTS_ROOM_MODEL);
   const surfaces = useMemo(createRoomSurfaces, []);
-  const { shell, shelf } = useMemo(() => createRoomParts(scene, surfaces), [scene, surfaces]);
+  const { shell, shelf, spineTextures } = useMemo(() => createRoomParts(scene, surfaces), [scene, surfaces]);
 
   useEffect(() => () => {
     eachChiselMaterial(shell, (material) => material.dispose());
     eachChiselMaterial(shelf, (material) => material.dispose());
-    Object.values(surfaces).forEach(({ map, bumpMap }) => {
-      map.dispose();
-      bumpMap.dispose();
+    shelf.traverse((object) => {
+      if (object instanceof Mesh && object.userData.generatedSpineLabel) object.geometry.dispose();
     });
-  }, [shell, shelf, surfaces]);
+    spineTextures.forEach((texture) => texture.dispose());
+    Object.values(surfaces).forEach(disposeSurfaceMaps);
+  }, [shell, shelf, spineTextures, surfaces]);
 
   return (
     <>
