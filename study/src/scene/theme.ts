@@ -81,20 +81,30 @@ export const makeSiteScreen = (_language: Language) => {
   canvas.width = 1024;
   canvas.height = 640;
   const context = canvas.getContext("2d")!;
-  const glow = context.createRadialGradient(512, 310, 80, 512, 310, 660);
-  glow.addColorStop(0, "#e6efe4");
-  glow.addColorStop(0.72, "#cfdfd8");
-  glow.addColorStop(1, "#a9c3bf");
-  context.fillStyle = glow;
+  context.fillStyle = "#e9e7dc";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  const cell = 36;
+  // At room scale, the full-resolution pixels and fine scan lines collapse
+  // into moiré. Reduce the existing Happy Mac mark to a bold 8 × 7 silhouette.
+  context.imageSmoothingEnabled = false;
   const columns = HAPPY_MAC_BITMAP[0].length;
   const rows = HAPPY_MAC_BITMAP.length;
-  const originX = Math.round((canvas.width - columns * cell) / 2);
-  const originY = Math.round((canvas.height - rows * cell) / 2);
-  context.fillStyle = "#223b45";
-  HAPPY_MAC_BITMAP.forEach((line, row) => {
+  const overviewBitmap = Array.from({ length: Math.ceil(rows / 2) }, (_, row) =>
+    Array.from({ length: Math.ceil(columns / 2) }, (_, column) => {
+      let filled = 0;
+      for (let y = row * 2; y < Math.min(row * 2 + 2, rows); y++) {
+        for (let x = column * 2; x < Math.min(column * 2 + 2, columns); x++) {
+          if (HAPPY_MAC_BITMAP[y][x] === "#") filled++;
+        }
+      }
+      return filled >= 2 ? "#" : ".";
+    }).join(""),
+  );
+  const cell = 80;
+  const originX = Math.round((canvas.width - overviewBitmap[0].length * cell) / 2);
+  const originY = Math.round((canvas.height - overviewBitmap.length * cell) / 2);
+  context.fillStyle = "#263a3d";
+  overviewBitmap.forEach((line, row) => {
     [...line].forEach((mark, column) => {
       if (mark === "#") {
         context.fillRect(originX + column * cell, originY + row * cell, cell, cell);
@@ -102,14 +112,12 @@ export const makeSiteScreen = (_language: Language) => {
     });
   });
 
-  context.fillStyle = "rgba(31, 71, 77, 0.025)";
-  for (let y = 0; y < canvas.height; y += 5) {
-    context.fillRect(0, y, canvas.width, 1);
-  }
-
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
   return texture;
 };
 

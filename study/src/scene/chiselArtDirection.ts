@@ -145,62 +145,56 @@ export function makeChiselPosterTexture(index: number) {
     ctx.restore();
   });
 }
-/** Diagrammatic whiteboard drawing used in the standalone model study. */
-export function makeChiselWhiteboardTexture() {
-  return canvasTexture(960, 520, (ctx, width, height) => {
+/** Compact project map using titles already present in the portfolio library. */
+export function makeChiselWhiteboardTexture(language: "en" | "zh" = "zh") {
+  return canvasTexture(896, 624, (ctx, width, height) => {
     ctx.fillStyle = "#faf9f5";
     ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = "rgba(92,118,141,.35)";
-    ctx.lineWidth = 2;
-    for (let x = 70; x < width; x += 90) {
-      ctx.beginPath();
-      ctx.moveTo(x, 15);
-      ctx.lineTo(x, height - 15);
-      ctx.stroke();
-    }
-    for (let y = 70; y < height; y += 90) {
-      ctx.beginPath();
-      ctx.moveTo(15, y);
-      ctx.lineTo(width - 15, y);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = "#72889b";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(160, 150, 70, 70, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 6; i++) {
-      ctx.beginPath();
-      ctx.ellipse(160, 150, 70, 13, i * Math.PI / 6, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 0.48;
-    ctx.fillStyle = "#d07669";
-    [[405, 138], [465, 138], [435, 190]].forEach(([x, y]) => {
-      ctx.beginPath();
-      ctx.arc(x, y, 53, 0, Math.PI * 2);
-      ctx.fill();
+    ctx.fillStyle = "#7c8985";
+    ctx.font = "600 17px ui-monospace, 'SF Mono', monospace";
+    ctx.fillText(language === "zh" ? "研究项目 / PROJECT NOTES" : "RESEARCH / PROJECT NOTES", 38, 42);
+    ctx.fillStyle = "rgba(65,73,70,.22)";
+    ctx.fillRect(38, 56, width - 76, 1);
+
+    const cards = language === "zh"
+      ? [
+          { title: "一封侨批，抵达之后", tag: "档案 · 地理 · 数据叙事", color: "#e6ece5" },
+          { title: "镜子的两面", tag: "古典意象 · 文本可视化", color: "#f0e8dc" },
+          { title: "Gamma QGIS", tag: "大学路 · 城市研究", color: "#e5eaf0" },
+          { title: "BioAZ Agent Workbench", tag: "DMPK · 报告工作流", color: "#eee4df" },
+        ]
+      : [
+          { title: "A Letter, After It Arrives", tag: "Archive · Geography · Data story", color: "#e6ece5" },
+          { title: "Two Sides of a Mirror", tag: "Classical imagery · Text", color: "#f0e8dc" },
+          { title: "Gamma QGIS", tag: "University Road · Urban study", color: "#e5eaf0" },
+          { title: "BioAZ Agent Workbench", tag: "DMPK · Report workflow", color: "#eee4df" },
+        ];
+    cards.forEach((card, index) => {
+      const column = index % 2;
+      const row = Math.floor(index / 2);
+      const cardWidth = 398;
+      const cardHeight = 210;
+      const x = 38 + column * 422;
+      const y = 76 + row * 244;
+      ctx.fillStyle = "rgba(63,55,45,.10)";
+      ctx.fillRect(x + 4, y + 5, cardWidth, cardHeight);
+      ctx.fillStyle = card.color;
+      ctx.fillRect(x, y, cardWidth, cardHeight);
+      ctx.strokeStyle = "rgba(68,76,73,.16)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, y + 0.5, cardWidth - 1, cardHeight - 1);
+      ctx.fillStyle = "#78847e";
+      ctx.font = "600 13px ui-monospace, 'SF Mono', monospace";
+      ctx.fillText(String(index + 1).padStart(2, "0"), x + 16, y + 24);
+      ctx.fillStyle = "#394642";
+      ctx.font = "600 20px 'Songti SC', 'Noto Serif CJK SC', Georgia, serif";
+      ctx.fillText(card.title, x + 16, y + 72, cardWidth - 32);
+      ctx.fillStyle = "#788078";
+      ctx.font = "13px ui-monospace, 'SF Mono', monospace";
+      ctx.fillText(card.tag, x + 16, y + 176, cardWidth - 32);
+      ctx.fillStyle = "rgba(88,104,95,.32)";
+      ctx.fillRect(x + 16, y + 94, 60 + index * 9, 2);
     });
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = "#b7685c";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(820, 360);
-    ctx.lineTo(820, 110);
-    ctx.lineTo(880, 154);
-    ctx.moveTo(820, 184);
-    ctx.lineTo(768, 148);
-    ctx.moveTo(820, 230);
-    ctx.lineTo(880, 214);
-    ctx.stroke();
-    ctx.strokeStyle = "#a4b7c2";
-    ctx.lineWidth = 5;
-    for (let y = 320; y < 465; y += 31) {
-      ctx.beginPath();
-      ctx.moveTo(70, y);
-      ctx.bezierCurveTo(160, y - 34, 218, y + 34, 315, y);
-      ctx.stroke();
-    }
   });
 }
 export function makeChiselCorkTexture() {
@@ -231,6 +225,26 @@ export function makeChiselCorkTexture() {
     light.addColorStop(1, "rgba(68,46,32,.09)");
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, width, height);
+  });
+}
+/** Plain, replaceable paper slips for personal notes that have not been supplied yet. */
+export function makeChiselBlankNoteTexture(seed = 0) {
+  return canvasTexture(480, 320, (ctx, width, height) => {
+    const stocks = ["#f3efe5", "#eee9df", "#f6f2e9", "#eae6dc"];
+    ctx.fillStyle = stocks[seed % stocks.length];
+    ctx.fillRect(0, 0, width, height);
+    let value = 137 + seed * 53;
+    const random = () => ((value = (value * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let index = 0; index < 1450; index++) {
+      const alpha = 0.018 + random() * 0.028;
+      ctx.fillStyle = random() > 0.5
+        ? `rgba(255,255,255,${alpha})`
+        : `rgba(77,65,49,${alpha * 0.62})`;
+      ctx.fillRect(random() * width, random() * height, 1 + random() * 2, 0.7 + random() * 1.4);
+    }
+    ctx.strokeStyle = "rgba(112,101,84,.075)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(12, 12, width - 24, height - 24);
   });
 }
 export type ChiselNoteStyle = "city" | "botanical" | "blueprint" | "coral";

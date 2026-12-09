@@ -392,9 +392,11 @@ function Polaroids() {
   const { pos } = layout.polaroids;
   const cards = useMemo(
     () => [
-      { x: -0.02, z: 0.01, r: 0.24, tint: "#b9c9d4" },
-      { x: 0.03, z: -0.02, r: -0.42, tint: "#d8c3ae" },
-      { x: 0.012, z: 0.035, r: 0.62, tint: "#c3cfba" },
+      { x: -0.025, z: 0.014, r: 0.24, stock: "#d6d9d5" },
+      { x: 0.034, z: -0.024, r: -0.42, stock: "#d8d2c8" },
+      { x: 0.012, z: 0.035, r: 0.62, stock: "#d2d8d1" },
+      { x: -0.008, z: -0.012, r: -0.13, stock: "#d4d5d0" },
+      { x: 0.027, z: 0.004, r: 0.34, stock: "#d9d4cb" },
     ],
     [],
   );
@@ -405,16 +407,20 @@ function Polaroids() {
         {cards.map((c, i) => (
           <group
             key={i}
-            position={[c.x, 0.0012 + i * 0.0016, c.z]}
+            position={[c.x, 0.0012 + i * 0.002, c.z]}
             rotation={[0, c.r, 0]}
           >
             <mesh receiveShadow castShadow>
-              <boxGeometry args={[0.088, 0.0012, 0.104]} />
-              <meshStandardMaterial color="#fbf9f4" roughness={0.85} />
+              <boxGeometry args={[0.088, 0.0018, 0.104]} />
+              <meshStandardMaterial color="#f6f2e9" roughness={0.92} />
             </mesh>
-            <mesh position={[0, 0.0008, -0.008]} rotation={[-Math.PI / 2, 0, 0]}>
+            <mesh position={[0, 0.00105, -0.008]} rotation={[-Math.PI / 2, 0, 0]}>
               <planeGeometry args={[0.072, 0.072]} />
-              <meshStandardMaterial color={c.tint} roughness={0.6} />
+              <meshStandardMaterial color={c.stock} roughness={0.88} />
+            </mesh>
+            <mesh position={[0, 0.0011, 0.041]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[0.032, 0.0015]} />
+              <meshStandardMaterial color="#aea79b" roughness={0.94} />
             </mesh>
           </group>
         ))}

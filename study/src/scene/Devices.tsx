@@ -9,11 +9,12 @@ import { DESK_TOP_Y, layout } from "./layout";
 import { makeAppScreen, makeSiteScreen } from "./theme";
 import { useLocalizedCanvasTexture } from "./useLocalizedCanvasTexture";
 import { LaptopDesktop } from "./LaptopDesktop";
-import { useChiselModelNode } from "./chiselModelNodes";
+import { eachChiselMaterial, useChiselModelNode } from "./chiselModelNodes";
 import {
   makeChiselKeyboardTexture,
   makeMacintoshBadgeTexture,
 } from "./chiselArtDirection";
+import { disposeSurfaceMaps, makeAgedABS, makeSatinMetal } from "./textures";
 
 const makePhoneScreen = (language: Language) => makeAppScreen(phoneApps, language);
 
@@ -36,10 +37,47 @@ function Macintosh() {
   const { focused } = useFocusedRoom();
   const screen = useLocalizedCanvasTexture(language, makeSiteScreen);
   const badge = useMemo(makeMacintoshBadgeTexture, []);
+  const agedAbs = useMemo(makeAgedABS, []);
+  const graphite = useMemo(() => makeSatinMetal(), []);
   const { pos, rotY } = layout.laptop;
   const mac = useChiselModelNode("INTERACTIVE_Macintosh_KEEP_LaptopDesktop");
 
-  useEffect(() => () => badge.dispose(), [badge]);
+  useEffect(() => () => {
+    badge.dispose();
+    disposeSurfaceMaps(agedAbs);
+    disposeSurfaceMaps(graphite);
+  }, [agedAbs, badge, graphite]);
+
+  useEffect(() => {
+    eachChiselMaterial(mac, (material) => {
+      if (!(material instanceof MeshStandardMaterial)) return;
+      const name = material.name.toLowerCase();
+
+      if (name.includes("aged_beige_abs")) {
+        material.color.set("#ffffff");
+        material.map = agedAbs.map;
+        material.bumpMap = null;
+        material.normalMap = agedAbs.normalMap ?? null;
+        material.normalScale.set(0.28, 0.28);
+        material.roughnessMap = agedAbs.roughnessMap ?? null;
+        material.metalnessMap = null;
+        material.roughness = 0.9;
+        material.metalness = 0;
+        material.needsUpdate = true;
+      } else if (name.includes("satin_graphite")) {
+        material.color.set("#ffffff");
+        material.map = graphite.map;
+        material.bumpMap = null;
+        material.normalMap = graphite.normalMap ?? null;
+        material.normalScale.set(0.1, 0.1);
+        material.roughnessMap = graphite.roughnessMap ?? null;
+        material.metalnessMap = graphite.metalnessMap ?? null;
+        material.roughness = 0.78;
+        material.metalness = 0.7;
+        material.needsUpdate = true;
+      }
+    });
+  }, [agedAbs, graphite, mac]);
 
   useEffect(() => {
     const display = mac.getObjectByName("MAC_display_REPLACE_with_existing_React_Html");

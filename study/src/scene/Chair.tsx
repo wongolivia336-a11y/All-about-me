@@ -16,7 +16,7 @@ import {
 import { Hotspot } from "../interaction/Hotspot";
 import { currentVolume } from "../interaction/studyStore";
 import { layout } from "./layout";
-import { makeFabric, makeFur } from "./textures";
+import { disposeSurfaceMaps, makeFabric, makeFur } from "./textures";
 import { useChiselModelNode } from "./chiselModelNodes";
 
 const SEAT_Y = 0.44;
@@ -120,6 +120,8 @@ function Chair() {
   const cloth = useMemo(() => makeFabric("#c2a894", [3, 3]), []);
   const model = useChiselModelNode("CHAIR_and_DOMI_interaction_root", true, ["DOMI_"]);
 
+  useEffect(() => () => disposeSurfaceMaps(cloth), [cloth]);
+
   return (
     <group>
       <primitive object={model} dispose={null} />
@@ -135,8 +137,9 @@ function Chair() {
       >
         <meshPhysicalMaterial
           map={cloth.map}
-          bumpMap={cloth.bumpMap}
-          bumpScale={0.3}
+          normalMap={cloth.normalMap}
+          normalScale={[0.08, 0.08]}
+          roughnessMap={cloth.roughnessMap}
           roughness={0.94}
           sheen={0.7}
           sheenColor="#e6d3c2"

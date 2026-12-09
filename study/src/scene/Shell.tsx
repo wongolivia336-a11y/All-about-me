@@ -8,7 +8,7 @@ import {
   WINDOW_OPENING,
 } from "./layout";
 import { palette } from "./theme";
-import { makeFabric, makePlaster, makeWood } from "./textures";
+import { disposeSurfaceMaps, makeFabric, makePlaster, makeWood } from "./textures";
 import { makeChiselWindowTexture } from "./chiselArtDirection";
 interface ShellProps {
   isNight: boolean;
@@ -23,6 +23,13 @@ export function Shell({ isNight }: ShellProps) {
   );
   const wall = useMemo(() => makePlaster(palette.wall, [4, 2]), []);
   const wallSide = useMemo(() => makePlaster(palette.wallShadow, [4, 2]), []);
+
+  useEffect(() => () => {
+    disposeSurfaceMaps(floor);
+    disposeSurfaceMaps(wall);
+    disposeSurfaceMaps(wallSide);
+  }, [floor, wall, wallSide]);
+
   return (
     <group>
       <DioramaFloor floor={floor} />
@@ -53,8 +60,9 @@ function DioramaFloor({ floor }: { floor: SurfaceMaps }) {
     >
       <meshStandardMaterial
         map={floor.map}
-        bumpMap={floor.bumpMap}
-        bumpScale={0.18}
+        normalMap={floor.normalMap}
+        normalScale={[0.12, 0.12]}
+        roughnessMap={floor.roughnessMap}
         roughness={0.62}
       />
     </RoundedBox>
@@ -75,8 +83,9 @@ function BackWall({ wall }: { wall: SurfaceMaps }) {
       <boxGeometry args={[width, ROOM_BOUNDS.height, ROOM_BOUNDS.wallThickness]} />
       <meshStandardMaterial
         map={wall.map}
-        bumpMap={wall.bumpMap}
-        bumpScale={0.055}
+        normalMap={wall.normalMap}
+        normalScale={[0.045, 0.045]}
+        roughnessMap={wall.roughnessMap}
         roughness={0.96}
       />
     </mesh>
@@ -99,8 +108,9 @@ function LeftWall({ wall }: { wall: SurfaceMaps }) {
       <boxGeometry args={size} />
       <meshStandardMaterial
         map={wall.map}
-        bumpMap={wall.bumpMap}
-        bumpScale={0.055}
+        normalMap={wall.normalMap}
+        normalScale={[0.045, 0.045]}
+        roughnessMap={wall.roughnessMap}
         roughness={0.96}
       />
     </mesh>
@@ -219,6 +229,9 @@ function Window({ isNight }: ShellProps) {
 }
 function Rug() {
   const cloth = useMemo(() => makeFabric("#d9d1c2", [9, 6]), []);
+
+  useEffect(() => () => disposeSurfaceMaps(cloth), [cloth]);
+
   return (
     <RoundedBox
       args={[2.9, 0.014, 1.9]}
@@ -229,8 +242,9 @@ function Rug() {
     >
       <meshStandardMaterial
         map={cloth.map}
-        bumpMap={cloth.bumpMap}
-        bumpScale={0.2}
+        normalMap={cloth.normalMap}
+        normalScale={[0.055, 0.055]}
+        roughnessMap={cloth.roughnessMap}
         roughness={0.98}
       />
     </RoundedBox>
@@ -239,6 +253,12 @@ function Rug() {
 function Desk() {
   const oak = useMemo(() => makeWood("#d8b489", "#a3784a", [2, 1]), []);
   const oakEnd = useMemo(() => makeWood("#cfa878", "#9a713f", [1, 1]), []);
+
+  useEffect(() => () => {
+    disposeSurfaceMaps(oak);
+    disposeSurfaceMaps(oakEnd);
+  }, [oak, oakEnd]);
+
   const slabThickness = 0.045;
   const slabY = DESK_TOP_Y - slabThickness / 2;
   const legY = slabY - slabThickness / 2;
@@ -263,8 +283,9 @@ function Desk() {
       >
         <meshPhysicalMaterial
           map={oak.map}
-          bumpMap={oak.bumpMap}
-          bumpScale={0.25}
+          normalMap={oak.normalMap}
+          normalScale={[0.1, 0.1]}
+          roughnessMap={oak.roughnessMap}
           roughness={0.42}
           clearcoat={0.35}
           clearcoatRoughness={0.4}
@@ -316,8 +337,9 @@ function Desk() {
       >
         <meshPhysicalMaterial
           map={oakEnd.map}
-          bumpMap={oakEnd.bumpMap}
-          bumpScale={0.2}
+          normalMap={oakEnd.normalMap}
+          normalScale={[0.1, 0.1]}
+          roughnessMap={oakEnd.roughnessMap}
           roughness={0.5}
           clearcoat={0.25}
         />
@@ -332,8 +354,9 @@ function Desk() {
       >
         <meshPhysicalMaterial
           map={oakEnd.map}
-          bumpMap={oakEnd.bumpMap}
-          bumpScale={0.16}
+          normalMap={oakEnd.normalMap}
+          normalScale={[0.1, 0.1]}
+          roughnessMap={oakEnd.roughnessMap}
           roughness={0.48}
           clearcoat={0.2}
         />

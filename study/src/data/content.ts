@@ -31,22 +31,17 @@ export const content: Partial<Record<HotspotId, Section>> = {
   shelf: {
     kicker: "Reading",
     title: "书单与笔记",
-    body: "每本书的书脊都可以点开，展开成封面加上你自己写的那段话。书单这种东西的价值全在批注里。",
-    items: [
-      { title: "书名占位一", meta: "读完 · 2026" },
-      { title: "书名占位二", meta: "在读" },
-      { title: "书名占位三", meta: "读完 · 2025" },
-    ],
+    body: "按阅读方向整理的一组经典书目线索，暂不代表个人阅读进度。",
   },
   camera: {
     kicker: "Photography",
     title: "摄影",
-    body: "点相机把桌上那叠照片摊开，铺成一面照片墙。",
+    body: "照片会在这里以一叠可翻阅的相片册呈现。具体照片暂留空位，等你提供素材后替换。",
   },
   board: {
     kicker: "About",
     title: "关于我",
-    body: "软木板放最私人的内容：你是谁、最近在做什么、在想什么。手写体，别用正文字体——这块要跟作品区拉开语气。",
+    body: "软木板留给你的个人便签。等你提供内容后，我们再一起编辑和排布。",
   },
   // The music surface is MusicPanel, not the generic panel — but this entry
   // still has to exist, because the Index lists whatever `content` knows about.
@@ -68,7 +63,7 @@ export const content: Partial<Record<HotspotId, Section>> = {
   sketchbook: {
     kicker: "Sketchbook",
     title: "手稿",
-    body: "工业设计出身的人，桌上应该有本速写本。现在摊开的是空白点阵纸——我没有替你画假的草图。扫描件放进 public/sketches/，这里就换成真的。",
+    body: "现在先用空白纸页搭好翻阅方式；你的速写扫描件之后可以直接替换进来。",
   },
   materials: {
     kicker: "Materials",
@@ -76,8 +71,8 @@ export const content: Partial<Record<HotspotId, Section>> = {
     body: "铝、橡木、注塑件、羊毛、磨砂玻璃、釉面陶瓷。六片样本用的是同一套灯光，差别全部来自金属度、粗糙度、清漆层和透射——这盘东西同时也是这个房间材质系统的说明书。",
   },
   whiteboard: {
-    kicker: "In progress",
-    title: "还没想清楚的部分",
-    body: "你 GitHub 主页第一句是「I like building where things are still a little unclear」。这块白板就是那句话的实物：画了一半的流程、两根虚线箭头、一个问号，还有之前擦掉的痕迹。写什么由你决定。",
+    kicker: "Research",
+    title: "研究项目",
+    body: "把作品库中已有的研究项目整理到同一块白板上，方便浏览不同主题与实践方向。",
   },
 };

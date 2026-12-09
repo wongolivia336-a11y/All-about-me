@@ -679,15 +679,15 @@ const englishSections: Partial<Record<HotspotId, Section>> = {
   laptop: { kicker: "Web · GitHub", title: "Code and the web", body: "GitHub data is fetched live, so each visit shows the current state. LinkedIn is a static link; its public API was discontinued in 2015." },
   phone: { kicker: "App", title: "Things I write", body: "Open each platform from its own icon. These services do not offer public APIs, so the links open the original sites instead of embedding them." },
   portfolio: { kicker: "Portfolio", title: "Complete portfolio", body: "Twenty pages across four projects. Browse it here or download the PDF." },
-  shelf: { kicker: "Reading", title: "Books and notes", body: "Each spine opens a cover and a personal note. The notes are the part that makes a reading list worth returning to.", items: [{ title: "Book title placeholder 1", meta: "Finished · 2026" }, { title: "Book title placeholder 2", meta: "In progress" }, { title: "Book title placeholder 3", meta: "Finished · 2025" }] },
-  camera: { kicker: "Photography", title: "Photography", body: "Tap the camera to spread the photographs from the desk into a wall of images." },
-  board: { kicker: "About", title: "About", body: "The corkboard is for personal notes: who you are, what you are working on, and what is on your mind. This space is intentionally distinct from the work area." },
+  shelf: { kicker: "Reading", title: "Books and notes", body: "A set of classic reading paths, organized by subject. The list does not imply personal reading progress." },
+  camera: { kicker: "Photography", title: "Photography", body: "The photographs will open as a browsable album. The pages are empty slots until you add your images." },
+  board: { kicker: "About", title: "About", body: "The corkboard is left for your personal notes. We can edit and arrange it together after you share the content." },
   marshall: { kicker: "Music", title: "Now playing", body: "Tap the speaker to start playback. Configure the playlist link and audio file in the project data and public audio folder." },
   posters: { kicker: "Cinema", title: "Film shelf", body: "Lynch, Edward Yang and Hou Hsiao-hsien. The wall currently uses typeset placeholders until real poster assets are added." },
   domi: { kicker: "Domi", title: "Domi", body: "The family cat. She breathes, blinks, looks around and swishes her tail when tapped. Add a recording to public/audio/domi-meow.mp3 to hear her meow." },
-  sketchbook: { kicker: "Sketchbook", title: "Sketchbook", body: "The open spread is dot-grid paper. No sketches have been fabricated; real scans can replace it when available." },
+  sketchbook: { kicker: "Sketchbook", title: "Sketchbook", body: "The blank pages establish the page-turning interaction. Your scans can replace them when you share the images." },
   materials: { kicker: "Materials", title: "Material samples", body: "Aluminium, oak, injection-moulded plastic, wool, frosted glass and glazed ceramic. Their differences come from metalness, roughness, clearcoat and transmission under the same lighting." },
-  whiteboard: { kicker: "In progress", title: "What is still unresolved", body: "The board gives a physical form to the line, “I like building where things are still a little unclear”: a half-drawn flow, two dashed arrows, a question mark and traces of erasure." },
+  whiteboard: { kicker: "Research", title: "Research projects", body: "A room-side index of the research projects already in the project library, grouped for a quick comparison of their subjects." },
 };
 
 const englishHotspots: Record<HotspotId, { label: string; blurb: string }> = {
