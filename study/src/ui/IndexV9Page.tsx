@@ -275,7 +275,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
     { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "人工智能与数据设计 · 设计创意学院" : "AI & Data Design · College of Design and Innovation", tags: language === "zh" ? ["同济大学", "Gamma QGIS"] : ["Tongji", "Gamma QGIS"], image: "/visuals/quick-read/education/ai-data-design.png" },
   ];
   const module = modules[activeLeaf];
-  const moduleText = language === "zh" ? ["作品档案 · 从问题出发", "手记档案 · 留下未完的思考", "实习档案 · 继续在工作中学习", "学习档案 · 走到熟悉之外"][activeLeaf] : ["Works · starting with a question", "Journal · thoughts in progress", "Internship · learning by doing", "Education · beyond the familiar"][activeLeaf];
+  const moduleText = language === "zh" ? ["我做过的一些项目", "还没想完的事", "工作里的学习", "一路学过来的东西"][activeLeaf] : ["Projects I’ve made", "Things I’m still thinking about", "What I’m learning at work", "What I’ve studied along the way"][activeLeaf];
   const closestLeaf = () => {
     const { angle } = stateRef.current;
     let best = 0, distance = Infinity;
@@ -796,13 +796,13 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
 }
 
 const SHOTS = [
-  { label: { en: "01 / Collect", zh: "01 / 收集" }, kicker: { en: "Collect / 01", zh: "收集 / 01" }, title: { en: "I begin with\nwhat makes me pause.", zh: "从那些让我\n停下来的事开始。" }, copy: { en: "A question, a detail, a small change in the day.", zh: "一个问题、一处细节，或日常里微小的变化。" } },
-  { label: { en: "02 / Observe", zh: "02 / 观察" }, kicker: { en: "Observe / 02", zh: "观察 / 02" }, title: { en: "Look a little\ncloser.", zh: "再靠近一点\n看。" }, copy: { en: "Some things only show themselves when I give them time.", zh: "有些细节，要多看一会儿才会出现。" } },
-  { label: { en: "03 / Expand", zh: "03 / 延展" }, kicker: { en: "Expand / 03", zh: "延展 / 03" }, title: { en: "Let a thought\ntake shape.", zh: "让一个念头\n慢慢长出形状。" }, copy: { en: "Try it in the world; learn from what comes back.", zh: "把它放进现实里试试，再听听它的回应。" } },
-  { label: { en: "04 / Connect", zh: "04 / 连接" }, kicker: { en: "Connect / 04", zh: "连接 / 04" }, title: { en: "Go where a question\nleads.", zh: "跟着一个问题，\n去往熟悉之外。" }, copy: { en: "A thought from elsewhere can make a familiar question look new.", zh: "来自别处的想法，能让熟悉的问题重新打开。" } },
-  { label: { en: "05 / Feel", zh: "05 / 感受" }, kicker: { en: "Feel / 05", zh: "感受 / 05" }, title: { en: "Remember the person\non the other side.", zh: "记得界面的另一边，\n是一个人。" }, copy: { en: "Small responses shape how an experience feels.", zh: "一次细小的回应，也会影响一个人的感受。" } },
-  { label: { en: "06 / Wonder", zh: "06 / 惊奇" }, kicker: { en: "Wonder / 06", zh: "惊奇 / 06" }, title: { en: "Leave room\nfor what I don’t know.", zh: "给尚不知道的事，\n留一点空间。" }, copy: { en: "Not every question is ready for an answer.", zh: "不是每个问题，都急着要答案。" } },
-  { label: { en: "07 / Rest", zh: "07 / 生长" }, kicker: { en: "Rest / 07", zh: "生长 / 07" }, title: { en: "Still finding\nmy way through.", zh: "还在路上，\n也还在发现。" }, copy: { en: "Keep noticing, keep making, and let the next question arrive.", zh: "继续留意、继续动手，让下一个问题慢慢出现。" } },
+  { label: { en: "01 / Collect", zh: "01 / 收集" }, kicker: { en: "Collect / 01", zh: "收集 / 01" }, title: { en: "I start with\nwhat I don’t know.", zh: "我常从\n不懂的地方开始。" }, copy: { en: "A qiaopi letter, a street, a question about AI at work.", zh: "一封侨批、一条街，或一个关于 AI 如何参与工作的疑问。" } },
+  { label: { en: "02 / Observe", zh: "02 / 观察" }, kicker: { en: "Observe / 02", zh: "观察 / 02" }, title: { en: "Look a little\ncloser.", zh: "再多看一会儿。" }, copy: { en: "There’s usually more going on than I notice at first.", zh: "多看一会儿，常能发现第一眼漏掉的东西。" } },
+  { label: { en: "03 / Expand", zh: "03 / 延展" }, kicker: { en: "Expand / 03", zh: "延展 / 03" }, title: { en: "Make something\nsmall enough to try.", zh: "先做一个\n能试试的小东西。" }, copy: { en: "I learn what I’m really asking once there’s something to try.", zh: "做成原型以后，我才看得清自己真正想问什么。" } },
+  { label: { en: "04 / Connect", zh: "04 / 连接" }, kicker: { en: "Connect / 04", zh: "连接 / 04" }, title: { en: "Let the question\nlead me elsewhere.", zh: "顺着问题，\n去别处看看。" }, copy: { en: "An idea from another field can change how I see the work in front of me.", zh: "来自别处的想法，有时会让我重新看眼前的问题。" } },
+  { label: { en: "05 / Feel", zh: "05 / 感受" }, kicker: { en: "Feel / 05", zh: "感受 / 05" }, title: { en: "Remember who will\nuse the thing.", zh: "记得真正要用它的，\n是一个人。" }, copy: { en: "I want the interface to make sense to the person on the other side—and leave them room to choose.", zh: "我希望界面能让屏幕另一边的人看明白，也能自己做主。" } },
+  { label: { en: "06 / Wonder", zh: "06 / 惊奇" }, kicker: { en: "Wonder / 06", zh: "惊奇 / 06" }, title: { en: "Some questions can\nstay open.", zh: "有些问题可以\n先放一放。" }, copy: { en: "I don’t have to turn every thought into a neat conclusion.", zh: "不是每个念头，都得马上整理成结论。" } },
+  { label: { en: "07 / Rest", zh: "07 / 生长" }, kicker: { en: "Rest / 07", zh: "生长 / 07" }, title: { en: "Keep looking\naround.", zh: "继续往外\n看看。" }, copy: { en: "There’s always something I haven’t noticed yet.", zh: "总还有些没注意到的东西，等我再看一眼。" } },
 ] as const;
 
 function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: boolean; onSkip: () => void }) {
@@ -1286,14 +1286,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </header>
       <section id="index" className="wrap hero">
         <div className="hero-copy">
-          <div className="eyebrow">{language === "zh" ? "个人档案 / 好奇心与实践" : "PERSONAL ARCHIVE / CURIOSITY & PRACTICE"}</div>
+          <div className="eyebrow">{language === "zh" ? "设计以外，也常常走远一点" : "DESIGN, AND THE PLACES IT LEADS"}</div>
           <h1>Olivia Wong<small>王心蕊</small></h1>
           <p className="intro">
             <span className="roleline">{language === "zh" ? "AI 产品与交互设计" : "AI Product & Interaction Design"}</span>
             {language === "zh" ? (
-              <>你好，我是 Olivia。好奇心常把我带到设计之外，也让我重新看见日常里的细节。我在 <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗</a> 里把问题带进实践，在 <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗</a> 里留下还没想完的部分。我的代码在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>。</>
+              <>你好，我是 Olivia。好奇心常把我带去设计以外：一封侨批、一条街，或 AI 怎样参与工作。后来我把这些问题带回设计里，做成 <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗</a>，也把暂时想不通的部分记进 <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗</a>。代码放在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>。</>
             ) : (
-              <>Hi, I’m Olivia. Curiosity often takes me beyond design, then brings me back to the details of everyday life. My <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗</a> are where I try things out; my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗</a> hold the questions I’m still carrying. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>.</>
+              <>Hi, I’m Olivia. Curiosity takes me beyond design—to a qiaopi letter, a city street, or how AI might fit into work. I bring those questions back into design: some become <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗</a>; the parts I haven’t figured out yet go in my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>.</>
             )}
           </p>
           <div className="hero-contact" data-cursor="link"><ContactLinks compact /></div>
@@ -1362,7 +1362,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </section>
       <Manifesto rootRef={rootRef} active={active} onSkip={() => scrollTo("closing")} />
       <footer id="closing" className="wrap footer">
-        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "持续整理中的档案。" : "An archive in progress."}</div><h2>{language === "zh" ? "下次再见。" : <>See you<br /><i>around.</i></>}</h2><p className="footer-about">{language === "zh" ? "这里放着做过的事，也放着还没想完的念头。谢谢你停下来看看。" : "Here are a few things I’ve made, and a few thoughts still unfolding. Thanks for spending a little time here."}</p></div><BrandMark variant="color" className="footer-clover" /></div>
+        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "好奇心还会带我去别处。" : "Still following my curiosity."}</div><h2>{language === "zh" ? "下次再见。" : <>See you<br /><i>around.</i></>}</h2><p className="footer-about">{language === "zh" ? "谢谢你看到这里。我还会继续往外看；做过的事和暂时想不通的部分，也会慢慢放回这里。" : "Thanks for reading this far. I’ll keep looking around, and bring back what I make—and what I’m still figuring out."}</p></div><BrandMark variant="color" className="footer-clover" /></div>
         <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><button className="footer-back-top" type="button" data-cursor="link" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("index")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
       </footer>
       <StickerCanvas rootRef={rootRef} active={active} />
