@@ -5,7 +5,7 @@ export function LanguageSwitch({ className = "", mode = "choices", onLanguageCha
   const { language, setLanguage, copy } = useLanguage();
 
   return (
-    <div className={["language-switch", mode === "toggle" && "language-switch--toggle", className].filter(Boolean).join(" ")} role="group" aria-label={copy.language}>
+    <div className={["language-switch", mode === "toggle" && "language-switch--toggle", className].filter(Boolean).join(" ")} role="group" aria-label={copy.language} data-cursor={mode === "toggle" ? "brush" : undefined}>
       {mode === "toggle" ? (
         <button
           className="language-switch__toggle"

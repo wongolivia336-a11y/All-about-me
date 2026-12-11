@@ -61,11 +61,12 @@ function BrandMark({ variant = "mono", className = "" }: { variant?: "mono" | "c
   );
 }
 
-function WorkCard({ entry, index, onOpen, onImage }: {
+function WorkCard({ entry, index, onOpen, onImage, isLoopClone = false }: {
   entry: ArchiveEntry;
   index: number;
   onOpen: (origin: ThemeZoomOrigin) => void;
   onImage: (entry: ArchiveEntry) => void;
+  isLoopClone?: boolean;
 }) {
   const { language, copy } = useLanguage();
   const title = projectText(entry, language).title;
@@ -92,7 +93,7 @@ function WorkCard({ entry, index, onOpen, onImage }: {
     lens.style.backgroundPosition = `${64 - (x + (width - bounds.width) / 2) * 1.65}px ${64 - (y + (height - bounds.height) / 2) * 1.65}px`;
   };
   return (
-    <article className="work" data-v9-work={entry.id}>
+    <article className="work" data-v9-work={entry.id} aria-hidden={isLoopClone || undefined} inert={isLoopClone}>
       <div className="work-plane">
         <button ref={photoRef} className="photo" type="button" data-image={index} data-cursor="zoom" aria-label={`${title} — ${language === "zh" ? "放大封面" : "Zoom cover"}`} onClick={() => entry.cover && onImage(entry)} onPointerMove={moveLens}>
           {entry.cover ? <img src={entry.cover} alt="" loading="lazy" decoding="async" /> : <span className="photo-fallback"><BrandMark variant="color" /><small>{theme.label}</small></span>}
@@ -130,12 +131,12 @@ function ImageDialog({ entry, onClose }: { entry: ArchiveEntry; onClose: () => v
   if (!entry.cover) return null;
   return (
     <dialog ref={dialogRef} className="dialog image-dialog" aria-label={title} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialogRef.current?.close(); }}>
-      <div className="dialog-top"><span id="modal-title">{title}</span><button className="dialog-close" type="button" aria-label={language === "zh" ? "关闭图片" : "Close image"} onClick={() => dialogRef.current?.close()}>×</button></div>
+      <div className="dialog-top"><span id="modal-title">{title}</span><button className="dialog-close" type="button" data-cursor="link" aria-label={language === "zh" ? "关闭图片" : "Close image"} onClick={() => dialogRef.current?.close()}>×</button></div>
       <div className="dialog-body">
         <div className="zoom-view" data-cursor="zoom" onWheel={(event) => { event.preventDefault(); setScale((value) => CLAMP(value + (event.deltaY < 0 ? .15 : -.15), 1, 4)); }} onPointerDown={(event) => { if (scale > 1) { dragRef.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }; event.currentTarget.setPointerCapture(event.pointerId); } }} onPointerMove={(event) => { const drag = dragRef.current; if (drag) setOffset({ x: drag.ox + event.clientX - drag.x, y: drag.oy + event.clientY - drag.y }); }} onPointerUp={() => { dragRef.current = null; }} onPointerCancel={() => { dragRef.current = null; }}>
           <img src={entry.cover} alt={title} style={{ transform: `translate(${offset.x}px,${offset.y}px) scale(${scale})` }} />
         </div>
-        <div className="zoom-tools"><button type="button" className="round" aria-label={language === "zh" ? "缩小" : "Zoom out"} onClick={() => setScale((value) => CLAMP(value - .25, 1, 4))}>−</button><span>{Math.round(scale * 100)}%</span><button type="button" className="round" aria-label={language === "zh" ? "放大" : "Zoom in"} onClick={() => setScale((value) => CLAMP(value + .25, 1, 4))}>＋</button><button type="button" onClick={() => { setScale(1); setOffset({ x: 0, y: 0 }); }}>{language === "zh" ? "重置" : "Reset"}</button></div>
+        <div className="zoom-tools"><button type="button" className="round" data-cursor="link" aria-label={language === "zh" ? "缩小" : "Zoom out"} onClick={() => setScale((value) => CLAMP(value - .25, 1, 4))}>−</button><span>{Math.round(scale * 100)}%</span><button type="button" className="round" data-cursor="link" aria-label={language === "zh" ? "放大" : "Zoom in"} onClick={() => setScale((value) => CLAMP(value + .25, 1, 4))}>＋</button><button type="button" data-cursor="link" onClick={() => { setScale(1); setOffset({ x: 0, y: 0 }); }}>{language === "zh" ? "重置" : "Reset"}</button></div>
       </div>
     </dialog>
   );
@@ -233,7 +234,7 @@ function ImageAwareBadge({ index, flipped, details, buttonRef, onFlip, onOpen }:
   const { language } = useLanguage();
   return (
     <div className={`badge-wrap${flipped ? " is-flipped" : ""}`}>
-      <button ref={buttonRef} className={`badge-btn${flipped ? " flipped" : ""}`} type="button" aria-label={language === "zh" ? "翻看 BioAZ 工作卡" : "Flip BioAZ experience card"} aria-pressed={flipped} aria-expanded={flipped} data-cursor="flip" onClick={onFlip}>
+      <button ref={buttonRef} className={`badge-btn${flipped ? " flipped" : ""}`} type="button" aria-label={language === "zh" ? "翻看 BioAZ 工作卡" : "Flip BioAZ experience card"} aria-pressed={flipped} aria-expanded={flipped} data-cursor="badge" onClick={onFlip}>
         <span className="lanyard" aria-hidden="true" />
         <span className="badge-rotor">
           <span className="badge-face" aria-hidden={flipped}><BrandMark variant="color" className="badge-mark" /><strong>BioAZ</strong><span className="record-index">01</span><small>{language === "zh" ? "AI 产品与 Agent 工作流" : "AI PRODUCT / AGENT WORKFLOW"}</small><span className="neutral-lines" /></span>
@@ -241,7 +242,7 @@ function ImageAwareBadge({ index, flipped, details, buttonRef, onFlip, onOpen }:
         </span>
         <span className="sr-only">{String(index + 1)}</span>
       </button>
-      {flipped && <button type="button" className="quick-link badge-quick-read" onClick={onOpen}>{language === "zh" ? "打开经历档案" : "Open experience archive"} ↗</button>}
+      {flipped && <button type="button" className="quick-link badge-quick-read" data-cursor="link" onClick={onOpen}>{language === "zh" ? "打开经历档案" : "Open experience archive"} ↗</button>}
     </div>
   );
 }
@@ -289,7 +290,7 @@ function EducationFolder({ title, subtitle, files, index, onOpen }: { title: str
   return (
     <div className={`folder-unit${isOpen ? " is-open" : ""}`}>
       <EducationCloverParticles active={isOpen} />
-      <button className={`folder-btn${isOpen ? " open" : ""}`} type="button" aria-label={`${title} — ${isOpen ? (language === "zh" ? "收起教育档案" : "Close education folio") : (language === "zh" ? "展开教育档案" : "Open education folio")}`} aria-expanded={isOpen} aria-controls={`education-files-${filesId}`} data-cursor="paper" onClick={() => setIsOpen((value) => !value)}>
+      <button className={`folder-btn${isOpen ? " open" : ""}`} type="button" aria-label={`${title} — ${isOpen ? (language === "zh" ? "收起教育档案" : "Close education folio") : (language === "zh" ? "展开教育档案" : "Open education folio")}`} aria-expanded={isOpen} aria-controls={`education-files-${filesId}`} data-cursor="folder" onClick={() => setIsOpen((value) => !value)}>
         <span className="folder-back" />
         <span className="folder-sheet second"><strong>{subtitle}</strong></span>
         <span className="folder-sheet folder-letter"><strong>{title}</strong><span className="record-index">{String(index + 1).padStart(2, "0")}</span></span>
@@ -299,7 +300,7 @@ function EducationFolder({ title, subtitle, files, index, onOpen }: { title: str
         {files.map((file, fileIndex) => file.placeholder ? (
           <span key={`blank-${fileIndex}`} className="folder-file folder-file--placeholder" aria-hidden="true"><i /><i /><i /></span>
         ) : (
-          <button key={`${file.title}-${fileIndex}`} className="folder-file" type="button" tabIndex={isOpen ? 0 : -1} aria-label={`${file.title} — ${file.meta}`} onClick={onOpen}>
+          <button key={`${file.title}-${fileIndex}`} className="folder-file" type="button" data-cursor="file" tabIndex={isOpen ? 0 : -1} aria-label={`${file.title} — ${file.meta}`} onClick={onOpen}>
             <span className="folder-file-number">{String(fileIndex + 1).padStart(2, "0")}</span>
             <strong>{file.title}</strong>
             <small>{file.meta}</small>
@@ -579,7 +580,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
       </div>
       <div ref={previewRef} className="preview" data-pinned={pinned ? "true" : undefined}>
         <svg className="preview-shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 17C20 8 31 9 40 12C49 5 60 7 66 13C77 8 90 13 91 24C101 31 96 42 91 48C101 59 94 70 84 72C83 85 71 91 60 85C50 94 38 90 34 82C21 87 10 79 13 67C2 61 4 49 10 43C3 34 5 23 12 17Z" /><path className="preview-shape-echo" d="M14 20C23 11 32 12 41 15C50 8 59 10 65 16C77 11 87 16 88 26C97 32 93 42 88 48C97 59 91 68 81 70C80 82 70 87 60 82C50 90 40 86 36 79C23 83 13 76 16 66C6 60 8 50 13 44C6 35 8 26 14 20Z" /></svg>
-        <div className="preview-top"><span id="pnum">0{activeLeaf + 1} / 04</span><button id="unpin" type="button" aria-label={language === "zh" ? "取消固定" : "Unpin preview"} onClick={() => { stateRef.current.pinned = false; setPinned(false); }}>×</button></div>
+        <div className="preview-top"><span id="pnum">0{activeLeaf + 1} / 04</span><button id="unpin" type="button" data-cursor="clover" aria-label={language === "zh" ? "取消固定" : "Unpin preview"} onClick={() => { stateRef.current.pinned = false; setPinned(false); }}>×</button></div>
         <h2 id="pname">{moduleLabels[activeLeaf]}</h2><p id="pdesc">{activeLeaf < 2 ? moduleText : module.description}</p>
         <svg className="doodle" viewBox="0 0 72 44" aria-hidden="true"><path d={DOODLES[activeLeaf]} /></svg>
         <div className="placeholder">
@@ -863,11 +864,11 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
         <canvas ref={canvasRef} id="field" aria-hidden="true" />
         <div className="cine-grid" aria-hidden="true"><i>＋</i><i>＋</i><i>＋</i><i>＋</i><i>＋</i></div>
         <div id="stickers" className="sticker-field" aria-hidden="true" />
-        <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter].label[language]}</span><button className="cine-skip" type="button" onClick={onSkip}>{language === "zh" ? "跳至页尾 ↓" : "Skip to footer ↓"}</button></div>
+        <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter].label[language]}</span><button className="cine-skip" type="button" data-cursor="link" onClick={onSkip}>{language === "zh" ? "跳至页尾 ↓" : "Skip to footer ↓"}</button></div>
         <div className="cine-reel">
           {SHOTS.map((shot, index) => <article key={shot.label.en} className={`cine-shot s${index}`} aria-hidden={index !== currentChapter} style={{ opacity: index === 0 ? 1 : undefined }}><div className="shot-kicker">{shot.kicker[language]}</div><h2>{shot.title[language]}</h2><p>{shot.copy[language]}</p>{index === 3 && <><span className="cine-annotation a">{language === "zh" ? "人" : "People"}</span><span className="cine-annotation b">{language === "zh" ? "技术" : "Technology"}</span><span className="cine-annotation c">{language === "zh" ? "情境" : "Context"}</span><span className="cine-annotation d">{language === "zh" ? "体验" : "Experience"}</span></>}</article>)}
         </div>
-        <div className="cine-bottom"><span id="chapter-num">01 / 07</span><span className="cine-progress"><b id="prog" /></span><div className="cine-steps" aria-label={language === "zh" ? "理念章节导航" : "Manifesto chapters"}>{SHOTS.map((shot, index) => <button key={shot.label.en} className="cine-dot" type="button" aria-label={shot.label[language]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => scrollToChapter(index)}>{String(index + 1).padStart(2, "0")}</button>)}</div><span>{language === "zh" ? "FOUR HEARTS / 持续流动" : "FOUR HEARTS / STILL IN MOTION"}</span></div>
+        <div className="cine-bottom"><span id="chapter-num">01 / 07</span><span className="cine-progress"><b id="prog" /></span><div className="cine-steps" aria-label={language === "zh" ? "理念章节导航" : "Manifesto chapters"}>{SHOTS.map((shot, index) => <button key={shot.label.en} className="cine-dot" type="button" data-cursor="nav" aria-label={shot.label[language]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => scrollToChapter(index)}>{String(index + 1).padStart(2, "0")}</button>)}</div><span>{language === "zh" ? "FOUR HEARTS / 持续流动" : "FOUR HEARTS / STILL IN MOTION"}</span></div>
       </div>
     </section>
   );
@@ -885,13 +886,13 @@ function SiteCursor({ rootRef, active }: { rootRef: RootRef; active: boolean }) 
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cursor]") : null;
       let next = target?.dataset.cursor ?? "";
       if (next === "field" && event.target instanceof Element && event.target.closest(".sticker")) next = "drag";
-      cursor.dataset.mode = next; cursor.classList.toggle("show", Boolean(next));
-      glyph.textContent = ({ zoom: "+", paper: "⌑", portal: "↗", field: "·", clover: "↻", link: "↗", drag: "↔", flip: "↶" } as Record<string, string>)[next] ?? "";
+      cursor.dataset.mode = next; cursor.dataset.shot = target?.dataset.shot ?? ""; cursor.classList.toggle("show", Boolean(next));
+      glyph.textContent = ({ zoom: "⊕", paper: "⌑", file: "↓", folder: "⌑", portal: "↗", field: "·", clover: "✤", link: "↗", nav: "✳", brush: "✧", drag: "↔", badge: "↶" } as Record<string, string>)[next] ?? "";
     };
     const leave = () => cursor.classList.remove("show");
-    const tick = () => { currentX += (x - currentX) * .3; currentY += (y - currentY) * .3; cursor.style.transform = `translate(${currentX - 15}px,${currentY - 15}px)`; if (active) frame = requestAnimationFrame(tick); };
+    const tick = () => { currentX += (x - currentX) * .3; currentY += (y - currentY) * .3; cursor.style.transform = `translate(${currentX - 18}px,${currentY - 18}px)`; if (active) frame = requestAnimationFrame(tick); };
     root.addEventListener("pointermove", move); root.addEventListener("pointerleave", leave); frame = requestAnimationFrame(tick);
-    return () => { root.removeEventListener("pointermove", move); root.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); cursor.classList.remove("show"); cursor.dataset.mode = ""; };
+    return () => { root.removeEventListener("pointermove", move); root.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); cursor.classList.remove("show"); cursor.dataset.mode = ""; cursor.dataset.shot = ""; };
   }, [active, rootRef]);
   return <div ref={cursorRef} className="cursor" aria-hidden="true"><span /></div>;
 }
@@ -1033,9 +1034,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   useEffect(() => {
     if (!active || reduced) return;
     const pendulums = badgeRefs.current.map((element, index) => element ? { element, index, x: 0, v: 0, goal: 0, seen: false } : null).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
-    const enter = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType === "mouse") { p.v += 95; p.goal = 3; } };
-    const move = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType !== "mouse") return; const r = p.element.getBoundingClientRect(); p.goal = CLAMP((event.clientX - r.left - r.width / 2) / r.width * 13, -7, 7); };
-    const leave = (p: typeof pendulums[number]) => () => { p.goal = 0; p.v -= 35; };
+    const enter = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType === "mouse") { p.v += 108; p.goal = 3; } };
+    const move = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType !== "mouse") return; const r = p.element.getBoundingClientRect(); p.goal = CLAMP((event.clientX - r.left - r.width / 2) / r.width * 15, -8, 8); };
+    const leave = (p: typeof pendulums[number]) => () => { p.goal = 0; p.v -= 42; };
     const click = (p: typeof pendulums[number]) => () => { p.v += p.index % 2 ? 65 : -65; };
     const listeners = pendulums.map((p) => {
       const onEnter = enter(p), onMove = move(p), onLeave = leave(p), onClick = click(p);
@@ -1050,7 +1051,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       const dt = Math.min(.05, (now - previous) / 1000 || .016); previous = now;
       for (const p of pendulums) {
         const r = p.element.getBoundingClientRect();
-        if (r.top < window.innerHeight && r.bottom > 0) { if (!p.seen) { p.seen = true; p.v = 45 + p.index * 17; } p.v += (58 * (p.goal - p.x) - 8.2 * p.v) * dt; p.x += p.v * dt; p.element.style.setProperty("--swing", `${p.x.toFixed(2)}deg`); }
+        if (r.top < window.innerHeight && r.bottom > 0) { if (!p.seen) { p.seen = true; p.v = 45 + p.index * 17; } p.v += (64 * (p.goal - p.x) - 7.8 * p.v) * dt; p.x += p.v * dt; p.element.style.setProperty("--swing", `${p.x.toFixed(2)}deg`); }
         else { p.seen = false; p.x = p.v = 0; p.element.style.setProperty("--swing", "0deg"); }
       }
       if (active) frame = requestAnimationFrame(tick);
@@ -1127,11 +1128,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       if (lastWidth && width !== lastWidth && cards.length > 1) track.scrollLeft = cards[CLAMP(selectedBeforeResize, 0, cards.length - 1)].offsetLeft - cards[0].offsetLeft;
       lastWidth = width;
       const mid = track.scrollLeft + width / 2;
+      // Give each real project slide a shallow cylinder path while the track keeps its drag, snap, and wrap behavior.
+      const bend = (26 * Math.PI) / 180, radius = width * .72, camera = Math.max(1050, width * 1.28);
       cards.forEach((card) => {
         const d = width ? CLAMP((card.offsetLeft + card.offsetWidth / 2 - mid) / (width * .57), -1, 1) : 0, a = Math.abs(d), plane = card.querySelector<HTMLElement>(".work-plane");
         if (!plane) return;
         const motion = reduced ? 0 : 1;
-        plane.style.transform = `perspective(1100px) translateY(${a * 8 * motion}px) rotateY(${d * -13 * motion}deg) scale(${1 - a * .08 * motion},${1 - a * .05 * motion})`;
+        const theta = d * bend, depth = radius * (1 - Math.cos(theta));
+        plane.style.transform = `perspective(${camera}px) translateY(${a * 8 * motion}px) translateZ(${depth * motion}px) rotateY(${-theta * 180 / Math.PI * motion}deg) scale(${1 - a * .08 * motion},${1 - a * .05 * motion})`;
         plane.style.setProperty("--arc-opacity", "1"); card.style.zIndex = String(Math.round(10 - a * 5));
       });
       const slideIndex = getSlideIndex(track, cards);
@@ -1227,10 +1231,10 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <header className="nav">
         <div className="wrap nav-inner">
           <div className="nav-brand">
-            <a className="nav-logo" href="#index" aria-label="Four Hearts" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
+            <a className="nav-logo" href="#index" aria-label="Four Hearts" data-cursor="clover" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
             <LanguageSwitch mode="toggle" className="v9-language" onLanguageChange={switchLanguage} />
           </div>
-          <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
+          <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} data-cursor="nav" aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
           <div className="nav-right"><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={onRoomOpen}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗</b></span></button></div>
         </div>
       </header>
@@ -1241,26 +1245,26 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           <p className="intro">
             <span className="roleline">{language === "zh" ? "AI 产品与交互设计" : "AI Product & Interaction Design"}</span>
             {language === "zh" ? (
-              <>你好，我是 Olivia。在设计与技术之间，我用 <a className="inline" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗</a> 探索真实的问题，用 <a className="inline pink" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗</a> 记录持续发生的思考。我的代码在 <a className="inline blue" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>。更多关于我的经历，可以浏览下方的档案。</>
+              <>你好，我是 Olivia。在设计与技术之间，我用 <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗</a> 探索真实的问题，用 <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗</a> 记录持续发生的思考。我的代码在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>。更多关于我的经历，可以浏览下方的档案。</>
             ) : (
-              <>Hi, I’m Olivia. Between design and technology, I use <a className="inline" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗</a> to explore real questions and <a className="inline pink" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗</a> to record ideas as they unfold. My code is on <a className="inline blue" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>. Explore the records below to learn more about my experience.</>
+              <>Hi, I’m Olivia. Between design and technology, I use <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗</a> to explore real questions and <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗</a> to record ideas as they unfold. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>. Explore the records below to learn more about my experience.</>
             )}
           </p>
-          <div className="hero-contact"><ContactLinks compact /></div>
+          <div className="hero-contact" data-cursor="link"><ContactLinks compact /></div>
         </div>
         <CloverLab active={active} featuredEntries={featuredEntries} articles={articles} />
         <span className="hero-index">{language === "zh" ? "纸张 / 像素 / 玩心" : "PAPER / PIXEL / PLAY"}</span>
       </section>
       <section id="works" className="wrap section">
         <span id="selected-works" className="section-anchor" aria-hidden="true" />
-        <div className="section-heading reveal"><h2>{language === "zh" ? "精选作品" : "Selected Works"}</h2><span className="line" /><button className="v9-all-toggle" type="button" ref={projectArchiveToggleRef} aria-expanded={projectArchiveOpen} aria-label={projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects} title={projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects} onClick={toggleAll}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{projectArchiveOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>}</svg></button></div>
+        <div className="section-heading reveal"><h2>{language === "zh" ? "精选作品" : "Selected Works"}</h2><span className="line" /><button className="v9-all-toggle" type="button" data-cursor="link" ref={projectArchiveToggleRef} aria-expanded={projectArchiveOpen} aria-label={projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects} title={projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects} onClick={toggleAll}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{projectArchiveOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>}</svg></button></div>
         <div id="track" ref={trackRef} className="works-track" data-cursor="drag" role="region" aria-roledescription={language === "zh" ? "轮播" : "carousel"} aria-label={copy.selectedWorks} tabIndex={0}>
-          {carouselSlides.map(({ entry, index, key }) => <WorkCard key={key} entry={entry} index={index} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
+          {carouselSlides.map(({ entry, index, key }) => <WorkCard key={key} entry={entry} index={index} isLoopClone={key.startsWith("loop-")} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
           {!projects.length && <p className="track-hint">{copy.noPublicCover}</p>}
         </div>
-        <div className="track-controls"><span className="track-hint"><i>↔</i><span>{language === "zh" ? "拖动浏览作品" : "Drag to explore projects"}</span><button type="button" className="quick-link" onClick={() => onQuickReadOpen("work")}>{language === "zh" ? "快速阅读 ↗" : "Quick Read ↗"}</button></span><div className="bars" aria-hidden="true">{projects.map((entry, index) => <i key={entry.id} className={index === 0 ? "on" : ""} />)}</div></div>
+        <div className="track-controls"><span className="track-hint"><i>↔</i><span>{language === "zh" ? "拖动浏览作品" : "Drag to explore projects"}</span><button type="button" className="quick-link" data-cursor="link" onClick={() => onQuickReadOpen("work")}>{language === "zh" ? "快速阅读 ↗" : "Quick Read ↗"}</button></span><div className="bars" aria-hidden="true">{projects.map((entry, index) => <i key={entry.id} className={index === 0 ? "on" : ""} />)}</div></div>
       </section>
-      {projectArchiveOpen && <section id="all-projects" className="archive__project-index wrap section"><div className="section-heading"><h2>{copy.allProjects}</h2><span className="line" /><button className="v9-all-toggle" type="button" onClick={onCloseProjectArchive}>{copy.closeProjectArchive}</button></div>{allProjects}</section>}
+      {projectArchiveOpen && <section id="all-projects" className="archive__project-index wrap section"><div className="section-heading"><h2>{copy.allProjects}</h2><span className="line" /><button className="v9-all-toggle" type="button" data-cursor="link" onClick={onCloseProjectArchive}>{copy.closeProjectArchive}</button></div>{allProjects}</section>}
       <span className="wind-mark m1" aria-hidden="true">✳</span>
       <section id="journal" className="wrap section">
         <span className="wind-mark m2" aria-hidden="true">↗</span>
@@ -1320,7 +1324,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <Manifesto rootRef={rootRef} active={active} onSkip={() => scrollTo("closing")} />
       <footer id="closing" className="wrap footer">
         <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "持续整理中的档案。" : "An archive in progress."}</div><h2>{language === "zh" ? "下次再见。" : <>See you<br /><i>around.</i></>}</h2><p className="footer-about">{copy.aboutBody}</p></div><BrandMark variant="color" className="footer-clover" /></div>
-        <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><button className="footer-back-top" type="button" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("index")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
+        <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><button className="footer-back-top" type="button" data-cursor="link" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("index")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
       </footer>
       <StickerCanvas rootRef={rootRef} active={active} />
       <SiteCursor rootRef={rootRef} active={active} />

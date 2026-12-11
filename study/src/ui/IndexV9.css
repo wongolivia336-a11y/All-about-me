@@ -312,3 +312,36 @@
 .v9-language-wipe__brush{position:absolute;left:0;top:0;z-index:1;width:clamp(94px,12vw,166px);height:auto;overflow:visible;filter:drop-shadow(0 8px 8px #3d30252c);transform-origin:50% 50%;will-change:transform;animation:v9-language-brush-travel 1.18s cubic-bezier(.55,.02,.22,1) both}
 @keyframes v9-language-wipe{0%,12%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}58%{clip-path:polygon(100% 0,100% 0,100% 100%,0 100%)}100%{clip-path:polygon(100% 100%,100% 100%,100% 100%,100% 100%)}}
 @keyframes v9-language-brush-travel{0%{transform:translate3d(-32%,-28%,0) rotate(-90deg) scale(.82)}15%{transform:translate3d(-24%,-20%,0) rotate(-84deg) scale(1)}58%{transform:translate3d(45vw,42vh,0) rotate(-90deg) scale(1.04)}100%{transform:translate3d(calc(100vw - 72%),calc(100vh - 72%),0) rotate(-94deg) scale(.94)}}
+
+/* Index cursor set: small paper objects matched to each interactive area. */
+.archive--v9 .cursor{width:36px;height:36px;mix-blend-mode:multiply;will-change:transform}
+.archive--v9 .cursor span{position:relative;box-sizing:border-box;width:25px;height:25px;border:1px solid #8f9487;border-radius:50%;background:#fcfaf2;color:#4d5149;box-shadow:0 2px 8px #5047351c;font:12px/1 var(--sans);transition:width .22s var(--ease),height .22s var(--ease),border-radius .22s var(--ease),border-color .22s,background .22s,color .22s,box-shadow .22s,transform .22s var(--ease)}
+.archive--v9 .cursor[data-mode=nav] span{width:23px;height:23px;border-color:transparent;background:transparent;color:#8b9a7e;box-shadow:none;font-size:19px}
+.archive--v9 .cursor[data-mode=brush] span{width:23px;height:29px;border-color:#a79b82;border-radius:4px 4px 12px 12px;background:linear-gradient(145deg,#fffdf6,#e9e3d6);color:#8f7e62;box-shadow:0 2px 7px #54493322;transform:rotate(-27deg)}
+.archive--v9 .cursor[data-mode=link] span{width:25px;height:25px;border-color:#aab39e;background:#f8f8ef;color:#656d5d}
+.archive--v9 .cursor[data-mode=zoom] span{width:30px;height:30px;border:1.4px solid #7d8c78;background:#fdfdf4;color:#64735e;font-size:16px}
+.archive--v9 .cursor[data-mode=drag] span{width:35px;height:23px;border-style:dashed;border-radius:999px;background:#f8f4e7;color:#626b5e}
+.archive--v9 .cursor[data-mode=paper] span{width:25px;height:30px;border-color:#b8ae9b;border-radius:2px;background:#faf7ee;color:#716d60;clip-path:polygon(0 0,76% 0,100% 24%,100% 100%,0 100%)}
+.archive--v9 .cursor[data-mode=paper] span:after{content:"";position:absolute;top:0;right:0;width:6px;height:7px;background:#e8dfcc;clip-path:polygon(0 0,100% 100%,0 100%)}
+.archive--v9 .cursor[data-mode=file] span{width:22px;height:29px;border-color:#b8ae9b;border-radius:2px;background:#fffdf6;color:#827b69}
+.archive--v9 .cursor[data-mode=folder] span{width:32px;height:24px;border-color:#b3a684;border-radius:3px;background:#f1ead8;color:#756a51;clip-path:polygon(0 18%,34% 18%,44% 0,74% 0,83% 18%,100% 18%,100% 100%,0 100%)}
+.archive--v9 .cursor[data-mode=badge] span{width:24px;height:31px;border-color:#b7ad99;border-radius:4px;background:linear-gradient(145deg,#fffdf7,#eee9dd);color:#727666;box-shadow:0 3px 8px #50473525}
+.archive--v9 .cursor[data-mode=badge] span:before{content:"";position:absolute;top:-7px;left:50%;width:8px;height:7px;border:1px solid #9d9a8d;border-radius:4px 4px 2px 2px;background:#faf8f0;transform:translateX(-50%)}
+.archive--v9 .cursor[data-mode=badge] span:after{content:"";position:absolute;left:4px;right:4px;top:7px;height:3px;background:linear-gradient(90deg,#a7b39a 0 25%,#d8b0b2 25% 50%,#b2c1d3 50% 75%,#e6d09a 75%);opacity:.9}
+.archive--v9 .cursor[data-mode=portal] span{width:21px;height:31px;border-color:#b9aa8c;border-radius:12px 12px 2px 2px;background:#f6eddb;color:#766b54}
+.archive--v9 .cursor[data-mode=portal] span:after{content:"";position:absolute;z-index:-1;left:8px;top:21px;width:24px;height:15px;background:linear-gradient(135deg,#f2dca888,transparent 78%);clip-path:polygon(0 0,30% 0,100% 100%,0 70%)}
+.archive--v9 .cursor[data-mode=clover] span{width:29px;height:29px;border-style:dotted;border-color:#87967a;background:#fbfbf0;color:#74846a;font-size:17px}
+.archive--v9 .cursor[data-mode=field] span{width:32px;height:32px;border-style:dotted;border-color:#8d9b80;background:#fbfbf066;color:#7f8c73}
+.archive--v9 .cursor[data-mode=field][data-shot="1"] span{width:38px;height:38px;border-color:#84938b}
+.archive--v9 .cursor[data-mode=field][data-shot="2"] span{width:25px;height:25px;border-radius:3px;transform:rotate(45deg)}
+.archive--v9 .cursor[data-mode=field][data-shot="3"] span{width:34px;height:19px;border-style:solid}
+.archive--v9 .cursor[data-mode=field][data-shot="4"] span{width:22px;height:25px;border-radius:2px;border-style:solid}
+.archive--v9 .cursor[data-mode=field][data-shot="6"] span{width:17px;height:17px;border-style:solid;background:#edf0e5}
+
+/* The internship badge keeps its existing three positions and flip action; hover adds a soft pull and paper sheen. */
+.archive--v9 .badge-wrap .lanyard{transform-origin:50% 0;transition:filter .3s var(--ease),opacity .3s var(--ease)}
+.archive--v9 .badge-wrap:hover .lanyard,.archive--v9 .badge-wrap:focus-within .lanyard{transform:rotate(calc(var(--swing,0deg)*.65)) scaleY(1.045)!important;filter:drop-shadow(0 2px 2px #655a4030)}
+.archive--v9 .badge-wrap:hover .badge-rotor,.archive--v9 .badge-wrap:focus-within .badge-rotor{filter:drop-shadow(0 10px 9px #51472e24)}
+.archive--v9 .badge-btn .badge-face{transition:filter .3s var(--ease)}
+.archive--v9 .badge-btn:hover .badge-face,.archive--v9 .badge-btn:focus-visible .badge-face{filter:brightness(1.018) saturate(1.025)}
+@media(prefers-reduced-motion:reduce){.archive--v9 .cursor span,.archive--v9 .badge-wrap .lanyard,.archive--v9 .badge-wrap .badge-rotor,.archive--v9 .badge-btn .badge-face{transition:none!important}.archive--v9 .badge-wrap:hover .lanyard,.archive--v9 .badge-wrap:focus-within .lanyard{transform:none!important}}
