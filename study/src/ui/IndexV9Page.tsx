@@ -145,84 +145,15 @@ function ImageDialog({ entry, onClose }: { entry: ArchiveEntry; onClose: () => v
 function JournalNote({ article, index, onOpen }: { article: JournalArticle; index: number; onOpen: (id: string, trigger: HTMLButtonElement) => void }) {
   const { language, copy } = useLanguage();
   const noteRef = useRef<HTMLButtonElement | null>(null);
-  const meshRef = useRef<SVGSVGElement | null>(null);
-  const progressRef = useRef(0);
-  const targetRef = useRef(0);
   const title = article.title[language];
   const summary = article.summary[language];
   const picture = article.blocks?.find((block) => block.type === "image");
   const image = picture?.type === "image" ? picture.src : `/visuals/four-hearts-v9/paper-${index % 5}.png`;
   const topics = article.topics[language].slice(0, 2).join(" · ");
-  useEffect(() => {
-    const note = noteRef.current;
-    const svg = meshRef.current;
-    if (!note || !svg) return;
-    const N = 7;
-    let seed = 916 + index * 331;
-    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-    const points: { fx: number; fy: number; bx: number; by: number; z: number }[] = [];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const u = x / (N - 1), v = y / (N - 1), dx = (u - .5) * 2, dy = (v - .5) * 2, radius = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
-      const border = .9 + .13 * Math.sin(a * 7 + index) + .08 * Math.cos(a * 11 - index);
-      const scale = radius ? Math.max(Math.abs(dx), Math.abs(dy)) / radius : 1;
-      points.push({ fx: 18 + 164 * u, fy: 18 + 154 * v, bx: 100 + dx * 51 * scale * border + (rand() - .5) * 15, by: 93 + dy * 55 * scale * border + (rand() - .5) * 17, z: rand() });
-    }
-    const polygons: { element: SVGPolygonElement; indices: number[]; shade: number }[] = [];
-    const ns = "http://www.w3.org/2000/svg";
-    const addTriangle = (indices: number[]) => {
-      const element = document.createElementNS(ns, "polygon");
-      svg.appendChild(element);
-      const shade = Math.round(192 + indices.reduce((sum, id) => sum + points[id].z, 0) / 3 * 66);
-      polygons.push({ element, indices, shade });
-    };
-    for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) {
-      const a = y * N + x, b = a + 1, c = a + N, d = c + 1;
-      if ((x + y + index) % 2) { addTriangle([a, b, c]); addTriangle([b, d, c]); }
-      else { addTriangle([a, b, d]); addTriangle([a, d, c]); }
-    }
-    let frame = 0;
-    let last = performance.now();
-    const update = (time: number) => {
-      const dt = Math.min(.05, (time - last) / 1000 || .016);
-      last = time;
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      progressRef.current = reduced ? targetRef.current : progressRef.current + (targetRef.current - progressRef.current) * (1 - Math.exp(-11 * dt));
-      if (Math.abs(targetRef.current - progressRef.current) < .002) progressRef.current = targetRef.current;
-      const t = EASE(progressRef.current);
-      for (const { element, indices, shade } of polygons) {
-        element.setAttribute("points", indices.map((id) => `${LERP(points[id].bx, points[id].fx, t).toFixed(1)},${LERP(points[id].by, points[id].fy, t).toFixed(1)}`).join(" "));
-        const g = Math.round(LERP(shade, 249, t));
-        element.setAttribute("fill", `rgb(${g},${g - 2},${g - 7})`);
-        element.setAttribute("stroke", `rgba(125,113,91,${.10 * (1 - t) + .008})`);
-        element.setAttribute("stroke-width", ".65");
-      }
-      note.style.setProperty("--unfold", t.toFixed(3));
-      if (Math.abs(targetRef.current - progressRef.current) > .002) frame = requestAnimationFrame(update);
-      else frame = 0;
-    };
-    const activate = (on: boolean) => {
-      targetRef.current = on ? 1 : 0;
-      note.classList.toggle("unfolded", on);
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    const enter = (event: PointerEvent) => { if (event.pointerType === "mouse") activate(true); };
-    const leave = () => activate(false);
-    const focus = () => activate(true);
-    note.addEventListener("pointerenter", enter);
-    note.addEventListener("pointerleave", leave);
-    note.addEventListener("focus", focus);
-    note.addEventListener("blur", leave);
-    return () => {
-      note.removeEventListener("pointerenter", enter);
-      note.removeEventListener("pointerleave", leave);
-      note.removeEventListener("focus", focus);
-      note.removeEventListener("blur", leave);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [article.id, index]);
   return (
     <button ref={noteRef} className={`note reveal${index % 4 === 1 ? " grid" : ""}${index % 4 === 3 ? " fold" : ""}`} type="button" data-cursor="paper" data-note={index} aria-label={`${title} — ${copy.journalPaperOpen}`} onClick={(event) => onOpen(article.id, event.currentTarget)}>
-      <svg ref={meshRef} className="crumple-mesh" viewBox="0 0 200 190" aria-hidden="true" />
+      <span className="thread-clip" aria-hidden="true" />
+      <span className={`paper-wad paper-wad--${index % 5}`} aria-hidden="true"><img src={`/visuals/four-hearts-v9/paper-${index % 5}.png`} alt="" loading="lazy" decoding="async" /></span>
       <span className="pic"><img className="paper-photo" src={image} alt="" loading="lazy" decoding="async" /></span>
       <strong>{title}</strong><small className="note-meta">{article.dateLabel?.[language] ?? article.date ?? topics}</small><span className="foldcorner" aria-hidden="true" />
       <span className="unfold-content" aria-hidden="true"><strong>{title}</strong><img src={image} alt="" /><span className="note-lines" /><small>{summary}</small></span>
@@ -707,14 +638,20 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       const manifestBounds = manifest?.getBoundingClientRect();
       const stickyTop = sticky ? parseFloat(getComputedStyle(sticky).top) || 0 : 0;
       const range = Math.max(1, (manifest?.offsetHeight ?? 1) - (sticky?.offsetHeight ?? 1));
-      const progress = manifestBounds ? SAT((stickyTop - (manifestBounds.top - root.getBoundingClientRect().top)) / range) : 0;
+      const rootBounds = root.getBoundingClientRect();
+      const rootScroll = root.scrollTop;
+      const rootHeight = root.clientHeight || sh;
+      const progress = manifestBounds ? SAT((stickyTop - (manifestBounds.top - rootBounds.top)) / range) : 0;
       if (!document.querySelector("dialog[open]")) for (const object of stickerObjects) {
         prepare(object);
         if (!object.ready) continue;
         const anchor = stickerAnchor(object); if (!anchor) continue;
         const { x, y, width, height, rect } = anchor;
         if ((object.zone.startsWith("cine") && (rect.top > sh || (manifestBounds?.bottom ?? -1) < 100)) || (!object.zone.startsWith("cine") && (y < -height * 2 || y > sh + height))) continue;
-        let t = object.zone.startsWith("cine") ? SAT((progress - .009 - object.order * .013) / .095) : object.zone.startsWith("hero") ? (object.name === "eyes" ? SAT(root.scrollTop / 128) : SAT((root.scrollTop - (25 + object.order * 46)) / (260 + object.order * 24))) : SAT((sh * .57 - y - object.order * 24) / (sh * .40));
+        const anchorScrollY = y - rootBounds.top + rootScroll;
+        const scrollLine = rootScroll + rootHeight * .57;
+        const peelProgress = SAT((scrollLine - anchorScrollY - object.order * 24) / (rootHeight * .40));
+        let t = object.zone.startsWith("cine") ? SAT((progress - .009 - object.order * .013) / .095) : peelProgress;
         if (reducedMotion.matches) t = 0;
         const localX = px - x, localY = py - y;
         const near = !reducedMotion.matches && time - lastScrollAt > 180 && t < .34 && Math.abs(localX) < width * .54 && Math.abs(localY) < height * .55;
@@ -1205,18 +1142,18 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           <linearGradient id="v9-brush-metal" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#777a76" /><stop offset=".18" stopColor="#eeece2" /><stop offset=".42" stopColor="#aaa99f" /><stop offset=".68" stopColor="#f7f5ed" /><stop offset="1" stopColor="#85877f" /></linearGradient>
           <linearGradient id="v9-brush-bristle" x1=".2" y1="0" x2=".8" y2="1"><stop stopColor="#d8c7a9" /><stop offset=".58" stopColor="#a99a80" /><stop offset="1" stopColor="#827c6b" /></linearGradient>
           <linearGradient id="v9-brush-paint" x1="0" y1="0" x2="1" y2=".4"><stop stopColor="#a8b397" /><stop offset=".34" stopColor="#d9b2b6" /><stop offset=".67" stopColor="#b1bed1" /><stop offset="1" stopColor="#e8d29e" /></linearGradient>
-          <symbol id="v9-language-brush" viewBox="0 0 68 72">
-            <ellipse cx="37" cy="35" rx="21" ry="5" transform="rotate(-47 37 35)" fill="#453520" opacity=".12" />
-            <path d="M52 5c3-3 9 1 7 5L34 39c-1.8 2-4.6 2-6.5.3l-3.2-2.8c-1.9-1.7-1.8-4.7.1-6.4L52 5Z" fill="url(#v9-brush-wood)" stroke="#805637" strokeWidth="1.15" />
-            <path d="M53 7 30 34M56 9 33 36" fill="none" stroke="#fff0d2" strokeOpacity=".72" strokeWidth="1.35" strokeLinecap="round" />
-            <path d="M45 13 40 12M39 20 34 19M33 27 28 26" fill="none" stroke="#8d613b" strokeOpacity=".58" strokeWidth=".75" strokeLinecap="round" />
-            <path d="M29 30 39 39 31 49 19 39 29 30Z" fill="url(#v9-brush-metal)" stroke="#777a76" strokeWidth="1" strokeLinejoin="round" />
-            <path d="m27 32 10 9M23 36l10 9M20 39l9 8" fill="none" stroke="#696c67" strokeOpacity=".42" strokeWidth=".7" />
-            <circle cx="32" cy="37" r="1.1" fill="#f8f6ef" stroke="#8f9088" strokeWidth=".5" />
-            <path d="M20 38c-3 2-5 5-8 9L4 62c-1.7 3.4.5 6.4 4.1 5.7l12-7.2c4.6-2.8 7.3-5.5 9-9l3.2-5.8L20 38Z" fill="url(#v9-brush-bristle)" stroke="#847d6d" strokeWidth=".9" strokeLinejoin="round" />
-            <path d="m22 42-12 20M25 44 14 63M28 46 18 64M19 41 7 59M30 48 22 64" fill="none" stroke="#f3e9d5" strokeOpacity=".78" strokeWidth=".8" strokeLinecap="round" />
-            <path d="m4 62 4-1 2 5-3 2c-3 0-4-3-3-6Zm5-3 3-1 2 6-4 2-2-4Zm5-2 3-2 2 6-4 3-3-5Zm6-3 3-2 2 5-4 3-3-4Z" fill="url(#v9-brush-paint)" stroke="#fffdf8" strokeWidth=".55" strokeLinejoin="round" />
-            <path d="M3 69c3 1 5 0 8-2" fill="none" stroke="#a8b397" strokeWidth="1.2" strokeLinecap="round" opacity=".8" />
+          <symbol id="v9-language-brush" viewBox="0 0 120 52">
+            <ellipse cx="59" cy="47" rx="48" ry="3.6" fill="#453520" opacity=".13" />
+            <path d="M5 18Q4 15 8 14L68 17 75 23 75 30 68 36 8 38Q4 36 5 33Z" fill="url(#v9-brush-wood)" stroke="#805637" strokeWidth="1.2" />
+            <path d="M12 18 65 20M11 23 68 25" fill="none" stroke="#fff0d2" strokeOpacity=".64" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M22 31 57 33M18 35 49 36" fill="none" stroke="#8d613b" strokeOpacity=".4" strokeWidth=".8" strokeLinecap="round" />
+            <path d="M66 17 83 14 89 18 89 34 83 38 66 36Z" fill="url(#v9-brush-metal)" stroke="#777a76" strokeWidth="1" strokeLinejoin="round" />
+            <path d="M71 19 84 17M71 34 84 36M76 18V35M82 17V36" fill="none" stroke="#696c67" strokeOpacity=".46" strokeWidth=".8" />
+            <circle cx="78" cy="26" r="1.3" fill="#f8f6ef" stroke="#8f9088" strokeWidth=".55" />
+            <path d="M87 17Q98 13 111 15L117 19 116 34Q112 40 98 39L87 35Z" fill="url(#v9-brush-bristle)" stroke="#847d6d" strokeWidth="1" strokeLinejoin="round" />
+            <path d="M92 18 93 36M97 16 98 38M103 16 103 39M109 16 108 38M114 18 112 36" fill="none" stroke="#f3e9d5" strokeOpacity=".76" strokeWidth=".9" strokeLinecap="round" />
+            <path d="M115 17Q120 19 118 23L117 33Q116 38 111 39L112 33 113 22Z" fill="url(#v9-brush-paint)" stroke="#fffdf8" strokeWidth=".7" strokeLinejoin="round" />
+            <path d="M113 19 117 20M112 24 118 25M112 30 117 31M111 35 116 36" fill="none" stroke="#fffdf8" strokeOpacity=".72" strokeWidth=".75" strokeLinecap="round" />
           </symbol>
           <symbol id="clover" viewBox="-100 -100 200 200">
             <g>
@@ -1232,10 +1169,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         <div className="wrap nav-inner">
           <div className="nav-brand">
             <a className="nav-logo" href="#index" aria-label="Four Hearts" data-cursor="clover" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
-            <LanguageSwitch mode="toggle" className="v9-language" onLanguageChange={switchLanguage} />
           </div>
           <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} data-cursor="nav" aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
-          <div className="nav-right"><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={onRoomOpen}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗</b></span></button></div>
+          <div className="nav-right"><LanguageSwitch mode="toggle" className="v9-language" onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={onRoomOpen}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗</b></span></button></div>
         </div>
       </header>
       <section id="index" className="wrap hero">
@@ -1269,15 +1205,8 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <section id="journal" className="wrap section">
         <span className="wind-mark m2" aria-hidden="true">↗</span>
         <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span></div>
-        <div ref={journalRef} className="journal-grid" role="region" aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
-          <svg className="thread" viewBox="0 0 1000 80" preserveAspectRatio="none" style={{ width: `${Math.max(1000, journalList.length * 210)}px` }} aria-hidden="true">
-            <path d="M0 23 Q125 5 250 23 T500 22 T750 23 T1000 21" fill="none" stroke="#c9bda5" strokeWidth="1.25" />
-            {journalList.map((article, index) => <g key={article.id} transform={`translate(${((index + .5) / journalList.length) * 1000} 0)`}>
-              <path d="M0 18 L0 54" fill="none" stroke="#b8ad98" strokeWidth="1" />
-              <rect x="-5" y="49" width="10" height="15" rx="4" fill="#faf9f5" stroke="#a99f8d" strokeWidth="1" />
-              <path d="M-3 52 H3" fill="none" stroke="#d8d2c5" strokeWidth="1" />
-            </g>)}
-          </svg>
+        <div ref={journalRef} className="journal-grid" role="region" aria-roledescription={language === "zh" ? "横向浏览" : "horizontal card scroller"} aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
+          <span className="thread" style={{ width: `${Math.max(1000, journalList.length * 210)}px` }} aria-hidden="true" />
           {journalList.map((article, index) => <JournalNote key={article.id} article={article} index={index} onOpen={onJournalOpen} />)}
         </div>
       </section>
@@ -1332,7 +1261,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       {languageWipe && createPortal(
         <div className="v9-language-wipe" data-language={languageWipe} aria-hidden="true" onAnimationEnd={(event) => { if (event.target === event.currentTarget) setLanguageWipe(null); }} onWheel={(event) => event.preventDefault()}>
           <span className="v9-language-wipe__wash" />
-          <svg className="v9-language-wipe__brush" viewBox="0 0 68 72" aria-hidden="true" focusable="false"><use href="#v9-language-brush" /></svg>
+          <svg className="v9-language-wipe__brush" viewBox="0 0 120 52" aria-hidden="true" focusable="false"><use href="#v9-language-brush" /></svg>
         </div>,
         document.body,
       )}
