@@ -543,9 +543,20 @@ const STICKER_SPECS: readonly StickerSpec[] = [
   { name: "pixelheart", selector: ".manifest-sticky", x: .88, zone: "cineLow", size: 88, rotation: -12, dir: 1, order: 2 },
 ];
 
+interface CollectedSticker {
+  spec: StickerSpec;
+  sectionId: string;
+  returnScrollTop: number;
+}
+
 function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean }) {
   const reduced = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pocketToggleRef = useRef<HTMLButtonElement | null>(null);
+  const collectedSignatureRef = useRef("");
+  const availableCountRef = useRef(-1);
+  const [collected, setCollected] = useState<CollectedSticker[]>([]);
+  const [availableCount, setAvailableCount] = useState(0);
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
@@ -553,7 +564,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     if (!root || !canvas || !ctx || !active) return;
     let sw = 0, sh = 0, dpr = 1, px = -100, py = -100, lastFrameTime = performance.now(), lastScrollAt = -1e5, frame = 0;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; ready: boolean };
+    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; ready: boolean };
     const makeCanvas = () => document.createElement("canvas");
     const stickerObjects: Prepared[] = [];
     const prepare = (object: Prepared) => {
@@ -573,7 +584,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       const anchor = root.querySelector<HTMLElement>(spec.selector);
       if (!anchor) continue;
       const image = new Image(), backImage = new Image();
-      const object: Prepared = { ...spec, anchor, image, backImage, nativeW: 0, nativeH: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, ready: false };
+      const object: Prepared = { ...spec, anchor, image, backImage, nativeW: 0, nativeH: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, peel: 0, ready: false };
       image.onload = backImage.onload = () => prepare(object);
       image.src = `/visuals/four-hearts-v9/${spec.name}.png`;
       backImage.src = `/visuals/four-hearts-v9/${spec.name}-back.png`;
@@ -642,17 +653,37 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       const rootScroll = root.scrollTop;
       const rootHeight = root.clientHeight || sh;
       const progress = manifestBounds ? SAT((stickyTop - (manifestBounds.top - rootBounds.top)) / range) : 0;
-      if (!document.querySelector("dialog[open]")) for (const object of stickerObjects) {
+      const collectedNow: CollectedSticker[] = [];
+      let availableNow = 0;
+      const hasOpenDialog = Boolean(document.querySelector("dialog[open]"));
+      const pocketBounds = pocketToggleRef.current?.getBoundingClientRect();
+      const pocketX = pocketBounds ? pocketBounds.left + pocketBounds.width / 2 : sw / 2;
+      const pocketY = pocketBounds ? pocketBounds.top + 8 : sh - 35;
+      if (!hasOpenDialog) for (const object of stickerObjects) {
         prepare(object);
-        if (!object.ready) continue;
         const anchor = stickerAnchor(object); if (!anchor) continue;
+        availableNow++;
         const { x, y, width, height, rect } = anchor;
-        if ((object.zone.startsWith("cine") && (rect.top > sh || (manifestBounds?.bottom ?? -1) < 100)) || (!object.zone.startsWith("cine") && (y < -height * 2 || y > sh + height))) continue;
         const anchorScrollY = y - rootBounds.top + rootScroll;
         const scrollLine = rootScroll + rootHeight * .57;
-        const peelProgress = SAT((scrollLine - anchorScrollY - object.order * 24) / (rootHeight * .40));
-        let t = object.zone.startsWith("cine") ? SAT((progress - .009 - object.order * .013) / .095) : peelProgress;
-        if (reducedMotion.matches) t = 0;
+        const sequenceOffset = object.order * Math.max(24, Math.min(58, rootHeight * .07));
+        const peelProgress = SAT((scrollLine - anchorScrollY - sequenceOffset) / (rootHeight * .40));
+        const targetProgress = object.zone.startsWith("cine") ? SAT((progress - .009 - object.order * .013) / .095) : peelProgress;
+        if ((targetProgress <= 0 && y > sh + height * 1.6) || (targetProgress >= 1 && y < -height * 1.6)) object.peel = targetProgress;
+        else {
+          object.peel += (targetProgress - object.peel) * (1 - Math.exp(-14 * dt));
+          if (Math.abs(targetProgress - object.peel) < .003) object.peel = targetProgress;
+        }
+        const collectedProgress = reducedMotion.matches ? targetProgress : object.peel;
+        if (collectedProgress >= .995) {
+          const sectionId = object.anchor.closest<HTMLElement>("[id]")?.id ?? "index";
+          const returnScrollTop = object.zone.startsWith("cine")
+            ? rootScroll + (Math.max(0, .009 + object.order * .013 - .012) - progress) * range
+            : anchorScrollY + sequenceOffset - rootHeight * .61;
+          collectedNow.push({ spec: object, sectionId, returnScrollTop });
+        }
+        if (!object.ready || (object.zone.startsWith("cine") && (rect.top > sh || (manifestBounds?.bottom ?? -1) < 100)) || (!object.zone.startsWith("cine") && (y < -height * 2 || y > sh + height))) continue;
+        const t = reducedMotion.matches ? (targetProgress >= .995 ? 1 : 0) : object.peel;
         const localX = px - x, localY = py - y;
         const near = !reducedMotion.matches && time - lastScrollAt > 180 && t < .34 && Math.abs(localX) < width * .54 && Math.abs(localY) < height * .55;
         const hoverGoal = near ? .43 + .34 * (1 - Math.min(1, Math.abs(localY + height * .45) / height)) : 0;
@@ -662,13 +693,18 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         else if (t < .025) object.side += (object.dir - object.side) * (1 - Math.exp(-6 * dt));
         if (t === 0 && !near && time - lastScrollAt < 220) { object.hover = 0; object.side = object.dir; }
         const peel = EASE(t / .48), flight = EASE((t - .45) / .55), curl = Math.max(object.hover * (1 - flight), peel * (1 - .66 * EASE((t - .68) / .32)));
-        const targetX = object.dir < 0 ? -width * .65 : sw + width * .65, targetY = -height * .8 - 28;
+        const targetX = pocketX + object.dir * 8, targetY = pocketY;
         const xx = LERP(x, targetX, Math.pow(flight, .70)) + Math.sin(flight * Math.PI) * object.dir * 12;
         const yy = LERP(y, targetY, Math.pow(flight, 1.18)) - peel * 8;
         const rotation = object.rotation + object.dir * flight * 49 + object.side * curl * 3;
         let alpha = 1 - EASE((t - .96) / .04);
         if (t >= 1 || yy + height < 0) continue;
         drawBent(object, xx, yy, width, rotation, curl, object.side, alpha, flight);
+      }
+      if (!hasOpenDialog) {
+        if (availableCountRef.current !== availableNow) { availableCountRef.current = availableNow; setAvailableCount(availableNow); }
+        const signature = collectedNow.map(({ spec }) => spec.name).join("|");
+        if (collectedSignatureRef.current !== signature) { collectedSignatureRef.current = signature; setCollected(collectedNow); }
       }
       if (active) frame = requestAnimationFrame(draw);
     };
@@ -682,7 +718,81 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     };
   }, [active, reduced, rootRef]);
   if (!active || typeof document === "undefined") return null;
-  return createPortal(<canvas ref={canvasRef} className="sticker-canvas v9-sticker-canvas" id="sticker-v8" aria-hidden="true" />, document.body);
+  return <>
+    {createPortal(<canvas ref={canvasRef} className="sticker-canvas v9-sticker-canvas" id="sticker-v8" aria-hidden="true" />, document.body)}
+    {createPortal(<StickerPocket rootRef={rootRef} collected={collected} total={availableCount} toggleRef={pocketToggleRef} reduced={reduced} />, document.body)}
+  </>;
+}
+
+function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
+  rootRef: RootRef;
+  collected: CollectedSticker[];
+  total: number;
+  toggleRef: RefObject<HTMLButtonElement | null>;
+  reduced: boolean;
+}) {
+  const { language } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const pocketRef = useRef<HTMLDivElement | null>(null);
+  const labels: Record<string, { zh: string; en: string }> = {
+    index: { zh: "首页", en: "Index" },
+    works: { zh: "作品", en: "Works" },
+    journal: { zh: "手记", en: "Journal" },
+    experience: { zh: "实习", en: "Experience" },
+    education: { zh: "教育", en: "Education" },
+    manifesto: { zh: "过程", en: "Process" },
+    closing: { zh: "页尾", en: "Closing" },
+  };
+  const fraction = total ? collected.length / total : 0;
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => { if (!pocketRef.current?.contains(event.target as Node)) setOpen(false); };
+    const keyboard = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", keyboard);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", keyboard);
+    };
+  }, [open]);
+
+  const returnToSticker = (item: CollectedSticker) => {
+    const root = rootRef.current;
+    if (!root) return;
+    setOpen(false);
+    root.scrollTo({
+      top: CLAMP(item.returnScrollTop, 0, Math.max(0, root.scrollHeight - root.clientHeight)),
+      behavior: reduced ? "instant" : "smooth",
+    });
+  };
+
+  return (
+    <div ref={pocketRef} className="v9-sticker-pocket" data-open={open ? "true" : undefined}>
+      <section className="v9-sticker-pocket__tray" id="v9-sticker-pocket-tray" aria-label={language === "zh" ? "已收集的贴纸" : "Collected stickers"} hidden={!open}>
+        <div className="v9-sticker-pocket__heading">
+          <span>{language === "zh" ? "收好的贴纸" : "Collected stickers"}</span>
+          <small>{String(collected.length).padStart(2, "0")} / {String(total).padStart(2, "0")}</small>
+        </div>
+        {collected.length ? <div className="v9-sticker-pocket__items">
+          {collected.map((item, index) => {
+            const section = labels[item.sectionId] ?? { zh: "贴纸", en: "Sticker" };
+            const label = section[language];
+            return <button key={item.spec.name} type="button" className="v9-sticker-pocket__item" data-cursor="paper" aria-label={language === "zh" ? `回到${label}的贴纸` : `Return to the ${label} sticker`} title={language === "zh" ? `回到${label}` : `Return to ${label}`} onClick={() => returnToSticker(item)}>
+              <span className="v9-sticker-pocket__thumb"><img src={`/visuals/four-hearts-v9/${item.spec.name}.png`} alt="" loading="lazy" decoding="async" /></span>
+              <span className="v9-sticker-pocket__meta"><small>{label}</small><i>{String(index + 1).padStart(2, "0")}</i></span>
+            </button>;
+          })}
+        </div> : <p className="v9-sticker-pocket__empty">{language === "zh" ? "继续向下浏览，贴纸会一枚枚收进来。" : "Keep scrolling and the stickers will find their way in."}</p>}
+      </section>
+      <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-expanded={open} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `贴纸口袋，已收集 ${collected.length} / ${total}` : `Sticker pocket, ${collected.length} of ${total} collected`} title={language === "zh" ? "打开贴纸口袋" : "Open sticker pocket"} onClick={() => setOpen((value) => !value)}>
+        <span className="v9-sticker-pocket__mark" aria-hidden="true"><svg viewBox="-100 -100 200 200"><use href="#clover" /></svg></span>
+        <span className="v9-sticker-pocket__label">{language === "zh" ? "贴纸收集" : "Sticker archive"}</span>
+        <span className="v9-sticker-pocket__count" aria-live="polite">{String(collected.length).padStart(2, "0")} <i>/</i> {String(total).padStart(2, "0")}</span>
+        <span className="v9-sticker-pocket__progress" aria-hidden="true"><i style={{ transform: `scaleX(${fraction})` }} /></span>
+      </button>
+    </div>
+  );
 }
 
 const SHOTS = [
