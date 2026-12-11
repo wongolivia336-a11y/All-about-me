@@ -13,6 +13,7 @@ import type { ArchiveEntry } from "../data/library";
 import type { JournalArticle } from "../data/journal";
 import type { QuickReadPageId } from "../data/quickRead";
 import { projectText, themeText, useLanguage } from "../i18n";
+import { GITHUB_USER } from "../data/links";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { ContactLinks } from "./ContactLinks";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -129,12 +130,12 @@ function ImageDialog({ entry, onClose }: { entry: ArchiveEntry; onClose: () => v
   if (!entry.cover) return null;
   return (
     <dialog ref={dialogRef} className="dialog image-dialog" aria-label={title} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialogRef.current?.close(); }}>
-      <div className="dialog-top"><span id="modal-title">{title}</span><button className="dialog-close" type="button" aria-label="Close image" onClick={() => dialogRef.current?.close()}>×</button></div>
+      <div className="dialog-top"><span id="modal-title">{title}</span><button className="dialog-close" type="button" aria-label={language === "zh" ? "关闭图片" : "Close image"} onClick={() => dialogRef.current?.close()}>×</button></div>
       <div className="dialog-body">
         <div className="zoom-view" data-cursor="zoom" onWheel={(event) => { event.preventDefault(); setScale((value) => CLAMP(value + (event.deltaY < 0 ? .15 : -.15), 1, 4)); }} onPointerDown={(event) => { if (scale > 1) { dragRef.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }; event.currentTarget.setPointerCapture(event.pointerId); } }} onPointerMove={(event) => { const drag = dragRef.current; if (drag) setOffset({ x: drag.ox + event.clientX - drag.x, y: drag.oy + event.clientY - drag.y }); }} onPointerUp={() => { dragRef.current = null; }} onPointerCancel={() => { dragRef.current = null; }}>
           <img src={entry.cover} alt={title} style={{ transform: `translate(${offset.x}px,${offset.y}px) scale(${scale})` }} />
         </div>
-        <div className="zoom-tools"><button type="button" className="round" aria-label="Zoom out" onClick={() => setScale((value) => CLAMP(value - .25, 1, 4))}>−</button><span>{Math.round(scale * 100)}%</span><button type="button" className="round" aria-label="Zoom in" onClick={() => setScale((value) => CLAMP(value + .25, 1, 4))}>＋</button><button type="button" onClick={() => { setScale(1); setOffset({ x: 0, y: 0 }); }}>Reset</button></div>
+        <div className="zoom-tools"><button type="button" className="round" aria-label={language === "zh" ? "缩小" : "Zoom out"} onClick={() => setScale((value) => CLAMP(value - .25, 1, 4))}>−</button><span>{Math.round(scale * 100)}%</span><button type="button" className="round" aria-label={language === "zh" ? "放大" : "Zoom in"} onClick={() => setScale((value) => CLAMP(value + .25, 1, 4))}>＋</button><button type="button" onClick={() => { setScale(1); setOffset({ x: 0, y: 0 }); }}>{language === "zh" ? "重置" : "Reset"}</button></div>
       </div>
     </dialog>
   );
@@ -249,18 +250,62 @@ function BadgePlaceholder() {
   return <div className="badge-wrap badge-wrap--empty" aria-hidden="true"><span className="lanyard" /><span className="badge-slot"><span className="badge-slot-loop" /><span className="badge-slot-card" /></span></div>;
 }
 
-function EducationFolder({ title, subtitle, detail, index, onOpen }: { title: string; subtitle: string; detail: string; index: number; onOpen: () => void }) {
+type EducationFolderFile = { title: string; meta: string; placeholder?: boolean };
+
+function EducationCloverParticles({ active }: { active: boolean }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  return (
+    <svg className={`education-clover-particles${active ? " is-active" : ""}`} viewBox="-112 -112 224 224" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id={`education-clover-dots-${id}`} width="5" height="5" patternUnits="userSpaceOnUse">
+          <circle cx="1.4" cy="1.4" r=".9" fill="#fffdf8" fillOpacity=".72" />
+          <circle cx="3.8" cy="3.8" r=".65" fill="#62675d" fillOpacity=".26" />
+        </pattern>
+      </defs>
+      <g className="education-clover-bloom">
+        {PATHS.map((path, index) => (
+          <g key={path}>
+            <path d={path} fill={PETAL[index]} />
+            <path d={path} fill={`url(#education-clover-dots-${id})`} opacity=".8" />
+          </g>
+        ))}
+        {[
+          [-94, -92], [-82, -105], [-108, -78], [-68, -112],
+          [94, -92], [82, -105], [108, -78], [68, -112],
+          [-94, 92], [-82, 105], [-108, 78], [-68, 112],
+          [94, 92], [82, 105], [108, 78], [68, 112],
+        ].map(([cx, cy], index) => (
+          <circle key={`${cx}-${cy}`} className="education-clover-particle" cx={cx} cy={cy} r={index % 3 === 0 ? 2.2 : 1.5} style={{ animationDelay: `${(index % 4) * 55}ms` }} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+function EducationFolder({ title, subtitle, files, index, onOpen }: { title: string; subtitle: string; files: readonly EducationFolderFile[]; index: number; onOpen: () => void }) {
   const { language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
+  const filesId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   return (
     <div className={`folder-unit${isOpen ? " is-open" : ""}`}>
-      <button className={`folder-btn${isOpen ? " open" : ""}`} type="button" aria-label={`${title} — ${language === "zh" ? "展开教育档案" : "Open education folio"}`} aria-expanded={isOpen} data-cursor="paper" onClick={() => setIsOpen((value) => !value)}>
+      <EducationCloverParticles active={isOpen} />
+      <button className={`folder-btn${isOpen ? " open" : ""}`} type="button" aria-label={`${title} — ${isOpen ? (language === "zh" ? "收起教育档案" : "Close education folio") : (language === "zh" ? "展开教育档案" : "Open education folio")}`} aria-expanded={isOpen} aria-controls={`education-files-${filesId}`} data-cursor="paper" onClick={() => setIsOpen((value) => !value)}>
         <span className="folder-back" />
         <span className="folder-sheet second"><strong>{subtitle}</strong></span>
-        <span className="folder-sheet folder-letter"><strong>{title}</strong><span className="record-index">{String(index + 1).padStart(2, "0")}</span><small>{detail}</small></span>
+        <span className="folder-sheet folder-letter"><strong>{title}</strong><span className="record-index">{String(index + 1).padStart(2, "0")}</span></span>
         <span className="folder-front"><BrandMark variant="color" className="folder-mark" /></span>
       </button>
-      {isOpen && <button type="button" className="quick-link folder-open-link" onClick={onOpen}>{language === "zh" ? "打开教育档案" : "Open education archive"} ↗</button>}
+      <div className="folder-file-fan" id={`education-files-${filesId}`} role="group" aria-label={language === "zh" ? `${title}档案卡片` : `${title} education files`} aria-hidden={!isOpen} inert={!isOpen}>
+        {files.map((file, fileIndex) => file.placeholder ? (
+          <span key={`blank-${fileIndex}`} className="folder-file folder-file--placeholder" aria-hidden="true"><i /><i /><i /></span>
+        ) : (
+          <button key={`${file.title}-${fileIndex}`} className="folder-file" type="button" tabIndex={isOpen ? 0 : -1} aria-label={`${file.title} — ${file.meta}`} onClick={onOpen}>
+            <span className="folder-file-number">{String(fileIndex + 1).padStart(2, "0")}</span>
+            <strong>{file.title}</strong>
+            <small>{file.meta}</small>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -274,6 +319,7 @@ interface CloverLabProps {
 
 function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
   const { language } = useLanguage();
+  const moduleLabels = language === "zh" ? ["作品", "手记", "实习", "教育"] as const : MODULES;
   const reduced = useReducedMotion();
   const textureId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const labRef = useRef<HTMLDivElement | null>(null);
@@ -291,10 +337,10 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
   const firstArticle = articles.find((article) => article.status === "published") ?? articles[0];
   const firstArticleImage = firstArticle?.blocks?.find((block) => block.type === "image");
   const modules: CloverModule[] = [
-    { title: firstProject?.title ?? MODULES[0], description: firstProject?.summary ?? "", tags: firstProject?.tags ?? [], image: firstEntry?.cover },
-    { title: firstArticle?.title[language] ?? MODULES[1], description: firstArticle?.summary[language] ?? "", tags: firstArticle?.topics[language] ?? [], image: firstArticleImage?.type === "image" ? firstArticleImage.src : undefined },
-    { title: "BioAZ", description: language === "zh" ? "参与 AI 产品界面与 Agent workflow 原型设计，关注信息如何被整理、审阅与交接。" : "AI product UI and agent workflow prototypes, focused on how information is organized, reviewed and handed off.", tags: ["AI product", "Agent workflow"], image: "/visuals/quick-read/experience/bioaz-workflow.png" },
-    { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "人工智能与数据设计 · 设计创意学院" : "AI & Data Design · College of Design and Innovation", tags: ["Tongji", "Gamma QGIS"], image: "/visuals/quick-read/education/ai-data-design.png" },
+    { title: firstProject?.title ?? moduleLabels[0], description: firstProject?.summary ?? "", tags: firstProject?.tags ?? [], image: firstEntry?.cover },
+    { title: firstArticle?.title[language] ?? moduleLabels[1], description: firstArticle?.summary[language] ?? "", tags: firstArticle?.topics[language] ?? [], image: firstArticleImage?.type === "image" ? firstArticleImage.src : undefined },
+    { title: "BioAZ", description: language === "zh" ? "参与 AI 产品界面与 Agent 工作流原型设计，关注信息如何被整理、审阅与交接。" : "AI product UI and agent workflow prototypes, focused on how information is organized, reviewed and handed off.", tags: language === "zh" ? ["AI 产品", "Agent 工作流"] : ["AI product", "Agent workflow"], image: "/visuals/quick-read/experience/bioaz-workflow.png" },
+    { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "人工智能与数据设计 · 设计创意学院" : "AI & Data Design · College of Design and Innovation", tags: language === "zh" ? ["同济大学", "Gamma QGIS"] : ["Tongji", "Gamma QGIS"], image: "/visuals/quick-read/education/ai-data-design.png" },
   ];
   const module = modules[activeLeaf];
   const moduleText = language === "zh" ? ["作品档案 · 设计与实践", "手记档案 · 观察与思考", "实践档案 · 工作与探索", "学习档案 · 研究与成长"][activeLeaf] : ["Selected work · design and practice", "Journal · observation and reflection", "Experience · work and practice", "Education · study and research"][activeLeaf];
@@ -521,19 +567,20 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
               const dx = Math.cos(angle), dy = Math.sin(angle);
               const vein = `M${dx * 6} ${dy * 6} Q${dx * 37 - dy * 6} ${dy * 37 + dx * 6} ${dx * 73} ${dy * 73} M${dx * 37} ${dy * 37} L${dx * 57 - dy * 20} ${dy * 57 + dx * 20} M${dx * 48} ${dy * 48} L${dx * 65 + dy * 17} ${dy * 65 - dx * 17}`;
               return <g key={path}>
-                <path d={path} fill={`url(#leaf${index})`} data-leaf={index} role="button" tabIndex={0} aria-label={MODULES[index]} aria-pressed={pinned && activeLeaf === index} />
+                <path d={path} fill={`url(#leaf${index})`} data-leaf={index} role="button" tabIndex={0} aria-label={moduleLabels[index]} aria-pressed={pinned && activeLeaf === index} />
                 <path d={path} className="leaf-print" fill={`url(#v9-leaf-dots-${textureId})`} pointerEvents="none" aria-hidden="true" />
+                <path d={path} className="leaf-edge-doodle" pointerEvents="none" aria-hidden="true" />
                 <path d={vein} className="leaf-vein" pointerEvents="none" aria-hidden="true" />
-                <text className="petal-text" x={Math.cos(angle) * 53} y={Math.sin(angle) * 53} textAnchor="middle" dominantBaseline="central">{MODULES[index]}</text>
+                <text className="petal-text" x={Math.cos(angle) * 53} y={Math.sin(angle) * 53} textAnchor="middle" dominantBaseline="central">{moduleLabels[index]}</text>
               </g>;
             })}
           </g>
         </svg>
       </div>
       <div ref={previewRef} className="preview" data-pinned={pinned ? "true" : undefined}>
-        <svg className="preview-shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M8 5 Q50 -2 93 8 L98 90 Q55 98 4 91Z" /></svg>
+        <svg className="preview-shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 17C20 8 31 9 40 12C49 5 60 7 66 13C77 8 90 13 91 24C101 31 96 42 91 48C101 59 94 70 84 72C83 85 71 91 60 85C50 94 38 90 34 82C21 87 10 79 13 67C2 61 4 49 10 43C3 34 5 23 12 17Z" /><path className="preview-shape-echo" d="M14 20C23 11 32 12 41 15C50 8 59 10 65 16C77 11 87 16 88 26C97 32 93 42 88 48C97 59 91 68 81 70C80 82 70 87 60 82C50 90 40 86 36 79C23 83 13 76 16 66C6 60 8 50 13 44C6 35 8 26 14 20Z" /></svg>
         <div className="preview-top"><span id="pnum">0{activeLeaf + 1} / 04</span><button id="unpin" type="button" aria-label={language === "zh" ? "取消固定" : "Unpin preview"} onClick={() => { stateRef.current.pinned = false; setPinned(false); }}>×</button></div>
-        <h2 id="pname">{MODULES[activeLeaf]}</h2><p id="pdesc">{activeLeaf < 2 ? moduleText : module.description}</p>
+        <h2 id="pname">{moduleLabels[activeLeaf]}</h2><p id="pdesc">{activeLeaf < 2 ? moduleText : module.description}</p>
         <svg className="doodle" viewBox="0 0 72 44" aria-hidden="true"><path d={DOODLES[activeLeaf]} /></svg>
         <div className="placeholder">
           {module.image ? <img src={module.image} alt="" loading="lazy" decoding="async" /> : <svg viewBox="0 0 200 90" aria-hidden="true"><path d="M0 67 Q40 20 80 57 T160 35 T220 54" fill="none" stroke="currentColor" strokeWidth="1.3" /><circle cx="148" cy="34" r="14" fill="none" stroke="currentColor" strokeWidth="1" /></svg>}
@@ -624,7 +671,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       x = Math.max(width * .55 + 7, Math.min(sw - width * .55 - 7, x));
       return { x, y, width, height, rect };
     };
-    const drawBent = (object: Prepared, x: number, y: number, width: number, height: number, rotation: number, curl: number, side: number, alpha: number, flight: number) => {
+    const drawBent = (object: Prepared, x: number, y: number, width: number, rotation: number, curl: number, side: number, alpha: number, flight: number) => {
       if (!object.front || !object.back || !object.edge || !object.scratch || !object.frontShades || !object.backShades) return;
       const c = ctx, scale = width / object.nativeW, tw = object.tw * scale, th = object.th * scale;
       c.save(); c.globalAlpha = alpha; c.translate(x, y); c.rotate(rotation * Math.PI / 180);
@@ -683,7 +730,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         const rotation = object.rotation + object.dir * flight * 49 + object.side * curl * 3;
         let alpha = 1 - EASE((t - .96) / .04);
         if (t >= 1 || yy + height < 0) continue;
-        drawBent(object, xx, yy, width, height, rotation, curl, object.side, alpha, flight);
+        drawBent(object, xx, yy, width, rotation, curl, object.side, alpha, flight);
       }
       if (active) frame = requestAnimationFrame(draw);
     };
@@ -701,22 +748,22 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
 }
 
 const SHOTS = [
-  ["01 / Collect", "Collect / 01", "Stay curious.", "从日常的碎片出发。"],
-  ["02 / Observe", "Observe / 02", "Notice the\noverlooked.", "看见那些容易被忽略的细节。"],
-  ["03 / Expand", "Expand / 03", "Make the invisible\ntangible.", "让不可见的事物变得可感知。"],
-  ["04 / Connect", "Connect / 04", "Design between\nworlds.", "在人的需求、技术与现实之间建立联系。"],
-  ["05 / Feel", "Feel / 05", "Make it human.", "让数字体验拥有真实的触感。"],
-  ["06 / Wonder", "Wonder / 06", "Leave room\nfor wonder.", "为想象与偶然保留一点空间。"],
-  ["07 / Rest", "Rest / 07", "Always in\nthe making.", "持续观察、思考与创造。"],
+  { label: { en: "01 / Collect", zh: "01 / 收集" }, kicker: { en: "Collect / 01", zh: "收集 / 01" }, title: { en: "Stay curious.", zh: "保持好奇。" }, copy: { en: "Begin with fragments of everyday life.", zh: "从日常的碎片出发。" } },
+  { label: { en: "02 / Observe", zh: "02 / 观察" }, kicker: { en: "Observe / 02", zh: "观察 / 02" }, title: { en: "Notice the\noverlooked.", zh: "留意那些\n容易错过的。" }, copy: { en: "Notice details that are easy to overlook.", zh: "看见那些容易被忽略的细节。" } },
+  { label: { en: "03 / Expand", zh: "03 / 延展" }, kicker: { en: "Expand / 03", zh: "延展 / 03" }, title: { en: "Make the invisible\ntangible.", zh: "让不可见的\n变得可感知。" }, copy: { en: "Make invisible things tangible.", zh: "让不可见的事物变得可感知。" } },
+  { label: { en: "04 / Connect", zh: "04 / 连接" }, kicker: { en: "Connect / 04", zh: "连接 / 04" }, title: { en: "Design between\nworlds.", zh: "在不同世界\n之间设计。" }, copy: { en: "Connect human needs, technology and reality.", zh: "在人的需求、技术与现实之间建立联系。" } },
+  { label: { en: "05 / Feel", zh: "05 / 感受" }, kicker: { en: "Feel / 05", zh: "感受 / 05" }, title: { en: "Make it human.", zh: "让体验更贴近人。" }, copy: { en: "Give digital experiences a human touch.", zh: "让数字体验拥有真实的触感。" } },
+  { label: { en: "06 / Wonder", zh: "06 / 惊奇" }, kicker: { en: "Wonder / 06", zh: "惊奇 / 06" }, title: { en: "Leave room\nfor wonder.", zh: "为惊奇\n留一点空间。" }, copy: { en: "Leave room for imagination and chance.", zh: "为想象与偶然保留一点空间。" } },
+  { label: { en: "07 / Rest", zh: "07 / 生长" }, kicker: { en: "Rest / 07", zh: "生长 / 07" }, title: { en: "Always in\nthe making.", zh: "始终在\n创造之中。" }, copy: { en: "Keep observing, thinking and making.", zh: "持续观察、思考与创造。" } },
 ] as const;
 
 function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: boolean; onSkip: () => void }) {
+  const { language } = useLanguage();
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
   const stickyRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [currentChapter, setCurrentChapter] = useState(0);
-  const [reducedProgress, setReducedProgress] = useState(0);
   const pointerRef = useRef({ x: -100, y: -100, inside: false });
   useEffect(() => {
     const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current, canvas = canvasRef.current;
@@ -745,7 +792,7 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
     };
     const target = (p: any, scene: number): [number, number, number, number, number] => {
       const mobile = width < 700, radius = Math.min(width * .23, height * .37), X = width * (mobile ? .5 : .74), Y = height * (mobile ? .34 : .5);
-      const { a, r, u, v, q, sz } = p; let rad = 0, tx = 0, ty = 0, length = 0, alpha = .6, kind = 0;
+      const { a, r, u, v, q } = p; let rad = 0, tx = 0, ty = 0, length = 0, alpha = .6, kind = 0;
       switch (scene) {
         case 0: tx = width * (.38 + .65 * u); ty = height * (.40 + .24 * Math.sin(u * 5.7 + q * .16) + (v - .5) * .24); length = 3 + 10 * r; alpha = .15 + .48 * r; break;
         case 1: tx = width * p.gx; ty = height * p.gy; alpha = .13 + .42 * Math.abs(Math.sin(u * 8 + v * 7)); kind = 1; break;
@@ -765,8 +812,7 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
       const position = pose, k = Math.min(6, Math.floor(position)), local = position - k, mix = EASE((local - .15) / .70), next = Math.min(6, k + 1), chapterIndex = mix > .5 ? next : k;
       if (chapter !== chapterIndex) {
         chapter = chapterIndex; setCurrentChapter(chapterIndex);
-        const chapterLabel = root.querySelector<HTMLElement>("#chapter"), chapterNumber = root.querySelector<HTMLElement>("#chapter-num");
-        if (chapterLabel) chapterLabel.textContent = SHOTS[chapterIndex][0];
+        const chapterNumber = root.querySelector<HTMLElement>("#chapter-num");
         if (chapterNumber) chapterNumber.textContent = `${String(chapterIndex + 1).padStart(2, "0")} / 07`;
         root.querySelectorAll<HTMLElement>(".cine-shot").forEach((shot, i) => shot.setAttribute("aria-hidden", String(i !== chapterIndex)));
         root.querySelectorAll<HTMLElement>(".cine-dot").forEach((dot, i) => dot.setAttribute("aria-current", i === chapterIndex ? "step" : "false"));
@@ -812,36 +858,34 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
     root.scrollTo({ top: root.scrollTop + bounds.top - rootBounds.top - top + range * index / 6, behavior: reduced ? "instant" : "smooth" });
   };
   return (
-    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label="Design manifesto — concept copy">
+    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label={language === "zh" ? "设计理念" : "Design manifesto"}>
       <div ref={stickyRef} className="manifest-sticky" data-shot={currentChapter} data-cursor="field">
         <canvas ref={canvasRef} id="field" aria-hidden="true" />
         <div className="cine-grid" aria-hidden="true"><i>＋</i><i>＋</i><i>＋</i><i>＋</i><i>＋</i></div>
         <div id="stickers" className="sticker-field" aria-hidden="true" />
-        <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter][0]}</span><button className="cine-skip" type="button" onClick={onSkip}>Skip to footer ↓</button></div>
+        <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter].label[language]}</span><button className="cine-skip" type="button" onClick={onSkip}>{language === "zh" ? "跳至页尾 ↓" : "Skip to footer ↓"}</button></div>
         <div className="cine-reel">
-          {SHOTS.map(([label, kicker, title, chinese], index) => <article key={label} className={`cine-shot s${index}`} aria-hidden={index !== currentChapter} style={{ opacity: index === 0 ? 1 : undefined }}><div className="shot-kicker">{kicker}</div><h2>{languageText(title)}</h2><p>{chinese}</p>{index === 3 && <><span className="cine-annotation a">People</span><span className="cine-annotation b">Technology</span><span className="cine-annotation c">Context</span><span className="cine-annotation d">Experience</span></>}</article>)}
+          {SHOTS.map((shot, index) => <article key={shot.label.en} className={`cine-shot s${index}`} aria-hidden={index !== currentChapter} style={{ opacity: index === 0 ? 1 : undefined }}><div className="shot-kicker">{shot.kicker[language]}</div><h2>{shot.title[language]}</h2><p>{shot.copy[language]}</p>{index === 3 && <><span className="cine-annotation a">{language === "zh" ? "人" : "People"}</span><span className="cine-annotation b">{language === "zh" ? "技术" : "Technology"}</span><span className="cine-annotation c">{language === "zh" ? "情境" : "Context"}</span><span className="cine-annotation d">{language === "zh" ? "体验" : "Experience"}</span></>}</article>)}
         </div>
-        <div className="cine-bottom"><span id="chapter-num">01 / 07</span><span className="cine-progress"><b id="prog" /></span><div className="cine-steps" aria-label="Manifesto chapters">{SHOTS.map(([label], index) => <button key={label} className="cine-dot" type="button" aria-label={label.split(" / ")[1]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => scrollToChapter(index)}>{String(index + 1).padStart(2, "0")}</button>)}</div><span>FOUR HEARTS / STILL IN MOTION</span></div>
+        <div className="cine-bottom"><span id="chapter-num">01 / 07</span><span className="cine-progress"><b id="prog" /></span><div className="cine-steps" aria-label={language === "zh" ? "理念章节导航" : "Manifesto chapters"}>{SHOTS.map((shot, index) => <button key={shot.label.en} className="cine-dot" type="button" aria-label={shot.label[language]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => scrollToChapter(index)}>{String(index + 1).padStart(2, "0")}</button>)}</div><span>{language === "zh" ? "FOUR HEARTS / 持续流动" : "FOUR HEARTS / STILL IN MOTION"}</span></div>
       </div>
     </section>
   );
 }
-
-function languageText(text: string) { return text; }
 
 function SiteCursor({ rootRef, active }: { rootRef: RootRef; active: boolean }) {
   const cursorRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const root = rootRef.current, cursor = cursorRef.current;
     if (!active || !root || !cursor || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(pointer:fine) and (hover:hover)").matches) return;
-    let x = -100, y = -100, currentX = x, currentY = y, frame = 0, mode = "";
+    let x = -100, y = -100, currentX = x, currentY = y, frame = 0;
     const glyph = cursor.querySelector("span")!;
     const move = (event: PointerEvent) => {
       x = event.clientX; y = event.clientY;
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cursor]") : null;
       let next = target?.dataset.cursor ?? "";
       if (next === "field" && event.target instanceof Element && event.target.closest(".sticker")) next = "drag";
-      mode = next; cursor.dataset.mode = next; cursor.classList.toggle("show", Boolean(next));
+      cursor.dataset.mode = next; cursor.classList.toggle("show", Boolean(next));
       glyph.textContent = ({ zoom: "+", paper: "⌑", portal: "↗", field: "·", clover: "↻", link: "↗", drag: "↔", flip: "↶" } as Record<string, string>)[next] ?? "";
     };
     const leave = () => cursor.classList.remove("show");
@@ -873,16 +917,30 @@ interface IndexV9PageProps {
 }
 
 export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntries, allProjects, projectArchiveOpen, projectArchiveToggleRef, onToggleProjectArchive, onCloseProjectArchive, articles, onProjectOpen, onQuickReadOpen, onJournalOpen, onRoomOpen, onRoomPreload, roomEntryRef, onNavigate }: IndexV9PageProps) {
-  const { language, copy } = useLanguage();
+  const { language, setLanguage, copy } = useLanguage();
   const reduced = useReducedMotion();
+  const [languageWipe, setLanguageWipe] = useState<"en" | "zh" | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const glideFrameRef = useRef(0);
   const journalRef = useRef<HTMLDivElement | null>(null);
   const badgeRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [flipped, setFlipped] = useState(false);
   const [imageEntry, setImageEntry] = useState<ArchiveEntry | null>(null);
   const [chapter, setChapter] = useState("index");
   const onImageClose = useCallback(() => setImageEntry(null), []);
+  const switchLanguage = useCallback((nextLanguage: "en" | "zh") => {
+    if (languageWipe) return;
+    setLanguage(nextLanguage);
+    if (!reduced && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setLanguageWipe(nextLanguage);
+  }, [languageWipe, reduced, setLanguage]);
   const projects = featuredEntries.length ? featuredEntries : allProjectEntries.slice(0, 3);
+  const carouselSlides = projects.length > 1
+    ? [
+        { entry: projects[projects.length - 1]!, index: projects.length - 1, key: `loop-before-${projects[projects.length - 1]!.id}` },
+        ...projects.map((entry, index) => ({ entry, index, key: entry.id })),
+        { entry: projects[0]!, index: 0, key: `loop-after-${projects[0]!.id}` },
+      ]
+    : projects.map((entry, index) => ({ entry, index, key: entry.id }));
   const journalList = articles;
   const setExperienceBadgeRef = useCallback((element: HTMLButtonElement | null) => { badgeRefs.current[0] = element; }, []);
 
@@ -1011,51 +1069,86 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   }, [active, reduced, projects.length]);
 
   const scrollTo = (id: string) => onNavigate(id);
-  const navItems = [["index", "Index"], ["works", "Works"], ["journal", "Journal"], ["experience", "Experience"], ["education", "Education"]] as const;
+  const navItems = [["works", language === "zh" ? "作品" : "Works"], ["journal", language === "zh" ? "手记" : "Journal"], ["experience", language === "zh" ? "实习" : "Experience"], ["education", language === "zh" ? "教育" : "Education"]] as const;
   const toggleAll = () => onToggleProjectArchive();
+  const getSlideIndex = (track: HTMLElement, cards: HTMLElement[]) => {
+    if (!cards.length) return 0;
+    const firstLeft = cards[0].offsetLeft;
+    return cards.reduce((best, card, index) => Math.abs(card.offsetLeft - firstLeft - track.scrollLeft) < Math.abs(cards[best].offsetLeft - firstLeft - track.scrollLeft) ? index : best, 0);
+  };
+  const normalizeCarousel = (track: HTMLElement) => {
+    if (projects.length < 2) return;
+    const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
+    const selected = getSlideIndex(track, cards);
+    const realIndex = selected === 0 ? projects.length : selected === cards.length - 1 ? 1 : -1;
+    if (realIndex >= 0) track.scrollLeft = cards[realIndex].offsetLeft - cards[0].offsetLeft;
+  };
   const scrollCard = (direction: -1 | 1) => {
     const track = trackRef.current;
     if (!track || !projects.length) return;
     const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-    const current = cards.reduce((best, card, index) => Math.abs(card.offsetLeft - track.scrollLeft) < Math.abs(cards[best].offsetLeft - track.scrollLeft) ? index : best, 0);
-    glideRail(current + direction, 0);
+    const current = getSlideIndex(track, cards);
+    let destination = current + direction;
+    if (projects.length > 1 && current === 0 && direction < 0) destination = projects.length - 1;
+    else if (projects.length > 1 && current === cards.length - 1 && direction > 0) destination = 2;
+    glideRail(CLAMP(destination, 0, cards.length - 1), 0);
   };
   const glideRail = (targetIndex: number, initial = 0) => {
     const track = trackRef.current;
     if (!track) return;
+    if (glideFrameRef.current) cancelAnimationFrame(glideFrameRef.current);
+    glideFrameRef.current = 0;
+    track.classList.remove("is-coasting");
     const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
     if (!cards.length) return;
     const target = cards[CLAMP(targetIndex, 0, cards.length - 1)];
     const goal = Math.min(target.offsetLeft - cards[0].offsetLeft, track.scrollWidth - track.clientWidth), start = track.scrollLeft, delta = goal - start;
-    if (reduced || Math.abs(delta) < 1) { track.scrollLeft = goal; return; }
+    if (reduced || Math.abs(delta) < 1) { track.scrollLeft = goal; normalizeCarousel(track); return; }
     const begin = performance.now(), duration = CLAMP(390 + Math.abs(delta) * .24, 390, 650), slope = CLAMP(initial * duration / 1000 / (delta || 1), 0, 2.4);
     track.classList.add("is-coasting");
-    const step = (time: number) => { const u = SAT((time - begin) / duration), easing = slope * u + (3 - 2 * slope) * u * u + (slope - 2) * u * u * u; track.scrollLeft = start + delta * easing; if (u >= 1) { track.scrollLeft = goal; track.classList.remove("is-coasting"); } else requestAnimationFrame(step); };
-    requestAnimationFrame(step);
+    const step = (time: number) => { const u = SAT((time - begin) / duration), easing = slope * u + (3 - 2 * slope) * u * u + (slope - 2) * u * u * u; track.scrollLeft = start + delta * easing; if (u >= 1) { track.scrollLeft = goal; track.classList.remove("is-coasting"); normalizeCarousel(track); glideFrameRef.current = 0; } else glideFrameRef.current = requestAnimationFrame(step); };
+    glideFrameRef.current = requestAnimationFrame(step);
   };
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track || !active) return;
     let drag: null | { id: number; x: number; y: number; start: number; last: number; time: number; velocity: number; moved: boolean } = null;
-    let suppress = false;
-    let animation = 0;
+    let suppress = false, animation = 0, settleTimer = 0, lastWidth = 0;
     const renderArc = () => {
+      const width = track.clientWidth;
+      const beforeResize = Array.from(track.querySelectorAll<HTMLElement>(".work"));
+      const selectedBeforeResize = getSlideIndex(track, beforeResize);
+      const slotRatio = width < 650 ? .86 : .32;
+      const slotWidth = Math.round(width * slotRatio);
+      track.style.setProperty("--slot", `${slotWidth}px`);
+      track.style.setProperty("--edge", `${Math.max(0, (width - slotWidth) / 2)}px`);
       const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-      const width = track.clientWidth, mid = track.scrollLeft + width / 2;
-      track.style.setProperty("--slot", `${Math.round(width * (width < 650 ? .86 : .56))}px`);
-      track.style.setProperty("--edge", `${Math.max(0, (width - Math.round(width * (width < 650 ? .86 : .56))) / 2)}px`);
+      if (lastWidth && width !== lastWidth && cards.length > 1) track.scrollLeft = cards[CLAMP(selectedBeforeResize, 0, cards.length - 1)].offsetLeft - cards[0].offsetLeft;
+      lastWidth = width;
+      const mid = track.scrollLeft + width / 2;
       cards.forEach((card) => {
-        const d = CLAMP((card.offsetLeft + card.offsetWidth / 2 - mid) / (width * .57), -1, 1), a = Math.abs(d), plane = card.querySelector<HTMLElement>(".work-plane");
+        const d = width ? CLAMP((card.offsetLeft + card.offsetWidth / 2 - mid) / (width * .57), -1, 1) : 0, a = Math.abs(d), plane = card.querySelector<HTMLElement>(".work-plane");
         if (!plane) return;
         const motion = reduced ? 0 : 1;
-        plane.style.transform = `perspective(1100px) translateY(${a * 12 * motion}px) rotateY(${d * -29 * motion}deg) scale(${1 + a * .17 * motion},${.93 + a * .22 * motion})`;
+        plane.style.transform = `perspective(1100px) translateY(${a * 8 * motion}px) rotateY(${d * -13 * motion}deg) scale(${1 - a * .08 * motion},${1 - a * .05 * motion})`;
         plane.style.setProperty("--arc-opacity", "1"); card.style.zIndex = String(Math.round(10 - a * 5));
       });
-      const cardsIndex = cards.length ? cards.reduce((best, card, i) => Math.abs(card.offsetLeft - track.scrollLeft) < Math.abs(cards[best].offsetLeft - track.scrollLeft) ? i : best, 0) : 0;
-      track.querySelectorAll<HTMLElement>(".bars i").forEach((bar, i) => bar.classList.toggle("on", i === cardsIndex));
-      const previous = track.parentElement?.querySelector<HTMLButtonElement>("#prev"), next = track.parentElement?.querySelector<HTMLButtonElement>("#next");
-      if (previous) previous.disabled = cardsIndex === 0; if (next) next.disabled = cardsIndex === cards.length - 1;
+      const slideIndex = getSlideIndex(track, cards);
+      const activeIndex = projects.length > 1
+        ? slideIndex === 0 ? projects.length - 1 : slideIndex === cards.length - 1 ? 0 : slideIndex - 1
+        : slideIndex;
+      track.querySelectorAll<HTMLElement>(".bars i").forEach((bar, i) => bar.classList.toggle("on", i === activeIndex));
+    };
+    const onScroll = () => {
+      renderArc();
+      if (projects.length < 2) return;
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        if (drag || track.classList.contains("is-coasting")) return;
+        normalizeCarousel(track);
+        renderArc();
+      }, 120);
     };
     const release = (event: PointerEvent) => {
       if (!drag || drag.id !== event.pointerId) return;
@@ -1070,7 +1163,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         glideRail(destination, CLAMP(current.velocity, -1500, 1500));
       }
     };
-    const down = (event: PointerEvent) => { if (!window.matchMedia("(pointer:fine) and (hover:hover)").matches || event.pointerType !== "mouse" || event.button !== 0) return; if ((event.target as Element).closest("button")) return; drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: track.scrollLeft, last: event.clientX, time: performance.now(), velocity: 0, moved: false }; };
+    const down = (event: PointerEvent) => { if (!window.matchMedia("(pointer:fine) and (hover:hover)").matches || event.pointerType !== "mouse" || event.button !== 0) return; if ((event.target as Element).closest("button")) return; if (glideFrameRef.current) cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-coasting"); drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: track.scrollLeft, last: event.clientX, time: performance.now(), velocity: 0, moved: false }; };
     const move = (event: PointerEvent) => {
       if (!drag || drag.id !== event.pointerId) return;
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
@@ -1080,11 +1173,17 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     };
     const click = (event: MouseEvent) => { if (suppress) { event.preventDefault(); event.stopImmediatePropagation(); } };
     const wheel = (event: WheelEvent) => { cancelAnimationFrame(animation); if (window.matchMedia("(pointer:fine) and (hover:hover)").matches && event.shiftKey && !event.ctrlKey && !event.metaKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) { event.preventDefault(); track.scrollLeft += event.deltaY; } };
+    const keydown = (event: KeyboardEvent) => { if (event.target !== track || !["ArrowLeft", "ArrowRight"].includes(event.key)) return; event.preventDefault(); scrollCard(event.key === "ArrowRight" ? 1 : -1); };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(renderArc);
-    observer?.observe(track); window.addEventListener("resize", renderArc); track.addEventListener("scroll", renderArc, { passive: true });
+    observer?.observe(track); window.addEventListener("resize", renderArc); track.addEventListener("scroll", onScroll, { passive: true }); track.addEventListener("keydown", keydown);
     track.addEventListener("pointerdown", down); track.addEventListener("pointermove", move); track.addEventListener("pointerup", release); track.addEventListener("pointercancel", release); window.addEventListener("pointerup", release); track.addEventListener("click", click, true); track.addEventListener("wheel", wheel, { passive: false }); track.addEventListener("dragstart", (event) => event.preventDefault());
     renderArc();
-    return () => { observer?.disconnect(); window.removeEventListener("resize", renderArc); track.removeEventListener("scroll", renderArc); track.removeEventListener("pointerdown", down); track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", release); track.removeEventListener("pointercancel", release); window.removeEventListener("pointerup", release); track.removeEventListener("click", click, true); track.removeEventListener("wheel", wheel); cancelAnimationFrame(animation); track.classList.remove("is-dragging", "is-coasting"); };
+    if (projects.length > 1) {
+      const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
+      track.scrollLeft = cards[1].offsetLeft - cards[0].offsetLeft;
+      renderArc();
+    }
+    return () => { observer?.disconnect(); window.removeEventListener("resize", renderArc); track.removeEventListener("scroll", onScroll); track.removeEventListener("keydown", keydown); track.removeEventListener("pointerdown", down); track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", release); track.removeEventListener("pointercancel", release); window.removeEventListener("pointerup", release); track.removeEventListener("click", click, true); track.removeEventListener("wheel", wheel); window.clearTimeout(settleTimer); cancelAnimationFrame(animation); cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-dragging", "is-coasting"); };
   }, [active, reduced, projects.length]);
 
   return (
@@ -1098,6 +1197,23 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
             <feComposite in2="SourceGraphic" operator="in" />
             <feBlend in="SourceGraphic" mode="multiply" />
           </filter>
+          <linearGradient id="v9-brush-wood" x1=".2" y1=".1" x2=".85" y2=".9"><stop stopColor="#f4dfba" /><stop offset=".2" stopColor="#c4915d" /><stop offset=".47" stopColor="#e1bc88" /><stop offset=".72" stopColor="#b87e4f" /><stop offset="1" stopColor="#815636" /></linearGradient>
+          <linearGradient id="v9-brush-metal" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#777a76" /><stop offset=".18" stopColor="#eeece2" /><stop offset=".42" stopColor="#aaa99f" /><stop offset=".68" stopColor="#f7f5ed" /><stop offset="1" stopColor="#85877f" /></linearGradient>
+          <linearGradient id="v9-brush-bristle" x1=".2" y1="0" x2=".8" y2="1"><stop stopColor="#d8c7a9" /><stop offset=".58" stopColor="#a99a80" /><stop offset="1" stopColor="#827c6b" /></linearGradient>
+          <linearGradient id="v9-brush-paint" x1="0" y1="0" x2="1" y2=".4"><stop stopColor="#a8b397" /><stop offset=".34" stopColor="#d9b2b6" /><stop offset=".67" stopColor="#b1bed1" /><stop offset="1" stopColor="#e8d29e" /></linearGradient>
+          <symbol id="v9-language-brush" viewBox="0 0 68 72">
+            <ellipse cx="37" cy="35" rx="21" ry="5" transform="rotate(-47 37 35)" fill="#453520" opacity=".12" />
+            <path d="M52 5c3-3 9 1 7 5L34 39c-1.8 2-4.6 2-6.5.3l-3.2-2.8c-1.9-1.7-1.8-4.7.1-6.4L52 5Z" fill="url(#v9-brush-wood)" stroke="#805637" strokeWidth="1.15" />
+            <path d="M53 7 30 34M56 9 33 36" fill="none" stroke="#fff0d2" strokeOpacity=".72" strokeWidth="1.35" strokeLinecap="round" />
+            <path d="M45 13 40 12M39 20 34 19M33 27 28 26" fill="none" stroke="#8d613b" strokeOpacity=".58" strokeWidth=".75" strokeLinecap="round" />
+            <path d="M29 30 39 39 31 49 19 39 29 30Z" fill="url(#v9-brush-metal)" stroke="#777a76" strokeWidth="1" strokeLinejoin="round" />
+            <path d="m27 32 10 9M23 36l10 9M20 39l9 8" fill="none" stroke="#696c67" strokeOpacity=".42" strokeWidth=".7" />
+            <circle cx="32" cy="37" r="1.1" fill="#f8f6ef" stroke="#8f9088" strokeWidth=".5" />
+            <path d="M20 38c-3 2-5 5-8 9L4 62c-1.7 3.4.5 6.4 4.1 5.7l12-7.2c4.6-2.8 7.3-5.5 9-9l3.2-5.8L20 38Z" fill="url(#v9-brush-bristle)" stroke="#847d6d" strokeWidth=".9" strokeLinejoin="round" />
+            <path d="m22 42-12 20M25 44 14 63M28 46 18 64M19 41 7 59M30 48 22 64" fill="none" stroke="#f3e9d5" strokeOpacity=".78" strokeWidth=".8" strokeLinecap="round" />
+            <path d="m4 62 4-1 2 5-3 2c-3 0-4-3-3-6Zm5-3 3-1 2 6-4 2-2-4Zm5-2 3-2 2 6-4 3-3-5Zm6-3 3-2 2 5-4 3-3-4Z" fill="url(#v9-brush-paint)" stroke="#fffdf8" strokeWidth=".55" strokeLinejoin="round" />
+            <path d="M3 69c3 1 5 0 8-2" fill="none" stroke="#a8b397" strokeWidth="1.2" strokeLinecap="round" opacity=".8" />
+          </symbol>
           <symbol id="clover" viewBox="-100 -100 200 200">
             <g>
               <path fill="#a7b39a" d="M-3-3C-24-10-91-26-87-63C-85-91-48-99-30-80C-4-103 16-72-3-3Z" />
@@ -1110,36 +1226,45 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </svg>
       <header className="nav">
         <div className="wrap nav-inner">
-          <a className="nav-logo" href="#index" aria-label="Four Hearts" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
+          <div className="nav-brand">
+            <a className="nav-logo" href="#index" aria-label="Four Hearts" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
+            <LanguageSwitch mode="toggle" className="v9-language" onLanguageChange={switchLanguage} />
+          </div>
           <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
-          <div className="nav-right"><LanguageSwitch className="v9-language" /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={onRoomOpen}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">Room <b>↗</b></span></button></div>
+          <div className="nav-right"><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={onRoomOpen}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗</b></span></button></div>
         </div>
       </header>
       <section id="index" className="wrap hero">
         <div className="hero-copy">
           <div className="eyebrow">{language === "zh" ? "个人档案 / 设计与技术" : "PERSONAL ARCHIVE / DESIGN & TECHNOLOGY"}</div>
           <h1>Olivia Wong<small>王心蕊</small></h1>
-          <p className="intro"><span className="roleline">{language === "zh" ? "AI 产品与交互设计" : "AI Product & Interaction Design"}</span>{copy.aboutBody}</p>
+          <p className="intro">
+            <span className="roleline">{language === "zh" ? "AI 产品与交互设计" : "AI Product & Interaction Design"}</span>
+            {language === "zh" ? (
+              <>你好，我是 Olivia。在设计与技术之间，我用 <a className="inline" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗</a> 探索真实的问题，用 <a className="inline pink" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗</a> 记录持续发生的思考。我的代码在 <a className="inline blue" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>。更多关于我的经历，可以浏览下方的档案。</>
+            ) : (
+              <>Hi, I’m Olivia. Between design and technology, I use <a className="inline" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗</a> to explore real questions and <a className="inline pink" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗</a> to record ideas as they unfold. My code is on <a className="inline blue" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>. Explore the records below to learn more about my experience.</>
+            )}
+          </p>
           <div className="hero-contact"><ContactLinks compact /></div>
         </div>
         <CloverLab active={active} featuredEntries={featuredEntries} articles={articles} />
-        <button className="scroll-cue" type="button" aria-label={copy.seeSelected} onClick={() => scrollTo("works")}><span>↓</span></button>
-        <span className="hero-index">PAPER / PIXEL / PLAY</span>
+        <span className="hero-index">{language === "zh" ? "纸张 / 像素 / 玩心" : "PAPER / PIXEL / PLAY"}</span>
       </section>
       <section id="works" className="wrap section">
         <span id="selected-works" className="section-anchor" aria-hidden="true" />
-        <div className="section-heading reveal"><h2>Selected Works</h2><span className="cn">精选作品</span><span className="line" /><button className="v9-all-toggle" type="button" ref={projectArchiveToggleRef} aria-expanded={projectArchiveOpen} onClick={toggleAll}>{projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects}</button></div>
-        <div id="track" ref={trackRef} className="works-track" data-cursor="drag">
-          {projects.map((entry, index) => <WorkCard key={entry.id} entry={entry} index={index} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
+        <div className="section-heading reveal"><h2>{language === "zh" ? "精选作品" : "Selected Works"}</h2><span className="line" /><button className="v9-all-toggle" type="button" ref={projectArchiveToggleRef} aria-expanded={projectArchiveOpen} aria-label={projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects} title={projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects} onClick={toggleAll}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{projectArchiveOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>}</svg></button></div>
+        <div id="track" ref={trackRef} className="works-track" data-cursor="drag" role="region" aria-roledescription={language === "zh" ? "轮播" : "carousel"} aria-label={copy.selectedWorks} tabIndex={0}>
+          {carouselSlides.map(({ entry, index, key }) => <WorkCard key={key} entry={entry} index={index} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
           {!projects.length && <p className="track-hint">{copy.noPublicCover}</p>}
         </div>
-        <div className="track-controls"><span className="track-hint"><i>↔</i><span>{language === "zh" ? "拖动纸页，或使用方向按钮" : "Drag the paper or use the arrow buttons"}</span><button type="button" className="quick-link" onClick={() => onQuickReadOpen("work")}>Quick Read ↗</button></span><div className="bars">{projects.map((entry, index) => <i key={entry.id} className={index === 0 ? "on" : ""} onClick={() => scrollCard(index - (projects.length ? 0 : 0))} />)}</div><div><button id="prev" className="round" type="button" aria-label={copy.previousPage} onClick={() => scrollCard(-1)}>←</button><button id="next" className="round" type="button" aria-label={copy.nextPage} onClick={() => scrollCard(1)}>→</button></div></div>
+        <div className="track-controls"><span className="track-hint"><i>↔</i><span>{language === "zh" ? "拖动浏览作品" : "Drag to explore projects"}</span><button type="button" className="quick-link" onClick={() => onQuickReadOpen("work")}>{language === "zh" ? "快速阅读 ↗" : "Quick Read ↗"}</button></span><div className="bars" aria-hidden="true">{projects.map((entry, index) => <i key={entry.id} className={index === 0 ? "on" : ""} />)}</div></div>
       </section>
       {projectArchiveOpen && <section id="all-projects" className="archive__project-index wrap section"><div className="section-heading"><h2>{copy.allProjects}</h2><span className="line" /><button className="v9-all-toggle" type="button" onClick={onCloseProjectArchive}>{copy.closeProjectArchive}</button></div>{allProjects}</section>}
       <span className="wind-mark m1" aria-hidden="true">✳</span>
       <section id="journal" className="wrap section">
         <span className="wind-mark m2" aria-hidden="true">↗</span>
-        <div className="section-heading reveal"><h2><i>Journal</i></h2><span className="cn">手记</span><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span></div>
+        <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span></div>
         <div ref={journalRef} className="journal-grid" role="region" aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
           <svg className="thread" viewBox="0 0 1000 80" preserveAspectRatio="none" style={{ width: `${Math.max(1000, journalList.length * 210)}px` }} aria-hidden="true">
             <path d="M0 23 Q125 5 250 23 T500 22 T750 23 T1000 21" fill="none" stroke="#c9bda5" strokeWidth="1.25" />
@@ -1155,29 +1280,58 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <section className="wrap section records">
         <span className="wind-mark m3" aria-hidden="true">{`{ · }`}</span>
         <article id="experience" className="record">
-          <div className="section-heading reveal"><h2>Internship</h2><span className="cn">实习</span><span className="line" /></div>
+          <div className="section-heading reveal"><h2>{language === "zh" ? "实习" : "Internship"}</h2><span className="line" /></div>
           <div className="record-content record-rail experience-rail">
-            <ImageAwareBadge index={0} flipped={flipped} buttonRef={setExperienceBadgeRef} details={language === "zh" ? "参与 AI 产品界面与 Agent workflow 原型设计，关注信息如何被整理、审阅与交接。" : "Worked across AI product UI and agent workflow prototypes, with attention to how information is organized, reviewed and handed off."} onFlip={() => setFlipped((value) => !value)} onOpen={() => onQuickReadOpen("experience")} />
+            <ImageAwareBadge index={0} flipped={flipped} buttonRef={setExperienceBadgeRef} details={language === "zh" ? "参与 AI 产品界面与 Agent 工作流原型设计，关注信息如何被整理、审阅与交接。" : "Worked across AI product UI and agent workflow prototypes, with attention to how information is organized, reviewed and handed off."} onFlip={() => setFlipped((value) => !value)} onOpen={() => onQuickReadOpen("experience")} />
             <BadgePlaceholder />
             <BadgePlaceholder />
           </div>
         </article>
         <article id="education" className="record">
-          <div className="section-heading reveal"><h2>Education</h2><span className="cn">教育</span><span className="line" /></div>
+          <div className="section-heading reveal"><h2>{language === "zh" ? "教育" : "Education"}</h2><span className="line" /></div>
           <div className="record-content record-rail folder-rail">
-            <EducationFolder title={language === "zh" ? "同济大学" : "Tongji University"} subtitle={language === "zh" ? "人工智能与数据设计" : "AI & Data Design"} detail={language === "zh" ? "同济大学设计创意学院研究生；研究生阶段转向人工智能与数据设计。本科主修工业设计，辅修汉语言文学。" : "Graduate study at Tongji University's College of Design and Innovation, focusing on AI & Data Design; undergraduate study in Industrial Design with a minor in Chinese Language and Literature."} index={0} onOpen={() => onQuickReadOpen("education")} />
-            <EducationFolder title="Gamma QGIS" subtitle={language === "zh" ? "大学路 · 街道智能体" : "University Road · street agents"} detail={language === "zh" ? "围绕大学路的街道空间与智能体概念探索。" : "Concept exploration around street space and urban agents on University Road."} index={1} onOpen={() => onQuickReadOpen("education")} />
+            <EducationFolder
+              title={language === "zh" ? "同济大学" : "Tongji University"}
+              subtitle={language === "zh" ? "人工智能与数据设计" : "AI & Data Design"}
+              files={[
+                { title: language === "zh" ? "人工智能与数据设计" : "AI & Data Design", meta: language === "zh" ? "同济大学 · 设计创意学院研究生" : "Graduate study · Tongji College of Design and Innovation" },
+                { title: language === "zh" ? "工业设计" : "Industrial Design", meta: language === "zh" ? "本科主修" : "Undergraduate major" },
+                { title: language === "zh" ? "汉语言文学" : "Chinese Language & Literature", meta: language === "zh" ? "本科辅修" : "Undergraduate minor" },
+                { placeholder: true, title: "", meta: "" },
+              ]}
+              index={0}
+              onOpen={() => onQuickReadOpen("education")}
+            />
+            <EducationFolder
+              title="Gamma QGIS"
+              subtitle={language === "zh" ? "大学路 · 街道智能体" : "University Road · street agents"}
+              files={[
+                { title: language === "zh" ? "大学路" : "University Road", meta: language === "zh" ? "街道空间探索" : "Street-space exploration" },
+                { title: language === "zh" ? "街道智能体" : "Street agents", meta: language === "zh" ? "概念探索" : "Concept exploration" },
+                { placeholder: true, title: "", meta: "" },
+                { placeholder: true, title: "", meta: "" },
+              ]}
+              index={1}
+              onOpen={() => onQuickReadOpen("education")}
+            />
           </div>
         </article>
       </section>
       <Manifesto rootRef={rootRef} active={active} onSkip={() => scrollTo("closing")} />
       <footer id="closing" className="wrap footer">
-        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "持续整理中的档案。" : "An archive in progress."}</div><h2>See you<br /><i>around.</i></h2><p className="footer-about">{copy.aboutBody}</p></div><BrandMark variant="color" className="footer-clover" /></div>
-        <div className="footer-bottom"><span>Olivia Wong / 王心蕊</span><div className="footer-links"><ContactLinks compact /><button type="button" onClick={() => onNavigate("index")}>{copy.backToTop} ↑</button></div></div>
+        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "持续整理中的档案。" : "An archive in progress."}</div><h2>{language === "zh" ? "下次再见。" : <>See you<br /><i>around.</i></>}</h2><p className="footer-about">{copy.aboutBody}</p></div><BrandMark variant="color" className="footer-clover" /></div>
+        <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><button className="footer-back-top" type="button" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("index")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
       </footer>
       <StickerCanvas rootRef={rootRef} active={active} />
       <SiteCursor rootRef={rootRef} active={active} />
       {imageEntry && <ImageDialog entry={imageEntry} onClose={onImageClose} />}
+      {languageWipe && createPortal(
+        <div className="v9-language-wipe" data-language={languageWipe} aria-hidden="true" onAnimationEnd={(event) => { if (event.target === event.currentTarget) setLanguageWipe(null); }} onWheel={(event) => event.preventDefault()}>
+          <span className="v9-language-wipe__wash" />
+          <svg className="v9-language-wipe__brush" viewBox="0 0 68 72" aria-hidden="true" focusable="false"><use href="#v9-language-brush" /></svg>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }
