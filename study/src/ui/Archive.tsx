@@ -14,6 +14,7 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { QuickReadPage } from "./QuickReadPage";
 import { JournalSection } from "./journal/JournalSection";
 import { JournalReader, type JournalOrigin } from "./journal/JournalReader";
+import { IndexV9Page } from "./IndexV9Page";
 
 interface ArchiveProps {
   active: boolean;
@@ -31,6 +32,8 @@ interface ArchiveProps {
   onQuickReadClose: () => void;
   onJournalOpen: (id: string) => void;
   onJournalClose: () => void;
+  onRoomPreload?: () => void;
+  roomEntryRef?: RefObject<HTMLButtonElement | null>;
 }
 const visibleEntries = library.filter(
   (entry) => entry.status === "published" || entry.status === "prototype",
@@ -59,10 +62,29 @@ function ProjectCard({
   const { language, copy } = useLanguage();
   const definition = themeText(entry.primaryTheme, language);
   const localized = projectText(entry, language);
+  const visualRef = useRef<HTMLSpanElement | null>(null);
+  const [revealed, setRevealed] = useState(false);
   const style = {
     "--card-accent": definition.accent,
     "--card-ink": definition.ink,
   } as CSSProperties;
+
+  useEffect(() => {
+    const visual = visualRef.current;
+    if (!visual) return;
+    if (!("IntersectionObserver" in window)) {
+      setRevealed(true);
+      return;
+    }
+
+    const root = visual.closest<HTMLElement>(".selected-grid")
+      ?? visual.closest<HTMLElement>(".archive");
+    const observer = new IntersectionObserver(([intersection]) => {
+      setRevealed(intersection.isIntersecting);
+    }, { root, threshold: 0.18, rootMargin: "0px 0px -6% 0px" });
+    observer.observe(visual);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <article
@@ -70,6 +92,7 @@ function ProjectCard({
         .filter(Boolean)
         .join(" ")}
       style={style}
+      data-revealed={revealed ? "true" : "false"}
     >
       <button
         className="project-card__open"
@@ -81,7 +104,7 @@ function ProjectCard({
           onOpen({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
         }}
       >
-        <span className="project-card__visual">
+        <span ref={visualRef} className="project-card__visual">
           {entry.cover ? (
             <img src={entry.cover} alt="" width="1800" height="630" loading="lazy" decoding="async" />
           ) : (
@@ -274,11 +297,10 @@ export function Archive({
   onQuickReadClose,
   onJournalOpen,
   onJournalClose,
+  onRoomPreload = () => undefined,
+  roomEntryRef,
 }: ArchiveProps) {
   const { language, copy } = useLanguage();
-  const heroNameParts = copy.heroTitle.replace(/\.$/, "").split(" ");
-  const heroGivenName = heroNameParts[0] || "Olivia";
-  const heroFamilyName = heroNameParts.slice(1).join(" ") || "Wong";
   const [activeTheme, setActiveTheme] = useState<ThemeId>(initialTheme);
   const [viewMode, setViewMode] = useState<"overview" | "focused">(initialFocused ? "focused" : "overview");
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(projectId);
@@ -290,6 +312,12 @@ export function Archive({
   const [projectArchiveOpen, setProjectArchiveOpen] = useState(false);
   const projectArchiveToggleRef = useRef<HTMLButtonElement | null>(null);
   const archiveRef = useRef<HTMLElement | null>(null);
+  const selectedRailRef = useRef<HTMLDivElement | null>(null);
+  const [railPosition, setRailPosition] = useState({
+    index: 0,
+    canPrevious: false,
+    canNext: featuredEntries.length > 1,
+  });
   const detailRef = useRef<HTMLElement | null>(null);
   const closeProjectTimer = useRef<number | null>(null);
   const previousRouteProjectId = useRef(projectId);
@@ -320,6 +348,62 @@ export function Archive({
       top: Math.max(0, destination),
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
+  }, []);
+
+  const scrollWorks = useCallback((direction: -1 | 1) => {
+    const rail = selectedRailRef.current;
+    if (!rail) return;
+    const firstCard = rail.querySelector<HTMLElement>(".project-card");
+    const gap = Number.parseFloat(getComputedStyle(rail).columnGap) || 20;
+    const distance = (firstCard?.getBoundingClientRect().width ?? rail.clientWidth * 0.78) + gap;
+    rail.scrollBy({
+      left: direction * distance,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, []);
+
+  useEffect(() => {
+    const rail = selectedRailRef.current;
+    if (!rail) return;
+
+    const updatePosition = () => {
+      const cards = Array.from(rail.querySelectorAll<HTMLElement>(".project-card"));
+      const firstCard = cards[0];
+      const gap = Number.parseFloat(getComputedStyle(rail).columnGap) || 0;
+      const step = (firstCard?.getBoundingClientRect().width ?? 0) + gap;
+      const lastIndex = Math.max(0, cards.length - 1);
+      const index = step > 0
+        ? Math.max(0, Math.min(lastIndex, Math.round(rail.scrollLeft / step)))
+        : 0;
+      const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      const nextPosition = {
+        index,
+        canPrevious: rail.scrollLeft > 1,
+        canNext: rail.scrollLeft < maxScroll - 1,
+      };
+
+      setRailPosition((previous) => (
+        previous.index === nextPosition.index
+        && previous.canPrevious === nextPosition.canPrevious
+        && previous.canNext === nextPosition.canNext
+          ? previous
+          : nextPosition
+      ));
+    };
+
+    updatePosition();
+    rail.addEventListener("scroll", updatePosition, { passive: true });
+    window.addEventListener("resize", updatePosition);
+    const resizeObserver = typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver(updatePosition);
+    resizeObserver?.observe(rail);
+
+    return () => {
+      rail.removeEventListener("scroll", updatePosition);
+      window.removeEventListener("resize", updatePosition);
+      resizeObserver?.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -513,12 +597,13 @@ export function Archive({
     <>
       <main
         ref={archiveRef}
-        className="archive"
+        className={worldFocused ? "archive" : "archive archive--v9"}
         data-zoom={selectedProject ? "project" : worldFocused ? "world" : "index"}
         aria-label={copy.archiveAria}
         aria-hidden={Boolean(selectedProject || quickReadId || journalId)}
         inert={Boolean(selectedProject || quickReadId || journalId)}
       >
+        {worldFocused ? (
         <div className="archive__shell">
           <header className="archive__bar" id="top" aria-hidden={worldFocused} inert={worldFocused}>
             <a
@@ -556,7 +641,7 @@ export function Archive({
               aria-label={copy.navigation}
               data-open={menuOpen ? "true" : "false"}
             >
-              <button type="button" onClick={() => scrollToSection("worlds")}>{copy.navWorlds}</button>
+              <button type="button" aria-current="page" onClick={() => scrollToSection("top")}>Index</button>
               <button type="button" onClick={() => scrollToSection("selected-works")}>{copy.navWork}</button>
               <button type="button" onClick={() => scrollToSection("about")}>{copy.navAbout}</button>
               <button type="button" onClick={() => scrollToSection("journal")}>{copy.navJournal}</button>
@@ -570,12 +655,13 @@ export function Archive({
           <div className="archive__stage">
             <section className="archive__hero" aria-labelledby="archive-title" aria-hidden={worldFocused} inert={worldFocused}>
               <div className="archive__identity">
-                <p className="archive__eyebrow"><span className="archive__status-dot" aria-hidden="true" />{copy.heroEyebrow}</p>
                 <h1 id="archive-title">
-                  <span className="archive__hero-given-name">{heroGivenName}</span>
-                  <span className="archive__hero-family-name">{heroFamilyName}<i aria-hidden="true">.</i></span>
+                  <span lang="en">Olivia Wong</span>
+                  <span className="archive__hero-name-divider" aria-hidden="true"> / </span>
+                  <span lang="zh-CN">王心蕊</span>
                 </h1>
                 <p className="archive__lede">{copy.heroLead}</p>
+                <div className="archive__hero-social"><ContactLinks compact /></div>
                 <div className="archive__hero-actions">
                   <button type="button" onClick={() => scrollToSection("selected-works")}>
                     {copy.seeSelected}
@@ -603,14 +689,26 @@ export function Archive({
           <section id="selected-works" className="archive__selected" aria-labelledby="selected-title" aria-hidden={worldFocused} inert={worldFocused}>
             <div className="archive__section-heading">
               <div>
-                <p className="archive__eyebrow">{copy.practiceEyebrow}</p>
                 <h2 id="selected-title">{copy.selectedWorks}</h2>
+                <span className="archive__section-index" aria-hidden="true">01 / {String(featuredEntries.length).padStart(2, "0")}</span>
               </div>
-              <p>{copy.selectedWorksDescription}</p>
+              <div className="archive__rail-controls" role="group" aria-label={copy.selectedWorks}>
+                <span className="archive__rail-progress" aria-hidden="true">
+                  {String(featuredEntries.length ? railPosition.index + 1 : 0).padStart(2, "0")}
+                  <span aria-hidden="true"> / </span>
+                  {String(featuredEntries.length).padStart(2, "0")}
+                </span>
+                <button type="button" aria-label={copy.previousPage} aria-controls="selected-work-rail" disabled={!railPosition.canPrevious} onClick={() => scrollWorks(-1)}>
+                  <span aria-hidden="true">←</span>
+                </button>
+                <button type="button" aria-label={copy.nextPage} aria-controls="selected-work-rail" disabled={!railPosition.canNext} onClick={() => scrollWorks(1)}>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
             </div>
-            <div className="selected-grid">
+            <div ref={selectedRailRef} id="selected-work-rail" className="selected-grid" role="region" aria-label={copy.selectedWorks} tabIndex={0}>
               {featuredEntries.map((entry) => (
-                <ProjectCard key={entry.id} entry={entry} onOpen={(origin) => openProject(entry, origin)} />
+                <ProjectCard key={entry.id} entry={entry} featured onOpen={(origin) => openProject(entry, origin)} />
               ))}
             </div>
             <button
@@ -629,11 +727,10 @@ export function Archive({
           <section id="all-projects" className="archive__project-index" aria-labelledby="all-projects-title" aria-hidden={!projectArchiveOpen || worldFocused} inert={!projectArchiveOpen || worldFocused} hidden={!projectArchiveOpen}>
             <div className="archive__section-heading">
               <div>
-                <p className="archive__eyebrow">{copy.allProjectsEyebrow} / {String(allProjectEntries.length).padStart(2, "0")}</p>
                 <h2 id="all-projects-title">{copy.allProjects}</h2>
+                <span className="archive__section-index" aria-hidden="true">02 / {String(allProjectEntries.length).padStart(2, "0")}</span>
               </div>
               <div className="archive__project-index-actions">
-                <p>{copy.allProjectsDescription}</p>
                 <button className="archive__project-index-close" type="button" onClick={closeProjectArchive}>
                   {copy.closeProjectArchive}<span aria-hidden="true">↗</span>
                 </button>
@@ -649,19 +746,24 @@ export function Archive({
 
           <section id="about" className="archive__about" aria-labelledby="about-title" aria-hidden={worldFocused} inert={worldFocused}>
             <div className="archive__about-heading">
-              <p className="archive__eyebrow">{copy.aboutEyebrow}</p>
               <h2 id="about-title">{copy.aboutTitle}</h2>
             </div>
             <p>{copy.aboutBody}</p>
             <nav className="archive__about-paths" aria-label={copy.aboutPathsLabel}>
               <button type="button" onClick={() => onQuickReadOpen("experience")}>
-                <span>01</span>{copy.experienceLabel}<i aria-hidden="true">↗</i>
+                <span className="archive__path-art archive__path-art--badge" aria-hidden="true"><i /><b /></span>
+                <span className="archive__path-copy"><small>01</small><strong>{copy.experienceLabel}</strong></span>
+                <i className="archive__path-arrow" aria-hidden="true">↗</i>
               </button>
               <button type="button" onClick={() => onQuickReadOpen("education")}>
-                <span>02</span>{copy.educationLabel}<i aria-hidden="true">↗</i>
+                <span className="archive__path-art archive__path-art--folder" aria-hidden="true"><i /><b /></span>
+                <span className="archive__path-copy"><small>02</small><strong>{copy.educationLabel}</strong></span>
+                <i className="archive__path-arrow" aria-hidden="true">↗</i>
               </button>
               <button type="button" onClick={() => onQuickReadOpen("work")}>
-                <span>03</span>{copy.selectedWorkLabel}<i aria-hidden="true">↗</i>
+                <span className="archive__path-art archive__path-art--work" aria-hidden="true"><i /><b /><em /></span>
+                <span className="archive__path-copy"><small>03</small><strong>{copy.selectedWorkLabel}</strong></span>
+                <i className="archive__path-arrow" aria-hidden="true">↗</i>
               </button>
             </nav>
           </section>
@@ -687,13 +789,45 @@ export function Archive({
 
           <footer className="archive__footer" aria-hidden={worldFocused} inert={worldFocused}>
             <span className="archive__footer-note">王心蕊 / Olivia Wong · Four Hearts</span>
-            <ContactLinks compact />
             <div className="archive__footer-links">
               <button type="button" onClick={onClose}>{copy.exploreRoom}</button>
               <button type="button" onClick={() => scrollToSection("top")}>{copy.backToTop}</button>
             </div>
           </footer>
         </div>
+        ) : (
+          <IndexV9Page
+            rootRef={archiveRef}
+            active={active && !selectedProject && !quickReadId && !journalId}
+            featuredEntries={featuredEntries}
+            allProjectEntries={allProjectEntries}
+            allProjects={(
+              <ol className="project-index">
+                {allProjectEntries.map((entry) => (
+                  <ProjectIndexItem key={entry.id} entry={entry} onOpen={(origin) => openProject(entry, origin)} />
+                ))}
+              </ol>
+            )}
+            projectArchiveOpen={projectArchiveOpen}
+            projectArchiveToggleRef={projectArchiveToggleRef}
+            onToggleProjectArchive={() => setProjectArchiveOpen((open) => !open)}
+            onCloseProjectArchive={closeProjectArchive}
+            articles={journalArticles}
+            onJournalOpen={(id, trigger) => {
+              journalReturnFocus.current = trigger;
+              journalReturnScrollTop.current = archiveRef.current?.scrollTop ?? 0;
+              const bounds = trigger.getBoundingClientRect();
+              setJournalOrigin({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
+              onJournalOpen(id);
+            }}
+            onProjectOpen={openProject}
+            onQuickReadOpen={onQuickReadOpen}
+            onRoomOpen={onClose}
+            onRoomPreload={onRoomPreload}
+            roomEntryRef={roomEntryRef}
+            onNavigate={scrollToSection}
+          />
+        )}
       </main>
       {quickReadId && (
         <QuickReadPage

@@ -1,0 +1,1183 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
+import type { ArchiveEntry } from "../data/library";
+import type { JournalArticle } from "../data/journal";
+import type { QuickReadPageId } from "../data/quickRead";
+import { projectText, themeText, useLanguage } from "../i18n";
+import type { ThemeZoomOrigin } from "../brand/Heartwheel";
+import { ContactLinks } from "./ContactLinks";
+import { LanguageSwitch } from "./LanguageSwitch";
+
+type RootRef = RefObject<HTMLElement | null>;
+const PATHS = [
+  "M-3-3C-24-10-91-26-87-63C-85-91-48-99-30-80C-4-103 16-72-3-3Z",
+  "M3-3C10-24 26-91 63-87C91-85 99-48 80-30C103-4 72 16 3-3Z",
+  "M-3 3C-10 24-26 91-63 87C-91 85-99 48-80 30C-103 4-72-16-3 3Z",
+  "M3 3C24 10 91 26 87 63C85 91 48 99 30 80C4 103-16 72 3 3Z",
+] as const;
+const PETAL = ["#A8B397", "#D9B2B6", "#B1BED1", "#E8D29E"] as const;
+const MODULES = ["Works", "Journal", "Experience", "Education"] as const;
+const DOODLES = [
+  "M5 30Q20 4 32 25T65 8",
+  "M8 8H60M8 18H49M8 28H57",
+  "M6 35L24 15L40 29L65 6M55 6H65V16",
+  "M5 8Q20 4 35 15Q50 4 65 8V34Q50 29 35 38Q20 29 5 34Z M35 15V38",
+] as const;
+const SAT = (n: number) => Math.max(0, Math.min(1, n));
+const CLAMP = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
+const EASE = (n: number) => { const t = SAT(n); return t * t * (3 - 2 * t); };
+const LERP = (a: number, b: number, t: number) => a + (b - a) * t;
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+  return reduced;
+}
+
+function BrandMark({ variant = "mono", className = "" }: { variant?: "mono" | "color" | "halftone"; className?: string }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const colors = variant === "mono" ? ["#222222", "#222222", "#222222", "#222222"] : PETAL;
+  return (
+    <svg className={className} viewBox="-110 -110 220 220" role="img" aria-label="Four Hearts">
+      <defs><pattern id={`four-hearts-print-${id}`} width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.4" cy="1.4" r="1" fill="#292a27" /></pattern></defs>
+      {PATHS.map((path, index) => <path key={path} d={path} fill={variant === "halftone" ? `url(#four-hearts-print-${id})` : colors[index]} />)}
+    </svg>
+  );
+}
+
+function WorkCard({ entry, index, onOpen, onImage }: {
+  entry: ArchiveEntry;
+  index: number;
+  onOpen: (origin: ThemeZoomOrigin) => void;
+  onImage: (entry: ArchiveEntry) => void;
+}) {
+  const { language, copy } = useLanguage();
+  const title = projectText(entry, language).title;
+  const localized = projectText(entry, language);
+  const theme = themeText(entry.primaryTheme, language);
+  const photoRef = useRef<HTMLButtonElement | null>(null);
+  const lensRef = useRef<HTMLSpanElement | null>(null);
+  const moveLens = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const photo = photoRef.current;
+    const lens = lensRef.current;
+    if (!photo || !lens || !entry.cover || event.pointerType !== "mouse") return;
+    const bounds = photo.getBoundingClientRect();
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    const image = photo.querySelector("img");
+    photo.style.setProperty("--x", `${x}px`);
+    photo.style.setProperty("--y", `${y}px`);
+    if (!image) return;
+    const scale = Math.max(bounds.width / (image.naturalWidth || bounds.width), bounds.height / (image.naturalHeight || bounds.height));
+    const width = (image.naturalWidth || bounds.width) * scale;
+    const height = (image.naturalHeight || bounds.height) * scale;
+    lens.style.backgroundImage = `url("${entry.cover}")`;
+    lens.style.backgroundSize = `${width * 1.65}px ${height * 1.65}px`;
+    lens.style.backgroundPosition = `${64 - (x + (width - bounds.width) / 2) * 1.65}px ${64 - (y + (height - bounds.height) / 2) * 1.65}px`;
+  };
+  return (
+    <article className="work" data-v9-work={entry.id}>
+      <div className="work-plane">
+        <button ref={photoRef} className="photo" type="button" data-image={index} data-cursor="zoom" aria-label={`${title} — ${language === "zh" ? "放大封面" : "Zoom cover"}`} onClick={() => entry.cover && onImage(entry)} onPointerMove={moveLens}>
+          {entry.cover ? <img src={entry.cover} alt="" loading="lazy" decoding="async" /> : <span className="photo-fallback"><BrandMark variant="color" /><small>{theme.label}</small></span>}
+          <span className="dots" aria-hidden="true" />
+          {entry.cover && <span ref={lensRef} className="lens" aria-hidden="true" />}
+        </button>
+        <div className="work-copy">
+          <span className="num">{String(index + 1).padStart(2, "0")}</span>
+          <h3>{title}</h3>
+          <p>{localized.summary}</p>
+          <span className="work-meta">{theme.label} · {entry.year}</span>
+          <button className="round" type="button" data-work={index} data-project-entry={entry.id} data-project-context="selected" data-cursor="link" aria-label={`${copy.exploreProject}: ${title}`} onClick={(event) => {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            onOpen({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
+          }}>→</button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ImageDialog({ entry, onClose }: { entry: ArchiveEntry; onClose: () => void }) {
+  const { language } = useLanguage();
+  const title = projectText(entry, language).title;
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const [scale, setScale] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => { if (dialog.open) dialog.close(); };
+  }, []);
+  if (!entry.cover) return null;
+  return (
+    <dialog ref={dialogRef} className="dialog image-dialog" aria-label={title} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialogRef.current?.close(); }}>
+      <div className="dialog-top"><span id="modal-title">{title}</span><button className="dialog-close" type="button" aria-label="Close image" onClick={() => dialogRef.current?.close()}>×</button></div>
+      <div className="dialog-body">
+        <div className="zoom-view" data-cursor="zoom" onWheel={(event) => { event.preventDefault(); setScale((value) => CLAMP(value + (event.deltaY < 0 ? .15 : -.15), 1, 4)); }} onPointerDown={(event) => { if (scale > 1) { dragRef.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }; event.currentTarget.setPointerCapture(event.pointerId); } }} onPointerMove={(event) => { const drag = dragRef.current; if (drag) setOffset({ x: drag.ox + event.clientX - drag.x, y: drag.oy + event.clientY - drag.y }); }} onPointerUp={() => { dragRef.current = null; }} onPointerCancel={() => { dragRef.current = null; }}>
+          <img src={entry.cover} alt={title} style={{ transform: `translate(${offset.x}px,${offset.y}px) scale(${scale})` }} />
+        </div>
+        <div className="zoom-tools"><button type="button" className="round" aria-label="Zoom out" onClick={() => setScale((value) => CLAMP(value - .25, 1, 4))}>−</button><span>{Math.round(scale * 100)}%</span><button type="button" className="round" aria-label="Zoom in" onClick={() => setScale((value) => CLAMP(value + .25, 1, 4))}>＋</button><button type="button" onClick={() => { setScale(1); setOffset({ x: 0, y: 0 }); }}>Reset</button></div>
+      </div>
+    </dialog>
+  );
+}
+
+function JournalNote({ article, index, onOpen }: { article: JournalArticle; index: number; onOpen: (id: string, trigger: HTMLButtonElement) => void }) {
+  const { language, copy } = useLanguage();
+  const noteRef = useRef<HTMLButtonElement | null>(null);
+  const meshRef = useRef<SVGSVGElement | null>(null);
+  const progressRef = useRef(0);
+  const targetRef = useRef(0);
+  const title = article.title[language];
+  const summary = article.summary[language];
+  const picture = article.blocks?.find((block) => block.type === "image");
+  const image = picture?.type === "image" ? picture.src : `/visuals/four-hearts-v9/paper-${index % 5}.png`;
+  const topics = article.topics[language].slice(0, 2).join(" · ");
+  useEffect(() => {
+    const note = noteRef.current;
+    const svg = meshRef.current;
+    if (!note || !svg) return;
+    const N = 7;
+    let seed = 916 + index * 331;
+    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    const points: { fx: number; fy: number; bx: number; by: number; z: number }[] = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x / (N - 1), v = y / (N - 1), dx = (u - .5) * 2, dy = (v - .5) * 2, radius = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+      const border = .9 + .13 * Math.sin(a * 7 + index) + .08 * Math.cos(a * 11 - index);
+      const scale = radius ? Math.max(Math.abs(dx), Math.abs(dy)) / radius : 1;
+      points.push({ fx: 18 + 164 * u, fy: 18 + 154 * v, bx: 100 + dx * 51 * scale * border + (rand() - .5) * 15, by: 93 + dy * 55 * scale * border + (rand() - .5) * 17, z: rand() });
+    }
+    const polygons: { element: SVGPolygonElement; indices: number[]; shade: number }[] = [];
+    const ns = "http://www.w3.org/2000/svg";
+    const addTriangle = (indices: number[]) => {
+      const element = document.createElementNS(ns, "polygon");
+      svg.appendChild(element);
+      const shade = Math.round(192 + indices.reduce((sum, id) => sum + points[id].z, 0) / 3 * 66);
+      polygons.push({ element, indices, shade });
+    };
+    for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) {
+      const a = y * N + x, b = a + 1, c = a + N, d = c + 1;
+      if ((x + y + index) % 2) { addTriangle([a, b, c]); addTriangle([b, d, c]); }
+      else { addTriangle([a, b, d]); addTriangle([a, d, c]); }
+    }
+    let frame = 0;
+    let last = performance.now();
+    const update = (time: number) => {
+      const dt = Math.min(.05, (time - last) / 1000 || .016);
+      last = time;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      progressRef.current = reduced ? targetRef.current : progressRef.current + (targetRef.current - progressRef.current) * (1 - Math.exp(-11 * dt));
+      if (Math.abs(targetRef.current - progressRef.current) < .002) progressRef.current = targetRef.current;
+      const t = EASE(progressRef.current);
+      for (const { element, indices, shade } of polygons) {
+        element.setAttribute("points", indices.map((id) => `${LERP(points[id].bx, points[id].fx, t).toFixed(1)},${LERP(points[id].by, points[id].fy, t).toFixed(1)}`).join(" "));
+        const g = Math.round(LERP(shade, 249, t));
+        element.setAttribute("fill", `rgb(${g},${g - 2},${g - 7})`);
+        element.setAttribute("stroke", `rgba(125,113,91,${.10 * (1 - t) + .008})`);
+        element.setAttribute("stroke-width", ".65");
+      }
+      note.style.setProperty("--unfold", t.toFixed(3));
+      if (Math.abs(targetRef.current - progressRef.current) > .002) frame = requestAnimationFrame(update);
+      else frame = 0;
+    };
+    const activate = (on: boolean) => {
+      targetRef.current = on ? 1 : 0;
+      note.classList.toggle("unfolded", on);
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const enter = (event: PointerEvent) => { if (event.pointerType === "mouse") activate(true); };
+    const leave = () => activate(false);
+    const focus = () => activate(true);
+    note.addEventListener("pointerenter", enter);
+    note.addEventListener("pointerleave", leave);
+    note.addEventListener("focus", focus);
+    note.addEventListener("blur", leave);
+    return () => {
+      note.removeEventListener("pointerenter", enter);
+      note.removeEventListener("pointerleave", leave);
+      note.removeEventListener("focus", focus);
+      note.removeEventListener("blur", leave);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [article.id, index]);
+  return (
+    <button ref={noteRef} className={`note reveal${index % 4 === 1 ? " grid" : ""}${index % 4 === 3 ? " fold" : ""}`} type="button" data-cursor="paper" data-note={index} aria-label={`${title} — ${copy.journalPaperOpen}`} onClick={(event) => onOpen(article.id, event.currentTarget)}>
+      <svg ref={meshRef} className="crumple-mesh" viewBox="0 0 200 190" aria-hidden="true" />
+      <span className="pic"><img className="paper-photo" src={image} alt="" loading="lazy" decoding="async" /></span>
+      <strong>{title}</strong><small className="note-meta">{article.dateLabel?.[language] ?? article.date ?? topics}</small><span className="foldcorner" aria-hidden="true" />
+      <span className="unfold-content" aria-hidden="true"><strong>{title}</strong><img src={image} alt="" /><span className="note-lines" /><small>{summary}</small></span>
+    </button>
+  );
+}
+
+function ImageAwareBadge({ index, flipped, details, buttonRef, onFlip, onOpen }: { index: number; flipped: boolean; details: string; buttonRef: (element: HTMLButtonElement | null) => void; onFlip: () => void; onOpen: () => void }) {
+  const { language } = useLanguage();
+  return (
+    <div className={`badge-wrap${flipped ? " is-flipped" : ""}`}>
+      <button ref={buttonRef} className={`badge-btn${flipped ? " flipped" : ""}`} type="button" aria-label={language === "zh" ? "翻看 BioAZ 工作卡" : "Flip BioAZ experience card"} aria-pressed={flipped} aria-expanded={flipped} data-cursor="flip" onClick={onFlip}>
+        <span className="lanyard" aria-hidden="true" />
+        <span className="badge-rotor">
+          <span className="badge-face" aria-hidden={flipped}><BrandMark variant="color" className="badge-mark" /><strong>BioAZ</strong><span className="record-index">01</span><small>{language === "zh" ? "AI 产品与 Agent 工作流" : "AI PRODUCT / AGENT WORKFLOW"}</small><span className="neutral-lines" /></span>
+          <span className="badge-face back" aria-hidden={!flipped}><strong>BioAZ</strong><small>{language === "zh" ? "信息整理 · 审阅 · 交接" : "ORGANIZE · REVIEW · HAND OFF"}</small><span className="badge-detail">{details}</span></span>
+        </span>
+        <span className="sr-only">{String(index + 1)}</span>
+      </button>
+      {flipped && <button type="button" className="quick-link badge-quick-read" onClick={onOpen}>{language === "zh" ? "打开经历档案" : "Open experience archive"} ↗</button>}
+    </div>
+  );
+}
+
+function BadgePlaceholder() {
+  return <div className="badge-wrap badge-wrap--empty" aria-hidden="true"><span className="lanyard" /><span className="badge-slot"><span className="badge-slot-loop" /><span className="badge-slot-card" /></span></div>;
+}
+
+function EducationFolder({ title, subtitle, detail, index, onOpen }: { title: string; subtitle: string; detail: string; index: number; onOpen: () => void }) {
+  const { language } = useLanguage();
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <div className={`folder-unit${isOpen ? " is-open" : ""}`}>
+      <button className={`folder-btn${isOpen ? " open" : ""}`} type="button" aria-label={`${title} — ${language === "zh" ? "展开教育档案" : "Open education folio"}`} aria-expanded={isOpen} data-cursor="paper" onClick={() => setIsOpen((value) => !value)}>
+        <span className="folder-back" />
+        <span className="folder-sheet second"><strong>{subtitle}</strong></span>
+        <span className="folder-sheet folder-letter"><strong>{title}</strong><span className="record-index">{String(index + 1).padStart(2, "0")}</span><small>{detail}</small></span>
+        <span className="folder-front"><BrandMark variant="color" className="folder-mark" /></span>
+      </button>
+      {isOpen && <button type="button" className="quick-link folder-open-link" onClick={onOpen}>{language === "zh" ? "打开教育档案" : "Open education archive"} ↗</button>}
+    </div>
+  );
+}
+
+interface CloverModule { title: string; description: string; tags: readonly string[]; image?: string }
+interface CloverLabProps {
+  active: boolean;
+  featuredEntries: readonly ArchiveEntry[];
+  articles: readonly JournalArticle[];
+}
+
+function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
+  const { language } = useLanguage();
+  const reduced = useReducedMotion();
+  const textureId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const labRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const rotorRef = useRef<SVGGElement | null>(null);
+  const previewRef = useRef<HTMLDivElement | null>(null);
+  const windRef = useRef<HTMLCanvasElement | null>(null);
+  const [activeLeaf, setActiveLeaf] = useState(0);
+  const [pinned, setPinned] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [spinning, setSpinning] = useState(false);
+  const stateRef = useRef({ active: 0, pinned: false, hovered: false, spinning: false, angle: 135, spin: 0, target: null as number | null, lastWheel: 0, drag: null as null | { x: number; y: number; last: number; moved: boolean } });
+  const firstEntry = featuredEntries[0];
+  const firstProject = firstEntry ? projectText(firstEntry, language) : null;
+  const firstArticle = articles.find((article) => article.status === "published") ?? articles[0];
+  const firstArticleImage = firstArticle?.blocks?.find((block) => block.type === "image");
+  const modules: CloverModule[] = [
+    { title: firstProject?.title ?? MODULES[0], description: firstProject?.summary ?? "", tags: firstProject?.tags ?? [], image: firstEntry?.cover },
+    { title: firstArticle?.title[language] ?? MODULES[1], description: firstArticle?.summary[language] ?? "", tags: firstArticle?.topics[language] ?? [], image: firstArticleImage?.type === "image" ? firstArticleImage.src : undefined },
+    { title: "BioAZ", description: language === "zh" ? "参与 AI 产品界面与 Agent workflow 原型设计，关注信息如何被整理、审阅与交接。" : "AI product UI and agent workflow prototypes, focused on how information is organized, reviewed and handed off.", tags: ["AI product", "Agent workflow"], image: "/visuals/quick-read/experience/bioaz-workflow.png" },
+    { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "人工智能与数据设计 · 设计创意学院" : "AI & Data Design · College of Design and Innovation", tags: ["Tongji", "Gamma QGIS"], image: "/visuals/quick-read/education/ai-data-design.png" },
+  ];
+  const module = modules[activeLeaf];
+  const moduleText = language === "zh" ? ["作品档案 · 设计与实践", "手记档案 · 观察与思考", "实践档案 · 工作与探索", "学习档案 · 研究与成长"][activeLeaf] : ["Selected work · design and practice", "Journal · observation and reflection", "Experience · work and practice", "Education · study and research"][activeLeaf];
+  const closestLeaf = () => {
+    const { angle } = stateRef.current;
+    let best = 0, distance = Infinity;
+    [-135, -45, 135, 45].forEach((target, index) => {
+      const delta = Math.abs(((target + angle + 180) % 360 + 360) % 360 - 180);
+      if (delta < distance) { distance = delta; best = index; }
+    });
+    return best;
+  };
+  useEffect(() => {
+    const stage = stageRef.current;
+    const rotor = rotorRef.current;
+    const lab = labRef.current;
+    const canvas = windRef.current;
+    const preview = previewRef.current;
+    const context = canvas?.getContext("2d");
+    if (!active || !stage || !rotor || !lab || !canvas || !context) return;
+    const fine = window.matchMedia("(pointer:fine) and (hover:hover)").matches;
+    const angles = [-135, -45, 135, 45];
+    let width = 0, height = 0, dpr = 1, lightStrength = 0, lightX = 0, lightY = 0, lightReady = false;
+    let lightColor = [167, 179, 154];
+    let seed = 842;
+    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    const windDots = Array.from({ length: 1500 }, () => ({ u: rand(), v: (rand() * 2 - 1) * Math.pow(rand(), .30), size: .45 + rand() * 1.55, phase: rand() * Math.PI * 2, alpha: .12 + rand() * .63 }));
+    const resize = () => {
+      const rect = lab.getBoundingClientRect(); width = rect.width; height = rect.height; dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); context.setTransform(dpr, 0, 0, dpr, 0, 0); lightReady = false;
+    };
+    resize();
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    resizeObserver?.observe(lab);
+    let last = performance.now();
+    let frame = 0;
+    let hoverTimerId: number | null = null;
+    const paint = (index: number) => {
+      stateRef.current.active = index;
+      setActiveLeaf(index);
+      lab.style.setProperty("--accent", PETAL[index]);
+      lab.style.setProperty("--rgb", ["167,179,154", "216,176,178", "178,193,211", "230,208,154"][index]);
+      rotor.querySelectorAll("[data-leaf]").forEach((path, i) => path.classList.toggle("active", i === index));
+      rotor.querySelectorAll<SVGTextElement>(".petal-text").forEach((label, i) => {
+        if (i === index) label.setAttribute("aria-current", "true");
+        else label.removeAttribute("aria-current");
+      });
+    };
+    const state = () => {
+      const s = stateRef.current;
+      lab.classList.toggle("is-preview", s.hovered || s.spinning || s.pinned);
+      lab.classList.toggle("is-pinned", s.pinned);
+      setPinned(s.pinned); setHovered(s.hovered); setSpinning(s.spinning);
+    };
+    const focusLeaf = (index: number, fix = false) => {
+      const s = stateRef.current;
+      paint(index);
+      const targetAngle = -angles[index];
+      s.target = s.angle + (((targetAngle - s.angle + 180) % 360 + 360) % 360 - 180);
+      s.spin = 0; s.spinning = !reduced; s.pinned = fix;
+      if (reduced) { s.angle = s.target; s.target = null; s.spinning = false; }
+      state();
+    };
+    const onLeafEnter = (event: Event) => {
+      const pointer = event as PointerEvent;
+      const leaf = (event.target as Element).closest<SVGElement>("[data-leaf]");
+      const index = Number(leaf?.getAttribute("data-leaf"));
+      const s = stateRef.current;
+      if (pointer.pointerType === "mouse" && !s.pinned && !s.spinning && Number.isFinite(index)) { s.hovered = true; paint(index); state(); }
+    };
+    const onLeafClick = (event: Event) => {
+      const leaf = (event.target as Element).closest<SVGElement>("[data-leaf]");
+      if (!leaf) return;
+      const index = Number(leaf.getAttribute("data-leaf"));
+      const s = stateRef.current;
+      if (s.drag?.moved) return;
+      if (s.pinned && s.active === index) { s.pinned = false; state(); }
+      else focusLeaf(index, true);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (!fine || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
+      const s = stateRef.current;
+      s.pinned = false; s.hovered = true;
+      if (reduced) { focusLeaf((s.active + (delta > 0 ? 1 : 3)) % 4); return; }
+      s.target = null; s.spin = CLAMP(s.spin + delta * 1.7, -750, 750); s.lastWheel = performance.now(); s.spinning = true; state();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      const s = stateRef.current;
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+        event.preventDefault(); focusLeaf((s.active + (["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : 3)) % 4);
+      } else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); focusLeaf(s.active, !s.pinned); }
+    };
+    const onStageEnter = (event: PointerEvent) => { if (event.pointerType === "mouse") { if (hoverTimerId !== null) clearTimeout(hoverTimerId); stateRef.current.hovered = true; state(); } };
+    const onStageLeave = () => {
+      if (hoverTimerId !== null) clearTimeout(hoverTimerId);
+      hoverTimerId = window.setTimeout(() => {
+        if (!preview?.matches(":hover") && !stage.matches(":hover")) { stateRef.current.hovered = false; state(); }
+      }, 190);
+    };
+    const onPreviewEnter = (event: PointerEvent) => { if (event.pointerType === "mouse") { if (hoverTimerId !== null) clearTimeout(hoverTimerId); stateRef.current.hovered = true; state(); } };
+    const onPreviewLeave = () => {
+      if (hoverTimerId !== null) clearTimeout(hoverTimerId);
+      hoverTimerId = window.setTimeout(() => { if (!stage.matches(":hover")) { stateRef.current.hovered = false; state(); } }, 150);
+    };
+    const onPointerDown = (event: PointerEvent) => { if (event.pointerType !== "mouse") stateRef.current.drag = { x: event.clientX, y: event.clientY, last: event.clientX, moved: false }; };
+    const onPointerMove = (event: PointerEvent) => {
+      const s = stateRef.current, drag = s.drag;
+      if (!drag || event.pointerType === "mouse") return;
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) { drag.moved = true; stage.setPointerCapture(event.pointerId); s.pinned = false; s.hovered = true; s.target = null; s.spinning = true; }
+      if (drag.moved) { if (!reduced) { s.angle += (event.clientX - drag.last) * .85; s.spin = (event.clientX - drag.last) * 20; paint(closestLeaf()); } drag.last = event.clientX; state(); }
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      const s = stateRef.current, drag = s.drag;
+      if (!drag) return;
+      if (drag.moved) { if (reduced) focusLeaf((s.active + (event.clientX - drag.x > 0 ? 1 : 3)) % 4); s.lastWheel = performance.now(); window.setTimeout(() => { s.drag = null; }, 50); }
+      else s.drag = null;
+    };
+    const onPointerCancel = () => { stateRef.current.drag = null; stateRef.current.hovered = false; state(); };
+    const updateLab = (dt: number, now: number) => {
+      const s = stateRef.current;
+      if (s.target !== null && !reduced) {
+        const delta = s.target - s.angle;
+        s.spin += (delta * 34 - s.spin * 11) * dt;
+        s.angle += s.spin * dt;
+        if (Math.abs(delta) < .2 && Math.abs(s.spin) < 1) { s.angle = s.target; s.target = null; s.spin = 0; s.spinning = false; state(); }
+      } else if (!reduced && s.spinning && !s.drag?.moved) {
+        s.angle += s.spin * dt; s.spin *= Math.exp(-3.7 * dt);
+        if (Math.abs(s.spin) < 14 && now - s.lastWheel > 160) focusLeaf(closestLeaf(), s.pinned);
+        else if (!s.pinned && closestLeaf() !== s.active) paint(closestLeaf());
+      }
+      rotor.setAttribute("transform", `rotate(${s.angle})`);
+      rotor.querySelectorAll<SVGTextElement>(".petal-text").forEach((text) => text.setAttribute("transform", `rotate(${-s.angle} ${text.getAttribute("x")} ${text.getAttribute("y")})`));
+    };
+    const drawWind = (dt: number, now: number) => {
+      if (!width || !height || reduced || !preview) return;
+      const s = stateRef.current;
+      const goal = s.pinned ? .58 : (s.hovered || s.spinning ? 1 : 0);
+      lightStrength += (goal - lightStrength) * (1 - Math.exp(-9 * dt));
+      context.clearRect(0, 0, width, height);
+      if (lightStrength < .005) return;
+      const bounds = lab.getBoundingClientRect();
+      const leaf = rotor.querySelector<SVGGraphicsElement>(`[data-leaf="${s.active}"]`);
+      const matrix = leaf?.getScreenCTM();
+      if (!matrix) return;
+      const a = angles[s.active] * Math.PI / 180;
+      const point = new DOMPoint(Math.cos(a) * 53, Math.sin(a) * 53).matrixTransform(matrix);
+      const sx = point.x - bounds.left, sy = point.y - bounds.top;
+      if (!lightReady) { lightX = sx; lightY = sy; lightReady = true; }
+      const f = 1 - Math.exp(-18 * dt);
+      lightX += (sx - lightX) * f; lightY += (sy - lightY) * f;
+      const target = preview.getBoundingClientRect(), ex = target.left - bounds.left + target.width * .56, ey = target.top - bounds.top + target.height * .53;
+      const rgb = ["167,179,154", "216,176,178", "178,193,211", "230,208,154"][s.active].split(",").map(Number);
+      lightColor = lightColor.map((value, index) => value + (rgb[index] - value) * (1 - Math.exp(-8 * dt)));
+      const color = lightColor.map(Math.round).join(","), dx = ex - lightX, dy = ey - lightY, nx = -dy / (Math.hypot(dx, dy) || 1), ny = dx / (Math.hypot(dx, dy) || 1);
+      const force = Math.min(1, Math.abs(s.spin) / 500), seconds = now * .001;
+      context.save();
+      for (let j = 0; j < 12; j++) {
+        const u = j / 11, x = lightX + dx * u, y = lightY + dy * u + Math.sin(u * Math.PI) * 10, radius = 22 + u * 135;
+        const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
+        gradient.addColorStop(0, `rgba(${color},${lightStrength * (.065 + u * .035)})`);
+        gradient.addColorStop(.48, `rgba(${color},${lightStrength * .026})`);
+        gradient.addColorStop(1, `rgba(${color},0)`);
+        context.fillStyle = gradient; context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      }
+      for (const dot of windDots) {
+        const u = (dot.u + seconds * (.025 + force * .14)) % 1;
+        const spread = (19 + Math.pow(u, 1.06) * Math.min(height * .44, 200)) * (1 + force * .13);
+        const v = dot.v * spread + Math.sin(seconds * .9 + dot.phase + u * 5) * 2.7;
+        const x = lightX + dx * u + nx * v, y = lightY + dy * u + ny * v + Math.sin(u * Math.PI) * 13;
+        const fade = Math.sin(Math.PI * Math.min(.999, u)) ** .4;
+        context.fillStyle = `rgba(${color},${dot.alpha * lightStrength * fade * (s.pinned ? .67 : 1)})`;
+        context.beginPath(); context.ellipse(x, y, dot.size * (1 + force * .65), dot.size * .75, Math.atan2(dy, dx), 0, Math.PI * 2); context.fill();
+      }
+      lab.style.setProperty("--bloom", lightStrength.toFixed(3)); context.restore();
+    };
+    const tick = (now: number) => {
+      const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+      updateLab(dt, now); drawWind(dt, now);
+      if (active) frame = requestAnimationFrame(tick);
+    };
+    paint(0); state();
+    const leaves = Array.from(rotor.querySelectorAll<SVGElement>("[data-leaf]"));
+    leaves.forEach((leaf) => { leaf.addEventListener("pointerenter", onLeafEnter); leaf.addEventListener("click", onLeafClick); });
+    stage.addEventListener("wheel", onWheel, { passive: false });
+    stage.addEventListener("keydown", onKey);
+    stage.addEventListener("pointerenter", onStageEnter);
+    stage.addEventListener("pointerleave", onStageLeave);
+    stage.addEventListener("pointerdown", onPointerDown);
+    stage.addEventListener("pointermove", onPointerMove);
+    stage.addEventListener("pointerup", onPointerUp);
+    stage.addEventListener("pointercancel", onPointerCancel);
+    preview?.addEventListener("pointerenter", onPreviewEnter);
+    preview?.addEventListener("pointerleave", onPreviewLeave);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      leaves.forEach((leaf) => { leaf.removeEventListener("pointerenter", onLeafEnter); leaf.removeEventListener("click", onLeafClick); });
+      stage.removeEventListener("wheel", onWheel); stage.removeEventListener("keydown", onKey);
+      stage.removeEventListener("pointerenter", onStageEnter); stage.removeEventListener("pointerleave", onStageLeave);
+      stage.removeEventListener("pointerdown", onPointerDown); stage.removeEventListener("pointermove", onPointerMove);
+      stage.removeEventListener("pointerup", onPointerUp); stage.removeEventListener("pointercancel", onPointerCancel);
+      preview?.removeEventListener("pointerenter", onPreviewEnter); preview?.removeEventListener("pointerleave", onPreviewLeave);
+      resizeObserver?.disconnect(); if (hoverTimerId !== null) clearTimeout(hoverTimerId); cancelAnimationFrame(frame);
+      context.clearRect(0, 0, width, height); lab.classList.remove("is-preview", "is-pinned");
+    };
+  }, [active, reduced, modules.length]);
+
+  const paths = PATHS;
+  return (
+    <div id="lab" ref={labRef} className={`hero-visual${hovered || spinning || pinned ? " is-preview" : ""}${pinned ? " is-pinned" : ""}`} data-scheme="AB">
+      <canvas ref={windRef} id="wind-light" aria-hidden="true" />
+      <div ref={stageRef} className="clover-stage" tabIndex={0} role="group" aria-label={language === "zh" ? "四叶草：滚轮或方向键旋转，回车固定预览" : "Four Hearts: scroll or use arrow keys to turn, Enter to pin a preview"} data-cursor="clover">
+        <span className="beam" aria-hidden="true" />
+        <svg className="hero-clover clover-svg" viewBox="-110 -110 220 220" role="img" aria-label="Four Hearts">
+          <defs>
+            {PETAL.map((color, index) => <linearGradient key={index} id={`leaf${index}`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={color} /><stop offset="1" stopColor={color} stopOpacity=".72" /></linearGradient>)}
+            <pattern id={`v9-leaf-dots-${textureId}`} width="2.7" height="2.7" patternUnits="userSpaceOnUse"><circle cx=".7" cy=".8" r=".43" fill="#344134" opacity=".14" /><circle cx="2" cy="2.2" r=".35" fill="#fff" opacity=".6" /></pattern>
+          </defs>
+          <g ref={rotorRef} id="rotor">
+            {paths.map((path, index) => {
+              const angle = [-135, -45, 135, 45][index] * Math.PI / 180;
+              const dx = Math.cos(angle), dy = Math.sin(angle);
+              const vein = `M${dx * 6} ${dy * 6} Q${dx * 37 - dy * 6} ${dy * 37 + dx * 6} ${dx * 73} ${dy * 73} M${dx * 37} ${dy * 37} L${dx * 57 - dy * 20} ${dy * 57 + dx * 20} M${dx * 48} ${dy * 48} L${dx * 65 + dy * 17} ${dy * 65 - dx * 17}`;
+              return <g key={path}>
+                <path d={path} fill={`url(#leaf${index})`} data-leaf={index} role="button" tabIndex={0} aria-label={MODULES[index]} aria-pressed={pinned && activeLeaf === index} />
+                <path d={path} className="leaf-print" fill={`url(#v9-leaf-dots-${textureId})`} pointerEvents="none" aria-hidden="true" />
+                <path d={vein} className="leaf-vein" pointerEvents="none" aria-hidden="true" />
+                <text className="petal-text" x={Math.cos(angle) * 53} y={Math.sin(angle) * 53} textAnchor="middle" dominantBaseline="central">{MODULES[index]}</text>
+              </g>;
+            })}
+          </g>
+        </svg>
+      </div>
+      <div ref={previewRef} className="preview" data-pinned={pinned ? "true" : undefined}>
+        <svg className="preview-shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M8 5 Q50 -2 93 8 L98 90 Q55 98 4 91Z" /></svg>
+        <div className="preview-top"><span id="pnum">0{activeLeaf + 1} / 04</span><button id="unpin" type="button" aria-label={language === "zh" ? "取消固定" : "Unpin preview"} onClick={() => { stateRef.current.pinned = false; setPinned(false); }}>×</button></div>
+        <h2 id="pname">{MODULES[activeLeaf]}</h2><p id="pdesc">{activeLeaf < 2 ? moduleText : module.description}</p>
+        <svg className="doodle" viewBox="0 0 72 44" aria-hidden="true"><path d={DOODLES[activeLeaf]} /></svg>
+        <div className="placeholder">
+          {module.image ? <img src={module.image} alt="" loading="lazy" decoding="async" /> : <svg viewBox="0 0 200 90" aria-hidden="true"><path d="M0 67 Q40 20 80 57 T160 35 T220 54" fill="none" stroke="currentColor" strokeWidth="1.3" /><circle cx="148" cy="34" r="14" fill="none" stroke="currentColor" strokeWidth="1" /></svg>}
+          <span>{module.title}</span>
+        </div>
+        <div id="preview-tags" className="preview-tags">{module.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}</div>
+        <button id="pin" type="button" data-cursor="link" onClick={() => { const s = stateRef.current; s.pinned = !s.pinned; setPinned(s.pinned); }}>{language === "zh" ? "固定预览 +" : "Pin preview +"}</button><span className="curl" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+interface StickerSpec { name: string; selector: string; x: number; zone: "heroBottom" | "heroTop" | "heading" | "bottom" | "cine" | "cineLow"; size: number; rotation: number; dir: number; order: number }
+const STICKER_SPECS: readonly StickerSpec[] = [
+  { name: "hearts", selector: "#index", x: .105, zone: "heroBottom", size: 122, rotation: -14, dir: -1, order: 0 },
+  { name: "whatif", selector: "#index", x: .375, zone: "heroBottom", size: 96, rotation: 7, dir: -1, order: 1 },
+  { name: "eyes", selector: "#index", x: .90, zone: "heroTop", size: 100, rotation: -9, dir: 1, order: 2 },
+  { name: "bubble", selector: "#index", x: .90, zone: "heroBottom", size: 77, rotation: 11, dir: 1, order: 3 },
+  { name: "hand", selector: "#works", x: .92, zone: "heading", size: 125, rotation: -10, dir: 1, order: 0 },
+  { name: "lens", selector: "#works", x: .14, zone: "bottom", size: 83, rotation: 13, dir: -1, order: 1 },
+  { name: "cat", selector: "#journal", x: .90, zone: "heading", size: 126, rotation: 7, dir: 1, order: 0 },
+  { name: "ear", selector: "#journal", x: .12, zone: "bottom", size: 75, rotation: -13, dir: -1, order: 1 },
+  { name: "record", selector: "#experience", x: .84, zone: "heading", size: 108, rotation: 13, dir: 1, order: 0 },
+  { name: "jobs", selector: "#experience", x: .11, zone: "bottom", size: 98, rotation: -9, dir: -1, order: 1 },
+  { name: "door", selector: "#education", x: .90, zone: "heading", size: 96, rotation: 9, dir: 1, order: 0 },
+  { name: "bloom", selector: ".manifest-sticky", x: .16, zone: "cine", size: 158, rotation: -12, dir: -1, order: 0 },
+  { name: "impossible", selector: ".manifest-sticky", x: .85, zone: "cine", size: 120, rotation: 14, dir: 1, order: 1 },
+  { name: "pixelheart", selector: ".manifest-sticky", x: .88, zone: "cineLow", size: 88, rotation: -12, dir: 1, order: 2 },
+];
+
+function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean }) {
+  const reduced = useReducedMotion();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!root || !canvas || !ctx || !active) return;
+    let sw = 0, sh = 0, dpr = 1, px = -100, py = -100, lastFrameTime = performance.now(), lastScrollAt = -1e5, frame = 0;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; ready: boolean };
+    const makeCanvas = () => document.createElement("canvas");
+    const stickerObjects: Prepared[] = [];
+    const prepare = (object: Prepared) => {
+      const image = object.image, back = object.backImage;
+      if (!image.complete || !back.complete || !image.naturalWidth || !back.naturalWidth || object.ready) return;
+      const w = image.naturalWidth, h = image.naturalHeight, angle = object.dir * .39, ca = Math.cos(angle), sa = Math.sin(angle);
+      const tw = Math.ceil(w * ca + h * Math.abs(sa)) + 4, th = Math.ceil(h * ca + w * Math.abs(sa)) + 4;
+      object.nativeW = w; object.nativeH = h; object.angle = angle; object.tw = tw; object.th = th;
+      const orient = (source: HTMLImageElement) => { const target = makeCanvas(); target.width = tw; target.height = th; const c = target.getContext("2d")!; c.translate(tw / 2, th / 2); c.rotate(angle); c.drawImage(source, -w / 2, -h / 2); return target; };
+      const tint = (source: HTMLCanvasElement, fill: string) => { const target = makeCanvas(); target.width = tw; target.height = th; const c = target.getContext("2d")!; c.drawImage(source, 0, 0); c.globalCompositeOperation = "source-atop"; c.fillStyle = fill; c.fillRect(0, 0, tw, th); return target; };
+      object.front = orient(image); object.back = orient(back); object.edge = tint(object.front, "rgba(133,119,95,.70)");
+      object.frontShades = Array.from({ length: 9 }, (_, i) => tint(object.front!, `rgba(70,60,42,${i * .019})`));
+      object.backShades = Array.from({ length: 9 }, (_, i) => tint(object.back!, `rgba(93,81,61,${i * .027})`));
+      object.scratch = makeCanvas(); object.ready = true;
+    };
+    for (const spec of STICKER_SPECS) {
+      const anchor = root.querySelector<HTMLElement>(spec.selector);
+      if (!anchor) continue;
+      const image = new Image(), backImage = new Image();
+      const object: Prepared = { ...spec, anchor, image, backImage, nativeW: 0, nativeH: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, ready: false };
+      image.onload = backImage.onload = () => prepare(object);
+      image.src = `/visuals/four-hearts-v9/${spec.name}.png`;
+      backImage.src = `/visuals/four-hearts-v9/${spec.name}-back.png`;
+      stickerObjects.push(object);
+    }
+    const resize = () => {
+      sw = window.innerWidth; sh = window.innerHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(sw * dpr); canvas.height = Math.round(sh * dpr); canvas.style.width = `${sw}px`; canvas.style.height = `${sh}px`; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const object of stickerObjects) prepare(object);
+    };
+    resize();
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    resizeObserver?.observe(root);
+    const pointer = (event: PointerEvent) => { if (event.pointerType === "mouse") { px = event.clientX; py = event.clientY; } };
+    const stickerAnchor = (object: Prepared) => {
+      const rect = object.anchor.getBoundingClientRect();
+      const heading = object.anchor.querySelector<HTMLElement>(".section-heading");
+      const headingRect = heading?.getBoundingClientRect();
+      const scale = sw < 600 ? .55 : sw < 1050 ? .78 : 1;
+      let width = object.size * scale, height = width * object.nativeH / object.nativeW;
+      let x = rect.left + rect.width * object.x, y = 0;
+      if (object.zone === "heroBottom") { y = rect.bottom - (sw < 600 ? 32 : ({ hearts: 108, whatif: 75, bubble: 139 } as Record<string, number>)[object.name] || 88); if (sw < 600) x = rect.left + rect.width * (object.name === "hearts" ? .16 : object.name === "whatif" ? .48 : .85); }
+      else if (object.zone === "heroTop") { y = rect.top + (sw < 600 ? 75 : 154); if (sw < 600) return null; }
+      else if (object.zone === "heading") { y = (headingRect?.top ?? rect.top + 45) + (headingRect?.height ?? 45) * .5; if (sw < 600) { x = rect.right - width * .5 - 3; width *= .85; height *= .85; if (object.name === "hand") return null; } }
+      else if (object.zone === "bottom") { y = rect.bottom - (sw < 600 ? 17 : 38); if (sw < 600) return null; }
+      else { if (sw < 600) return null; y = rect.top + rect.height * (object.zone === "cineLow" ? .76 : .27); }
+      x = Math.max(width * .55 + 7, Math.min(sw - width * .55 - 7, x));
+      return { x, y, width, height, rect };
+    };
+    const drawBent = (object: Prepared, x: number, y: number, width: number, height: number, rotation: number, curl: number, side: number, alpha: number, flight: number) => {
+      if (!object.front || !object.back || !object.edge || !object.scratch || !object.frontShades || !object.backShades) return;
+      const c = ctx, scale = width / object.nativeW, tw = object.tw * scale, th = object.th * scale;
+      c.save(); c.globalAlpha = alpha; c.translate(x, y); c.rotate(rotation * Math.PI / 180);
+      if (curl < .006) {
+        c.save(); c.rotate(-object.angle); c.shadowColor = "rgba(54,43,27,.16)"; c.shadowBlur = 2.1; c.shadowOffsetY = 1.6;
+        c.drawImage(object.edge, -tw / 2, -th / 2 + .65, tw, th); c.shadowColor = "transparent"; c.drawImage(object.front, -tw / 2, -th / 2, tw, th); c.restore(); c.restore(); return;
+      }
+      c.rotate(-object.angle);
+      const bend = th * (.04 + .82 * curl), maxTheta = .10 + 3.02 * curl, radius = bend / maxTheta, pad = 24, ss = 2;
+      const cw = Math.ceil((tw * 1.4 + pad * 2) * ss), ch = Math.ceil((th * 1.25 + pad * 2) * ss), scratch = object.scratch;
+      if (scratch.width !== cw || scratch.height !== ch) { scratch.width = cw; scratch.height = ch; }
+      const g = scratch.getContext("2d")!; g.setTransform(ss, 0, 0, ss, cw / 2, ch / 2); g.clearRect(-cw / ss / 2, -ch / ss / 2, cw / ss, ch / ss);
+      const point = (v: number) => { const d = Math.max(0, bend - v), a = d / radius, z = radius * (1 - Math.cos(a)), yy = v >= bend ? v : bend - radius * Math.sin(a); return { a, z, y: yy }; };
+      const strips: { index: number; p: ReturnType<typeof point>; q: ReturnType<typeof point>; z: number }[] = [];
+      const n = Math.max(38, Math.ceil(th / 1.8));
+      for (let i = 0; i < n; i++) { const v0 = i * th / n, v1 = (i + 1) * th / n, p = point(v0), q = point(v1); strips.push({ index: i, p, q, z: (p.z + q.z) / 2 }); }
+      strips.sort((a, b) => a.z - b.z);
+      for (const { index, p, q, z } of strips) {
+        const a = (p.a + q.a) / 2, k = 1 + z / 520, xx = -tw * k / 2 + side * z * .075, yy = (p.y + q.y) / 2 - th / 2, hh = Math.max(.75, Math.abs(q.y - p.y) + .6), sy = index * object.th / n, dh = Math.min(object.th - sy, object.th / n + .35);
+        const back = a > Math.PI / 2, shade = back ? Math.round(8 * (.18 + .72 * Math.abs(Math.sin(a)))) : Math.round(8 * (1 - Math.max(0, Math.cos(a))));
+        const texture = (back ? object.backShades : object.frontShades)[Math.min(8, shade)];
+        g.save(); g.translate(0, yy); if (q.y < p.y) g.scale(1, -1); g.drawImage(texture, 0, sy, object.tw, dh, xx, -hh / 2, tw * k, hh); g.restore();
+      }
+      c.shadowColor = `rgba(61,49,31,${.12 * (1 - flight * .7)})`; c.shadowBlur = 2.5 + curl * 5; c.shadowOffsetX = 1.2 + side * curl * 2; c.shadowOffsetY = 2 + curl * 5;
+      c.drawImage(scratch, -cw / ss / 2, -ch / ss / 2, cw / ss, ch / ss); c.restore();
+    };
+    const draw = (time: number) => {
+      const dt = Math.min(.05, (time - lastFrameTime) / 1000 || .016);
+      lastFrameTime = time;
+      ctx.clearRect(0, 0, sw, sh);
+      const manifest = root.querySelector<HTMLElement>("#manifesto"), sticky = root.querySelector<HTMLElement>(".manifest-sticky");
+      const manifestBounds = manifest?.getBoundingClientRect();
+      const stickyTop = sticky ? parseFloat(getComputedStyle(sticky).top) || 0 : 0;
+      const range = Math.max(1, (manifest?.offsetHeight ?? 1) - (sticky?.offsetHeight ?? 1));
+      const progress = manifestBounds ? SAT((stickyTop - (manifestBounds.top - root.getBoundingClientRect().top)) / range) : 0;
+      if (!document.querySelector("dialog[open]")) for (const object of stickerObjects) {
+        prepare(object);
+        if (!object.ready) continue;
+        const anchor = stickerAnchor(object); if (!anchor) continue;
+        const { x, y, width, height, rect } = anchor;
+        if ((object.zone.startsWith("cine") && (rect.top > sh || (manifestBounds?.bottom ?? -1) < 100)) || (!object.zone.startsWith("cine") && (y < -height * 2 || y > sh + height))) continue;
+        let t = object.zone.startsWith("cine") ? SAT((progress - .009 - object.order * .013) / .095) : object.zone.startsWith("hero") ? (object.name === "eyes" ? SAT(root.scrollTop / 128) : SAT((root.scrollTop - (25 + object.order * 46)) / (260 + object.order * 24))) : SAT((sh * .57 - y - object.order * 24) / (sh * .40));
+        if (reducedMotion.matches) t = 0;
+        const localX = px - x, localY = py - y;
+        const near = !reducedMotion.matches && time - lastScrollAt > 180 && t < .34 && Math.abs(localX) < width * .54 && Math.abs(localY) < height * .55;
+        const hoverGoal = near ? .43 + .34 * (1 - Math.min(1, Math.abs(localY + height * .45) / height)) : 0;
+        object.hover += (hoverGoal - object.hover) * (1 - Math.exp(-12 * dt));
+        if (Math.abs(object.hover - hoverGoal) < .004) object.hover = hoverGoal;
+        if (near && t < .07) object.side += (CLAMP(localX / (width * .35), -1, 1) - object.side) * (1 - Math.exp(-9 * dt));
+        else if (t < .025) object.side += (object.dir - object.side) * (1 - Math.exp(-6 * dt));
+        if (t === 0 && !near && time - lastScrollAt < 220) { object.hover = 0; object.side = object.dir; }
+        const peel = EASE(t / .48), flight = EASE((t - .45) / .55), curl = Math.max(object.hover * (1 - flight), peel * (1 - .66 * EASE((t - .68) / .32)));
+        const targetX = object.dir < 0 ? -width * .65 : sw + width * .65, targetY = -height * .8 - 28;
+        const xx = LERP(x, targetX, Math.pow(flight, .70)) + Math.sin(flight * Math.PI) * object.dir * 12;
+        const yy = LERP(y, targetY, Math.pow(flight, 1.18)) - peel * 8;
+        const rotation = object.rotation + object.dir * flight * 49 + object.side * curl * 3;
+        let alpha = 1 - EASE((t - .96) / .04);
+        if (t >= 1 || yy + height < 0) continue;
+        drawBent(object, xx, yy, width, height, rotation, curl, object.side, alpha, flight);
+      }
+      if (active) frame = requestAnimationFrame(draw);
+    };
+    const scroll = () => { lastScrollAt = performance.now(); };
+    root.addEventListener("scroll", scroll, { passive: true }); root.addEventListener("pointermove", pointer);
+    window.addEventListener("resize", resize); frame = requestAnimationFrame(draw);
+    return () => {
+      root.removeEventListener("scroll", scroll); root.removeEventListener("pointermove", pointer); window.removeEventListener("resize", resize);
+      resizeObserver?.disconnect(); cancelAnimationFrame(frame); ctx.clearRect(0, 0, sw, sh);
+      for (const object of stickerObjects) { object.image.onload = null; object.backImage.onload = null; object.image.src = ""; object.backImage.src = ""; }
+    };
+  }, [active, reduced, rootRef]);
+  if (!active || typeof document === "undefined") return null;
+  return createPortal(<canvas ref={canvasRef} className="sticker-canvas v9-sticker-canvas" id="sticker-v8" aria-hidden="true" />, document.body);
+}
+
+const SHOTS = [
+  ["01 / Collect", "Collect / 01", "Stay curious.", "从日常的碎片出发。"],
+  ["02 / Observe", "Observe / 02", "Notice the\noverlooked.", "看见那些容易被忽略的细节。"],
+  ["03 / Expand", "Expand / 03", "Make the invisible\ntangible.", "让不可见的事物变得可感知。"],
+  ["04 / Connect", "Connect / 04", "Design between\nworlds.", "在人的需求、技术与现实之间建立联系。"],
+  ["05 / Feel", "Feel / 05", "Make it human.", "让数字体验拥有真实的触感。"],
+  ["06 / Wonder", "Wonder / 06", "Leave room\nfor wonder.", "为想象与偶然保留一点空间。"],
+  ["07 / Rest", "Rest / 07", "Always in\nthe making.", "持续观察、思考与创造。"],
+] as const;
+
+function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: boolean; onSkip: () => void }) {
+  const reduced = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const stickyRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [currentChapter, setCurrentChapter] = useState(0);
+  const [reducedProgress, setReducedProgress] = useState(0);
+  const pointerRef = useRef({ x: -100, y: -100, inside: false });
+  useEffect(() => {
+    const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current, canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!active || !root || !section || !sticky || !canvas || !context || reduced) return;
+    let width = 0, height = 0, dpr = 1, particles: any[] = [], seed = 173, progress = 0, pose = 0, previousTime = performance.now(), velocity = 0, lastScroll = root.scrollTop, initialized = false, chapter = -1, frame = 0;
+    const colors = ["#899b79", "#bc9195", "#8da3b8", "#bca16c"], letters = ".:+*#@/<>01";
+    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    const maskPoints = () => {
+      const c = document.createElement("canvas"); c.width = c.height = 220; const g = c.getContext("2d")!; g.translate(110, 110);
+      const sets: [number, number][][] = [];
+      for (const path of PATHS) { g.clearRect(-110, -110, 220, 220); g.fillStyle = "#000"; g.fill(new Path2D(path)); const pixels = g.getImageData(0, 0, 220, 220).data, points: [number, number][] = []; for (let y = 0; y < 220; y += 3) for (let x = 0; x < 220; x += 3) if (pixels[(y * 220 + x) * 4 + 3] > 180) points.push([(x - 110) / 100, (y - 110) / 100]); sets.push(points); }
+      return sets;
+    };
+    const textPoints = () => {
+      const c = document.createElement("canvas"); c.width = 650; c.height = 250; const g = c.getContext("2d")!; g.fillStyle = "black"; g.font = "600 225px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("feel", 325, 125);
+      const pixels = g.getImageData(0, 0, 650, 250).data, points: [number, number][] = []; for (let y = 0; y < 250; y += 3) for (let x = 0; x < 650; x += 3) if (pixels[(y * 650 + x) * 4 + 3] > 180) points.push([x / 650 - .5, y / 250 - .5]); return points;
+    };
+    const masks = maskPoints(), word = textPoints();
+    const resize = () => {
+      const rect = sticky.getBoundingClientRect(); width = rect.width; height = rect.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seed = 173; const n = width < 700 ? 520 : Math.min(1500, Math.round(width * height / 720)), cols = Math.ceil(Math.sqrt(n * width / Math.max(height, 1))), rows = Math.ceil(n / cols);
+      particles = Array.from({ length: n }, (_, i) => { const u = rand(), v = rand(), a = rand() * Math.PI * 2, r = Math.sqrt(rand()), q = i % 4; return { x: u * width, y: v * height, u, v, a, r, q, ch: letters[Math.floor(rand() * letters.length)], gx: (i % cols + .5) / cols, gy: (Math.floor(i / cols) + .5) / rows, mp: masks[q][Math.floor(rand() * masks[q].length)], wp: word[Math.floor(rand() * word.length)], sz: .55 + rand() * 1.4 }; });
+      initialized = false;
+    };
+    const target = (p: any, scene: number): [number, number, number, number, number] => {
+      const mobile = width < 700, radius = Math.min(width * .23, height * .37), X = width * (mobile ? .5 : .74), Y = height * (mobile ? .34 : .5);
+      const { a, r, u, v, q, sz } = p; let rad = 0, tx = 0, ty = 0, length = 0, alpha = .6, kind = 0;
+      switch (scene) {
+        case 0: tx = width * (.38 + .65 * u); ty = height * (.40 + .24 * Math.sin(u * 5.7 + q * .16) + (v - .5) * .24); length = 3 + 10 * r; alpha = .15 + .48 * r; break;
+        case 1: tx = width * p.gx; ty = height * p.gy; alpha = .13 + .42 * Math.abs(Math.sin(u * 8 + v * 7)); kind = 1; break;
+        case 2: rad = (.12 + .99 * Math.pow(u, .52)) * Math.hypot(width, height) * .64; tx = width * .5 + Math.cos(a) * rad; ty = height * .49 + Math.sin(a) * rad; length = (48 + 235 * r) * (.42 + u); alpha = .18 + .48 * r; kind = 2; break;
+        case 3: rad = (.45 + p.q * .145) * radius; tx = width * .50 + Math.cos(a) * rad * 1.63 + (u - .5) * 24; ty = height * .49 + Math.sin(a) * rad * .57 + (v - .5) * 17; length = 4 + 12 * r; alpha = .22 + .42 * r; kind = 3; break;
+        case 4: tx = X + p.wp[0] * Math.min(width * .56, height * 1.35); ty = Y + p.wp[1] * Math.min(height * .48, width * .24); alpha = .27 + .55 * r; kind = 1; break;
+        case 5: tx = width * p.gx; ty = height * (.52 + .19 * Math.sin(p.gx * 7 + p.q * .16) + (p.gy - .5) * .68); alpha = .13 + .49 * Math.abs(Math.sin(u * 10 + v * 3)); kind = 1; break;
+        default: tx = X + p.mp[0] * radius; ty = Y + p.mp[1] * radius; alpha = .28 + .52 * r; kind = 1;
+      }
+      return [tx, ty, length, alpha, kind];
+    };
+    const render = (dt: number) => {
+      const sectionBounds = section.getBoundingClientRect(), rootBounds = root.getBoundingClientRect(), top = parseFloat(getComputedStyle(sticky).top) || 0;
+      const range = Math.max(1, section.offsetHeight - sticky.offsetHeight);
+      progress = SAT((top - (sectionBounds.top - rootBounds.top)) / range);
+      const goal = progress * 6; if (!initialized) { pose = goal; initialized = true; } else pose += (goal - pose) * (1 - Math.exp(-13 * dt));
+      const position = pose, k = Math.min(6, Math.floor(position)), local = position - k, mix = EASE((local - .15) / .70), next = Math.min(6, k + 1), chapterIndex = mix > .5 ? next : k;
+      if (chapter !== chapterIndex) {
+        chapter = chapterIndex; setCurrentChapter(chapterIndex);
+        const chapterLabel = root.querySelector<HTMLElement>("#chapter"), chapterNumber = root.querySelector<HTMLElement>("#chapter-num");
+        if (chapterLabel) chapterLabel.textContent = SHOTS[chapterIndex][0];
+        if (chapterNumber) chapterNumber.textContent = `${String(chapterIndex + 1).padStart(2, "0")} / 07`;
+        root.querySelectorAll<HTMLElement>(".cine-shot").forEach((shot, i) => shot.setAttribute("aria-hidden", String(i !== chapterIndex)));
+        root.querySelectorAll<HTMLElement>(".cine-dot").forEach((dot, i) => dot.setAttribute("aria-current", i === chapterIndex ? "step" : "false"));
+      }
+      root.querySelectorAll<HTMLElement>(".cine-shot").forEach((shot, i) => { const opacity = i === k ? 1 - mix : i === next ? mix : k === next && i === k ? 1 : 0; const shift = (i === k ? -1 : 1) * (1 - opacity) * 28; shot.style.opacity = String(opacity); shot.style.transform = `translate3d(0,${shift}px,0)`; shot.style.visibility = opacity < .004 ? "hidden" : "visible"; });
+      const progressBar = root.querySelector<HTMLElement>("#prog"); if (progressBar) progressBar.style.width = `${progress * 100}%`;
+      context.clearRect(0, 0, width, height); const mx = pointerRef.current.x, my = pointerRef.current.y; context.lineCap = "round"; context.font = `${width < 700 ? 15 : 23}px monospace`; context.textAlign = "center"; context.textBaseline = "middle";
+      for (const particle of particles) {
+        const a = target(particle, k), b = target(particle, next); let tx = LERP(a[0], b[0], mix), ty = LERP(a[1], b[1], mix); let length = LERP(a[2], b[2], mix), alpha = LERP(a[3], b[3], mix), kind = mix < .5 ? a[4] : b[4];
+        const dx = tx - mx, dy = ty - my, distance = Math.hypot(dx, dy), radius = chapterIndex === 5 ? 180 : chapterIndex === 2 ? 130 : 115;
+        const force = pointerRef.current.inside && !reduced ? Math.pow(Math.max(0, 1 - distance / radius), 2) : 0;
+        if (force && distance > 1) { const strength = chapterIndex === 5 ? 78 : chapterIndex === 2 ? 48 : 28; tx += dx / distance * force * strength; ty += dy / distance * force * strength; alpha *= 1 - force * .82; }
+        const gx = (tx - width * .5) / (Math.min(width, height) * .32), gy = (ty - height * .49) / (Math.min(width, height) * .32); let holes = 0;
+        for (const [ox, oy] of [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42]]) holes = Math.max(holes, 1 - EASE((Math.hypot(gx - ox, gy - oy) - .38) / .16));
+        const gridWeight = (k === 1 ? 1 - mix : 0) + (next === 1 ? mix : 0); alpha *= 1 - holes * gridWeight * .96;
+        const center = (k === 2 ? 1 - mix : 0) + (next === 2 ? mix : 0); alpha *= 1 - center * .9 * (1 - EASE((Math.hypot((tx - width * .5) / (width * .38), (ty - height * .49) / (height * .26)) - .58) / .55));
+        length += Math.min(1, Math.abs(velocity) / 1700) * length * .25; particle.x = tx; particle.y = ty;
+        context.globalAlpha = SAT(alpha * (chapterIndex === 2 ? .75 : .68)); context.fillStyle = context.strokeStyle = colors[particle.q];
+        if (length > 2.5) { const angle = chapterIndex === 2 ? Math.atan2(ty - height * .49, tx - width * .5) : chapterIndex === 3 ? Math.atan2((ty - height * .49) * 3, -(tx - width * .5)) + .5 : Math.sin(particle.u * 7) * .75; context.lineWidth = chapterIndex === 2 ? Math.max(2.4, particle.sz * 2.1) : Math.max(.8, particle.sz * 1.05); context.beginPath(); context.moveTo(tx, ty); context.lineTo(tx + Math.cos(angle) * length, ty + Math.sin(angle) * length); context.stroke(); }
+        else if (kind === 1 && particle.u > .24) context.fillText(particle.ch, tx, ty);
+        else { context.beginPath(); context.arc(tx, ty, particle.sz * .85, 0, Math.PI * 2); context.fill(); }
+      }
+      context.globalAlpha = 1;
+    };
+    const tick = (time: number) => {
+      const dt = Math.min(.05, (time - previousTime) / 1000 || .016); previousTime = time;
+      const delta = root.scrollTop - lastScroll; velocity += (delta / Math.max(.016, dt) - velocity) * (1 - Math.exp(-9 * dt)); lastScroll = root.scrollTop;
+      const rect = section.getBoundingClientRect(); if (rect.top < root.clientHeight && rect.bottom > 0) render(dt);
+      if (active) frame = requestAnimationFrame(tick);
+    };
+    resize(); const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize); resizeObserver?.observe(sticky);
+    const pointer = (event: PointerEvent) => { if (event.pointerType === "mouse") { const bounds = sticky.getBoundingClientRect(); pointerRef.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top, inside: true }; } };
+    const enter = (event: PointerEvent) => { pointerRef.current.inside = event.pointerType === "mouse"; };
+    const leave = () => { pointerRef.current.inside = false; };
+    sticky.addEventListener("pointermove", pointer); sticky.addEventListener("pointerenter", enter); sticky.addEventListener("pointerleave", leave);
+    frame = requestAnimationFrame(tick);
+    return () => { resizeObserver?.disconnect(); sticky.removeEventListener("pointermove", pointer); sticky.removeEventListener("pointerenter", enter); sticky.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); context.clearRect(0, 0, width, height); };
+  }, [active, reduced, rootRef]);
+  const scrollToChapter = (index: number) => {
+    const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current;
+    if (!root || !section || !sticky) return;
+    const bounds = section.getBoundingClientRect(), rootBounds = root.getBoundingClientRect(), top = parseFloat(getComputedStyle(sticky).top) || 0, range = Math.max(1, section.offsetHeight - sticky.offsetHeight);
+    root.scrollTo({ top: root.scrollTop + bounds.top - rootBounds.top - top + range * index / 6, behavior: reduced ? "instant" : "smooth" });
+  };
+  return (
+    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label="Design manifesto — concept copy">
+      <div ref={stickyRef} className="manifest-sticky" data-shot={currentChapter} data-cursor="field">
+        <canvas ref={canvasRef} id="field" aria-hidden="true" />
+        <div className="cine-grid" aria-hidden="true"><i>＋</i><i>＋</i><i>＋</i><i>＋</i><i>＋</i></div>
+        <div id="stickers" className="sticker-field" aria-hidden="true" />
+        <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter][0]}</span><button className="cine-skip" type="button" onClick={onSkip}>Skip to footer ↓</button></div>
+        <div className="cine-reel">
+          {SHOTS.map(([label, kicker, title, chinese], index) => <article key={label} className={`cine-shot s${index}`} aria-hidden={index !== currentChapter} style={{ opacity: index === 0 ? 1 : undefined }}><div className="shot-kicker">{kicker}</div><h2>{languageText(title)}</h2><p>{chinese}</p>{index === 3 && <><span className="cine-annotation a">People</span><span className="cine-annotation b">Technology</span><span className="cine-annotation c">Context</span><span className="cine-annotation d">Experience</span></>}</article>)}
+        </div>
+        <div className="cine-bottom"><span id="chapter-num">01 / 07</span><span className="cine-progress"><b id="prog" /></span><div className="cine-steps" aria-label="Manifesto chapters">{SHOTS.map(([label], index) => <button key={label} className="cine-dot" type="button" aria-label={label.split(" / ")[1]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => scrollToChapter(index)}>{String(index + 1).padStart(2, "0")}</button>)}</div><span>FOUR HEARTS / STILL IN MOTION</span></div>
+      </div>
+    </section>
+  );
+}
+
+function languageText(text: string) { return text; }
+
+function SiteCursor({ rootRef, active }: { rootRef: RootRef; active: boolean }) {
+  const cursorRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const root = rootRef.current, cursor = cursorRef.current;
+    if (!active || !root || !cursor || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(pointer:fine) and (hover:hover)").matches) return;
+    let x = -100, y = -100, currentX = x, currentY = y, frame = 0, mode = "";
+    const glyph = cursor.querySelector("span")!;
+    const move = (event: PointerEvent) => {
+      x = event.clientX; y = event.clientY;
+      const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cursor]") : null;
+      let next = target?.dataset.cursor ?? "";
+      if (next === "field" && event.target instanceof Element && event.target.closest(".sticker")) next = "drag";
+      mode = next; cursor.dataset.mode = next; cursor.classList.toggle("show", Boolean(next));
+      glyph.textContent = ({ zoom: "+", paper: "⌑", portal: "↗", field: "·", clover: "↻", link: "↗", drag: "↔", flip: "↶" } as Record<string, string>)[next] ?? "";
+    };
+    const leave = () => cursor.classList.remove("show");
+    const tick = () => { currentX += (x - currentX) * .3; currentY += (y - currentY) * .3; cursor.style.transform = `translate(${currentX - 15}px,${currentY - 15}px)`; if (active) frame = requestAnimationFrame(tick); };
+    root.addEventListener("pointermove", move); root.addEventListener("pointerleave", leave); frame = requestAnimationFrame(tick);
+    return () => { root.removeEventListener("pointermove", move); root.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); cursor.classList.remove("show"); cursor.dataset.mode = ""; };
+  }, [active, rootRef]);
+  return <div ref={cursorRef} className="cursor" aria-hidden="true"><span /></div>;
+}
+
+interface IndexV9PageProps {
+  rootRef: RootRef;
+  active: boolean;
+  featuredEntries: readonly ArchiveEntry[];
+  allProjectEntries: readonly ArchiveEntry[];
+  allProjects: ReactNode;
+  projectArchiveOpen: boolean;
+  projectArchiveToggleRef?: RefObject<HTMLButtonElement | null>;
+  onToggleProjectArchive: () => void;
+  onCloseProjectArchive: () => void;
+  articles: readonly JournalArticle[];
+  onProjectOpen: (entry: ArchiveEntry, origin?: ThemeZoomOrigin) => void;
+  onQuickReadOpen: (page: QuickReadPageId) => void;
+  onJournalOpen: (id: string, trigger: HTMLButtonElement) => void;
+  onRoomOpen: () => void;
+  onRoomPreload: () => void;
+  roomEntryRef?: RefObject<HTMLButtonElement | null>;
+  onNavigate: (id: string) => void;
+}
+
+export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntries, allProjects, projectArchiveOpen, projectArchiveToggleRef, onToggleProjectArchive, onCloseProjectArchive, articles, onProjectOpen, onQuickReadOpen, onJournalOpen, onRoomOpen, onRoomPreload, roomEntryRef, onNavigate }: IndexV9PageProps) {
+  const { language, copy } = useLanguage();
+  const reduced = useReducedMotion();
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const journalRef = useRef<HTMLDivElement | null>(null);
+  const badgeRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [flipped, setFlipped] = useState(false);
+  const [imageEntry, setImageEntry] = useState<ArchiveEntry | null>(null);
+  const [chapter, setChapter] = useState("index");
+  const onImageClose = useCallback(() => setImageEntry(null), []);
+  const projects = featuredEntries.length ? featuredEntries : allProjectEntries.slice(0, 3);
+  const journalList = articles;
+  const setExperienceBadgeRef = useCallback((element: HTMLButtonElement | null) => { badgeRefs.current[0] = element; }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!active || !root) return;
+    const ids = ["index", "works", "journal", "experience", "education", "manifesto"];
+    const sections = ids.map((id) => root.querySelector<HTMLElement>(`#${id}`)).filter((section): section is HTMLElement => Boolean(section));
+    const update = () => { const top = root.getBoundingClientRect().top; let selected = "index"; for (const section of sections) if (section.getBoundingClientRect().top - top < root.clientHeight * .37) selected = section.id; setChapter(selected); };
+    root.addEventListener("scroll", update, { passive: true }); update();
+    return () => root.removeEventListener("scroll", update);
+  }, [active, rootRef]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!active || !root || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); } }, { root, threshold: .12 });
+    root.querySelectorAll<HTMLElement>(".reveal").forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [active, rootRef, projects.length, journalList.length]);
+
+  useEffect(() => {
+    const rail = journalRef.current;
+    if (!active || !rail) return;
+    let drag: { id: number; x: number; start: number; moved: boolean } | null = null;
+    let suppressClick = false;
+    let suppressTimer = 0;
+    const down = (event: PointerEvent) => {
+      if (!window.matchMedia("(pointer:fine) and (hover:hover)").matches || event.pointerType !== "mouse" || event.button !== 0 || !(event.target as Element).closest(".note")) return;
+      drag = { id: event.pointerId, x: event.clientX, start: rail.scrollLeft, moved: false };
+    };
+    const move = (event: PointerEvent) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const delta = event.clientX - drag.x;
+      if (!drag.moved && Math.abs(delta) > 7) {
+        drag.moved = true;
+        rail.setPointerCapture(event.pointerId);
+        rail.classList.add("is-dragging");
+      }
+      if (drag.moved) { rail.scrollLeft = drag.start - delta; event.preventDefault(); }
+    };
+    const up = (event: PointerEvent) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      if (drag.moved) {
+        suppressClick = true;
+        window.clearTimeout(suppressTimer);
+        suppressTimer = window.setTimeout(() => { suppressClick = false; }, 180);
+      }
+      if (rail.hasPointerCapture(event.pointerId)) rail.releasePointerCapture(event.pointerId);
+      drag = null;
+      rail.classList.remove("is-dragging");
+    };
+    const click = (event: MouseEvent) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    const wheel = (event: WheelEvent) => {
+      if (event.shiftKey && !event.ctrlKey && !event.metaKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+        event.preventDefault();
+        rail.scrollLeft += event.deltaY;
+      }
+    };
+    const keydown = (event: KeyboardEvent) => {
+      if (event.target !== rail || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      rail.scrollBy({ left: (event.key === "ArrowRight" ? 1 : -1) * rail.clientWidth * .72, behavior: reduced ? "instant" : "smooth" });
+    };
+    rail.addEventListener("pointerdown", down);
+    rail.addEventListener("pointermove", move);
+    rail.addEventListener("pointerup", up);
+    rail.addEventListener("pointercancel", up);
+    rail.addEventListener("click", click, true);
+    rail.addEventListener("wheel", wheel, { passive: false });
+    rail.addEventListener("keydown", keydown);
+    return () => {
+      window.clearTimeout(suppressTimer);
+      rail.removeEventListener("pointerdown", down);
+      rail.removeEventListener("pointermove", move);
+      rail.removeEventListener("pointerup", up);
+      rail.removeEventListener("pointercancel", up);
+      rail.removeEventListener("click", click, true);
+      rail.removeEventListener("wheel", wheel);
+      rail.removeEventListener("keydown", keydown);
+      rail.classList.remove("is-dragging");
+    };
+  }, [active, reduced, journalList.length]);
+
+  useEffect(() => {
+    if (!active || reduced) return;
+    const pendulums = badgeRefs.current.map((element, index) => element ? { element, index, x: 0, v: 0, goal: 0, seen: false } : null).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+    const enter = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType === "mouse") { p.v += 95; p.goal = 3; } };
+    const move = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType !== "mouse") return; const r = p.element.getBoundingClientRect(); p.goal = CLAMP((event.clientX - r.left - r.width / 2) / r.width * 13, -7, 7); };
+    const leave = (p: typeof pendulums[number]) => () => { p.goal = 0; p.v -= 35; };
+    const click = (p: typeof pendulums[number]) => () => { p.v += p.index % 2 ? 65 : -65; };
+    const listeners = pendulums.map((p) => {
+      const onEnter = enter(p), onMove = move(p), onLeave = leave(p), onClick = click(p);
+      p.element.addEventListener("pointerenter", onEnter);
+      p.element.addEventListener("pointermove", onMove);
+      p.element.addEventListener("pointerleave", onLeave);
+      p.element.addEventListener("click", onClick);
+      return { p, onEnter, onMove, onLeave, onClick };
+    });
+    let frame = 0, previous = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(.05, (now - previous) / 1000 || .016); previous = now;
+      for (const p of pendulums) {
+        const r = p.element.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) { if (!p.seen) { p.seen = true; p.v = 45 + p.index * 17; } p.v += (58 * (p.goal - p.x) - 8.2 * p.v) * dt; p.x += p.v * dt; p.element.style.setProperty("--swing", `${p.x.toFixed(2)}deg`); }
+        else { p.seen = false; p.x = p.v = 0; p.element.style.setProperty("--swing", "0deg"); }
+      }
+      if (active) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      listeners.forEach(({ p, onEnter, onMove, onLeave, onClick }) => {
+        p.element.removeEventListener("pointerenter", onEnter);
+        p.element.removeEventListener("pointermove", onMove);
+        p.element.removeEventListener("pointerleave", onLeave);
+        p.element.removeEventListener("click", onClick);
+        p.element.style.removeProperty("--swing");
+      });
+    };
+  }, [active, reduced, projects.length]);
+
+  const scrollTo = (id: string) => onNavigate(id);
+  const navItems = [["index", "Index"], ["works", "Works"], ["journal", "Journal"], ["experience", "Experience"], ["education", "Education"]] as const;
+  const toggleAll = () => onToggleProjectArchive();
+  const scrollCard = (direction: -1 | 1) => {
+    const track = trackRef.current;
+    if (!track || !projects.length) return;
+    const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
+    const current = cards.reduce((best, card, index) => Math.abs(card.offsetLeft - track.scrollLeft) < Math.abs(cards[best].offsetLeft - track.scrollLeft) ? index : best, 0);
+    glideRail(current + direction, 0);
+  };
+  const glideRail = (targetIndex: number, initial = 0) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
+    if (!cards.length) return;
+    const target = cards[CLAMP(targetIndex, 0, cards.length - 1)];
+    const goal = Math.min(target.offsetLeft - cards[0].offsetLeft, track.scrollWidth - track.clientWidth), start = track.scrollLeft, delta = goal - start;
+    if (reduced || Math.abs(delta) < 1) { track.scrollLeft = goal; return; }
+    const begin = performance.now(), duration = CLAMP(390 + Math.abs(delta) * .24, 390, 650), slope = CLAMP(initial * duration / 1000 / (delta || 1), 0, 2.4);
+    track.classList.add("is-coasting");
+    const step = (time: number) => { const u = SAT((time - begin) / duration), easing = slope * u + (3 - 2 * slope) * u * u + (slope - 2) * u * u * u; track.scrollLeft = start + delta * easing; if (u >= 1) { track.scrollLeft = goal; track.classList.remove("is-coasting"); } else requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || !active) return;
+    let drag: null | { id: number; x: number; y: number; start: number; last: number; time: number; velocity: number; moved: boolean } = null;
+    let suppress = false;
+    let animation = 0;
+    const renderArc = () => {
+      const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
+      const width = track.clientWidth, mid = track.scrollLeft + width / 2;
+      track.style.setProperty("--slot", `${Math.round(width * (width < 650 ? .86 : .56))}px`);
+      track.style.setProperty("--edge", `${Math.max(0, (width - Math.round(width * (width < 650 ? .86 : .56))) / 2)}px`);
+      cards.forEach((card) => {
+        const d = CLAMP((card.offsetLeft + card.offsetWidth / 2 - mid) / (width * .57), -1, 1), a = Math.abs(d), plane = card.querySelector<HTMLElement>(".work-plane");
+        if (!plane) return;
+        const motion = reduced ? 0 : 1;
+        plane.style.transform = `perspective(1100px) translateY(${a * 12 * motion}px) rotateY(${d * -29 * motion}deg) scale(${1 + a * .17 * motion},${.93 + a * .22 * motion})`;
+        plane.style.setProperty("--arc-opacity", "1"); card.style.zIndex = String(Math.round(10 - a * 5));
+      });
+      const cardsIndex = cards.length ? cards.reduce((best, card, i) => Math.abs(card.offsetLeft - track.scrollLeft) < Math.abs(cards[best].offsetLeft - track.scrollLeft) ? i : best, 0) : 0;
+      track.querySelectorAll<HTMLElement>(".bars i").forEach((bar, i) => bar.classList.toggle("on", i === cardsIndex));
+      const previous = track.parentElement?.querySelector<HTMLButtonElement>("#prev"), next = track.parentElement?.querySelector<HTMLButtonElement>("#next");
+      if (previous) previous.disabled = cardsIndex === 0; if (next) next.disabled = cardsIndex === cards.length - 1;
+    };
+    const release = (event: PointerEvent) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const current = drag; drag = null; track.classList.remove("is-dragging");
+      if (current.moved) {
+        suppress = true; window.setTimeout(() => { suppress = false; }, 160);
+        const cards = Array.from(track.querySelectorAll<HTMLElement>(".work")), projected = track.scrollLeft + CLAMP(current.velocity, -1700, 1700) * .20;
+        const target = cards.reduce((best, card, i) => Math.abs(card.offsetLeft - cards[0].offsetLeft - projected) < Math.abs(cards[best].offsetLeft - cards[0].offsetLeft - projected) ? i : best, 0);
+        const origin = cards.reduce((best, card, i) => Math.abs(card.offsetLeft - cards[0].offsetLeft - current.start) < Math.abs(cards[best].offsetLeft - cards[0].offsetLeft - current.start) ? i : best, 0);
+        const travel = track.scrollLeft - current.start; let destination = target;
+        if (destination === origin && Math.abs(travel) > track.clientWidth * .105) destination = CLAMP(origin + Math.sign(travel), 0, cards.length - 1);
+        glideRail(destination, CLAMP(current.velocity, -1500, 1500));
+      }
+    };
+    const down = (event: PointerEvent) => { if (!window.matchMedia("(pointer:fine) and (hover:hover)").matches || event.pointerType !== "mouse" || event.button !== 0) return; if ((event.target as Element).closest("button")) return; drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: track.scrollLeft, last: event.clientX, time: performance.now(), velocity: 0, moved: false }; };
+    const move = (event: PointerEvent) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy) * 1.25) { drag.moved = true; track.setPointerCapture(event.pointerId); track.classList.add("is-dragging"); }
+      if (!drag.moved) return;
+      const now = performance.now(), dt = Math.max(.008, (now - drag.time) / 1000); drag.velocity = drag.velocity * .6 + (drag.last - event.clientX) / dt * .4; drag.last = event.clientX; drag.time = now; track.scrollLeft = drag.start - dx; event.preventDefault();
+    };
+    const click = (event: MouseEvent) => { if (suppress) { event.preventDefault(); event.stopImmediatePropagation(); } };
+    const wheel = (event: WheelEvent) => { cancelAnimationFrame(animation); if (window.matchMedia("(pointer:fine) and (hover:hover)").matches && event.shiftKey && !event.ctrlKey && !event.metaKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) { event.preventDefault(); track.scrollLeft += event.deltaY; } };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(renderArc);
+    observer?.observe(track); window.addEventListener("resize", renderArc); track.addEventListener("scroll", renderArc, { passive: true });
+    track.addEventListener("pointerdown", down); track.addEventListener("pointermove", move); track.addEventListener("pointerup", release); track.addEventListener("pointercancel", release); window.addEventListener("pointerup", release); track.addEventListener("click", click, true); track.addEventListener("wheel", wheel, { passive: false }); track.addEventListener("dragstart", (event) => event.preventDefault());
+    renderArc();
+    return () => { observer?.disconnect(); window.removeEventListener("resize", renderArc); track.removeEventListener("scroll", renderArc); track.removeEventListener("pointerdown", down); track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", release); track.removeEventListener("pointercancel", release); window.removeEventListener("pointerup", release); track.removeEventListener("click", click, true); track.removeEventListener("wheel", wheel); cancelAnimationFrame(animation); track.classList.remove("is-dragging", "is-coasting"); };
+  }, [active, reduced, projects.length]);
+
+  return (
+    <div className="v9-page">
+      <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+        <defs>
+          <filter id="papergrain">
+            <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" stitchTiles="stitch" result="noise" />
+            <feColorMatrix in="noise" type="saturate" values="0" />
+            <feComponentTransfer><feFuncA type="linear" slope=".14" /></feComponentTransfer>
+            <feComposite in2="SourceGraphic" operator="in" />
+            <feBlend in="SourceGraphic" mode="multiply" />
+          </filter>
+          <symbol id="clover" viewBox="-100 -100 200 200">
+            <g>
+              <path fill="#a7b39a" d="M-3-3C-24-10-91-26-87-63C-85-91-48-99-30-80C-4-103 16-72-3-3Z" />
+              <path fill="#d8b0b2" d="M3-3C10-24 26-91 63-87C91-85 99-48 80-30C103-4 72 16 3-3Z" />
+              <path fill="#e6d09a" d="M3 3C24 10 91 26 87 63C85 91 48 99 30 80C4 103-16 72 3 3Z" />
+              <path fill="#b2c1d3" d="M-3 3C-10 24-26 91-63 87C-91 85-99 48-80 30C-103 4-72-16-3 3Z" />
+            </g>
+          </symbol>
+        </defs>
+      </svg>
+      <header className="nav">
+        <div className="wrap nav-inner">
+          <a className="nav-logo" href="#index" aria-label="Four Hearts" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
+          <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
+          <div className="nav-right"><LanguageSwitch className="v9-language" /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={onRoomOpen}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">Room <b>↗</b></span></button></div>
+        </div>
+      </header>
+      <section id="index" className="wrap hero">
+        <div className="hero-copy">
+          <div className="eyebrow">{language === "zh" ? "个人档案 / 设计与技术" : "PERSONAL ARCHIVE / DESIGN & TECHNOLOGY"}</div>
+          <h1>Olivia Wong<small>王心蕊</small></h1>
+          <p className="intro"><span className="roleline">{language === "zh" ? "AI 产品与交互设计" : "AI Product & Interaction Design"}</span>{copy.aboutBody}</p>
+          <div className="hero-contact"><ContactLinks compact /></div>
+        </div>
+        <CloverLab active={active} featuredEntries={featuredEntries} articles={articles} />
+        <button className="scroll-cue" type="button" aria-label={copy.seeSelected} onClick={() => scrollTo("works")}><span>↓</span></button>
+        <span className="hero-index">PAPER / PIXEL / PLAY</span>
+      </section>
+      <section id="works" className="wrap section">
+        <span id="selected-works" className="section-anchor" aria-hidden="true" />
+        <div className="section-heading reveal"><h2>Selected Works</h2><span className="cn">精选作品</span><span className="line" /><button className="v9-all-toggle" type="button" ref={projectArchiveToggleRef} aria-expanded={projectArchiveOpen} onClick={toggleAll}>{projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects}</button></div>
+        <div id="track" ref={trackRef} className="works-track" data-cursor="drag">
+          {projects.map((entry, index) => <WorkCard key={entry.id} entry={entry} index={index} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
+          {!projects.length && <p className="track-hint">{copy.noPublicCover}</p>}
+        </div>
+        <div className="track-controls"><span className="track-hint"><i>↔</i><span>{language === "zh" ? "拖动纸页，或使用方向按钮" : "Drag the paper or use the arrow buttons"}</span><button type="button" className="quick-link" onClick={() => onQuickReadOpen("work")}>Quick Read ↗</button></span><div className="bars">{projects.map((entry, index) => <i key={entry.id} className={index === 0 ? "on" : ""} onClick={() => scrollCard(index - (projects.length ? 0 : 0))} />)}</div><div><button id="prev" className="round" type="button" aria-label={copy.previousPage} onClick={() => scrollCard(-1)}>←</button><button id="next" className="round" type="button" aria-label={copy.nextPage} onClick={() => scrollCard(1)}>→</button></div></div>
+      </section>
+      {projectArchiveOpen && <section id="all-projects" className="archive__project-index wrap section"><div className="section-heading"><h2>{copy.allProjects}</h2><span className="line" /><button className="v9-all-toggle" type="button" onClick={onCloseProjectArchive}>{copy.closeProjectArchive}</button></div>{allProjects}</section>}
+      <span className="wind-mark m1" aria-hidden="true">✳</span>
+      <section id="journal" className="wrap section">
+        <span className="wind-mark m2" aria-hidden="true">↗</span>
+        <div className="section-heading reveal"><h2><i>Journal</i></h2><span className="cn">手记</span><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span></div>
+        <div ref={journalRef} className="journal-grid" role="region" aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
+          <svg className="thread" viewBox="0 0 1000 80" preserveAspectRatio="none" style={{ width: `${Math.max(1000, journalList.length * 210)}px` }} aria-hidden="true">
+            <path d="M0 23 Q125 5 250 23 T500 22 T750 23 T1000 21" fill="none" stroke="#c9bda5" strokeWidth="1.25" />
+            {journalList.map((article, index) => <g key={article.id} transform={`translate(${((index + .5) / journalList.length) * 1000} 0)`}>
+              <path d="M0 18 L0 54" fill="none" stroke="#b8ad98" strokeWidth="1" />
+              <rect x="-5" y="49" width="10" height="15" rx="4" fill="#faf9f5" stroke="#a99f8d" strokeWidth="1" />
+              <path d="M-3 52 H3" fill="none" stroke="#d8d2c5" strokeWidth="1" />
+            </g>)}
+          </svg>
+          {journalList.map((article, index) => <JournalNote key={article.id} article={article} index={index} onOpen={onJournalOpen} />)}
+        </div>
+      </section>
+      <section className="wrap section records">
+        <span className="wind-mark m3" aria-hidden="true">{`{ · }`}</span>
+        <article id="experience" className="record">
+          <div className="section-heading reveal"><h2>Internship</h2><span className="cn">实习</span><span className="line" /></div>
+          <div className="record-content record-rail experience-rail">
+            <ImageAwareBadge index={0} flipped={flipped} buttonRef={setExperienceBadgeRef} details={language === "zh" ? "参与 AI 产品界面与 Agent workflow 原型设计，关注信息如何被整理、审阅与交接。" : "Worked across AI product UI and agent workflow prototypes, with attention to how information is organized, reviewed and handed off."} onFlip={() => setFlipped((value) => !value)} onOpen={() => onQuickReadOpen("experience")} />
+            <BadgePlaceholder />
+            <BadgePlaceholder />
+          </div>
+        </article>
+        <article id="education" className="record">
+          <div className="section-heading reveal"><h2>Education</h2><span className="cn">教育</span><span className="line" /></div>
+          <div className="record-content record-rail folder-rail">
+            <EducationFolder title={language === "zh" ? "同济大学" : "Tongji University"} subtitle={language === "zh" ? "人工智能与数据设计" : "AI & Data Design"} detail={language === "zh" ? "同济大学设计创意学院研究生；研究生阶段转向人工智能与数据设计。本科主修工业设计，辅修汉语言文学。" : "Graduate study at Tongji University's College of Design and Innovation, focusing on AI & Data Design; undergraduate study in Industrial Design with a minor in Chinese Language and Literature."} index={0} onOpen={() => onQuickReadOpen("education")} />
+            <EducationFolder title="Gamma QGIS" subtitle={language === "zh" ? "大学路 · 街道智能体" : "University Road · street agents"} detail={language === "zh" ? "围绕大学路的街道空间与智能体概念探索。" : "Concept exploration around street space and urban agents on University Road."} index={1} onOpen={() => onQuickReadOpen("education")} />
+          </div>
+        </article>
+      </section>
+      <Manifesto rootRef={rootRef} active={active} onSkip={() => scrollTo("closing")} />
+      <footer id="closing" className="wrap footer">
+        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "持续整理中的档案。" : "An archive in progress."}</div><h2>See you<br /><i>around.</i></h2><p className="footer-about">{copy.aboutBody}</p></div><BrandMark variant="color" className="footer-clover" /></div>
+        <div className="footer-bottom"><span>Olivia Wong / 王心蕊</span><div className="footer-links"><ContactLinks compact /><button type="button" onClick={() => onNavigate("index")}>{copy.backToTop} ↑</button></div></div>
+      </footer>
+      <StickerCanvas rootRef={rootRef} active={active} />
+      <SiteCursor rootRef={rootRef} active={active} />
+      {imageEntry && <ImageDialog entry={imageEntry} onClose={onImageClose} />}
+    </div>
+  );
+}

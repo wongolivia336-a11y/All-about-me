@@ -11,7 +11,6 @@ import {
 import { tactileFeedback } from "./interaction/tactile";
 import { Archive } from "./ui/Archive";
 import { LanguageSwitch } from "./ui/LanguageSwitch";
-import { PaperCorner } from "./ui/PaperCorner";
 import { RoomExitButton } from "./ui/RoomExitButton";
 import { RoomRevealSurface } from "./ui/RoomRevealTransition";
 import { Surface } from "./ui/Surface";
@@ -486,18 +485,6 @@ export default function App() {
         </div>
       )}
 
-      {route.view === "index" && viewTransition === "idle" && !indexRoute.focused && !indexRoute.projectId && !indexRoute.quickReadId && !indexRoute.journalId && (
-        <PaperCorner
-          ref={indexTrigger}
-          label="Room"
-          ariaLabel={copy.enterRoom}
-          title={copy.enterRoom}
-          onClick={enterRoom}
-          onPreload={preloadRoomScene}
-          disabled={viewTransition !== "idle"}
-        />
-      )}
-
       <audio ref={audioRef} src="/audio/now-playing.mp3" loop preload="none" />
 
       <div
@@ -524,6 +511,8 @@ export default function App() {
             onQuickReadClose={handleQuickReadClose}
             onJournalOpen={handleJournalOpen}
             onJournalClose={handleJournalClose}
+            onRoomPreload={preloadRoomScene}
+            roomEntryRef={indexTrigger}
           />
       </div>
     </div>
