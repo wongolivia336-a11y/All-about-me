@@ -630,3 +630,38 @@
 .archive--v9 .note.paper-returning:not(:hover):not(:focus-visible) .paper-frame--three { animation:paper-return-three .72s ease both; }
 .archive--v9 .note.paper-returning:not(:hover):not(:focus-visible) .paper-frame--four { animation:paper-return-four .72s ease both; }
 @media(prefers-reduced-motion:reduce) { .archive--v9 .note.paper-returning .paper-frame { animation:none!important; } }
+/* Journal notes are loose paper, not paper balls hanging from invisible clips. */
+.archive--v9 .journal-grid { padding-top:12px; }
+.archive--v9 .journal-grid:after { top:4px; }
+/* The badge and every part of its hanger pivot together at the rail. */
+.archive--v9 .experience-rail { min-height:370px!important; padding-top:49px!important; }
+.archive--v9 .experience-rail:before { display:none!important; }
+.archive--v9 .experience-rail .lanyard-rail { top:16px; }
+.archive--v9 .badge-btn { height:clamp(260px,26vw,320px)!important; }
+.archive--v9 .badge-hanger { position:absolute; inset:0; display:block; transform-origin:50% -29px; transform:rotate(calc(-2deg + var(--swing,0deg))); }
+.archive--v9 .badge-hanger .lanyard-assembly { top:-33px; }
+.archive--v9 .badge-btn .badge-rotor,.archive--v9 .badge-btn:hover .badge-rotor,.archive--v9 .badge-btn:focus-visible .badge-rotor { top:64px; transform:none!important; transition:none; }
+@media(max-width:600px) {
+  .archive--v9 .journal-grid { padding-top:12px; }
+  .archive--v9 .experience-rail { min-height:305px!important; }
+  .archive--v9 .badge-btn { height:235px!important; }
+  .archive--v9 .experience-rail .lanyard-rail { width:min(250px,80%); }
+}
+@media(prefers-reduced-motion:reduce) { .archive--v9 .badge-hanger { transform:rotate(-2deg); } }
+
+/* The project illustrations float on the page in the Four Hearts ink palette. */
+.archive--v9 .work[data-v9-work="bioaz-agent-workbench"] { --work-ink:#6b8674; }
+.archive--v9 .work[data-v9-work="knock-knock"] { --work-ink:#7185a2; }
+.archive--v9 .work[data-v9-work="qiaopi"] { --work-ink:#b17f87; }
+.archive--v9 .works-track .work .photo { border:0!important; border-radius:0!important; background:transparent!important; box-shadow:none!important; }
+.archive--v9 .works-track .work .photo img { object-fit:cover; filter:none!important; transition:transform .55s cubic-bezier(.2,.75,.2,1)!important; transform:translateY(0) scale(1); }
+.archive--v9 .works-track .work .photo:hover img,.archive--v9 .works-track .work .photo:focus-visible img { transform:translateY(-4px) scale(1.015); }
+.archive--v9 .work .work-meta { color:var(--work-ink,#788575); }
+.archive--v9 .work .work-copy .round { color:var(--work-ink,#788575); border-color:color-mix(in srgb,var(--work-ink,#788575) 28%,white); background:transparent; }
+.archive--v9 .work .work-copy .round:hover,.archive--v9 .work .work-copy .round:focus-visible { background:color-mix(in srgb,var(--work-ink,#788575) 10%,white); }
+.archive--v9 .journal-grid .note:after { content:none!important; display:none!important; }
+@media(prefers-reduced-motion:reduce) { .archive--v9 .works-track .work .photo img { transition:none!important; transform:none!important; } }
+.archive--v9 .image-dialog .zoom-view { background:#fff!important; }
+@media(max-width:600px) {
+  .archive--v9 .works-track { mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important; -webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important; }
+}

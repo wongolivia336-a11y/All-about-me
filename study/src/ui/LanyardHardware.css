@@ -1,0 +1,20 @@
+/* Brushed metal, woven fabric and a retractable cord form one continuous hanger. */
+.lanyard-rail { position:absolute; z-index:0; top:16px; left:50%; display:block; width:min(360px,72%); height:18px; transform:translateX(-50%); pointer-events:none; }
+.lanyard-rail__bar { position:absolute; z-index:1; left:3px; right:3px; top:6px; height:7px; border:1px solid #a6a8a0; border-radius:8px; background:linear-gradient(180deg,#fdfdf8 0%,#d9ddd6 25%,#a1a8a1 64%,#858d87 100%); box-shadow:0 2px 3px #525a522e,inset 0 1px 0 #fff; }
+.lanyard-rail__bar:after { content:""; position:absolute; inset:1px 4px auto; height:1px; background:linear-gradient(90deg,transparent,#ffffffb5,transparent); }
+.lanyard-rail__mount { position:absolute; z-index:0; top:1px; width:13px; height:17px; border:1px solid #a8ada6; border-radius:4px; background:linear-gradient(90deg,#dce0db,#a7b0a8 50%,#e3e6e0); box-shadow:1px 2px 3px #58605924; }
+.lanyard-rail__mount--left { left:0; }.lanyard-rail__mount--right { right:0; }
+.lanyard-rail__mount:before,.lanyard-rail__mount:after { content:""; position:absolute; left:4px; width:3px; height:3px; border-radius:50%; background:#858e87; box-shadow:0 1px #f8faf7; }
+.lanyard-rail__mount:before { top:2px; }.lanyard-rail__mount:after { bottom:2px; }
+.lanyard-assembly { position:absolute; z-index:4; left:50%; top:0; display:block; width:34px; height:110px; transform:translateX(-50%); pointer-events:none; }
+.lanyard-assembly__ring { position:absolute; z-index:3; top:-6px; left:9px; width:16px; height:21px; border:2px solid #a2aaa2; border-radius:48%; background:transparent; box-shadow:inset 1px 0 1px #59615b80,1px 1px 2px #4a554b55; }
+.lanyard-assembly__ring:after { content:""; position:absolute; inset:-2px 1px auto; height:5px; border-top:1px solid #fff; border-radius:50%; }
+.lanyard-assembly__fabric { position:absolute; z-index:2; left:9px; top:10px; width:16px; height:44px; border-left:1px solid #818d7d; border-right:1px solid #818d7d; background:repeating-linear-gradient(45deg,#ffffff35 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#263c301a 0 1px,transparent 1px 3px),linear-gradient(90deg,#879681,#c5d0be 48%,#8b9c86); box-shadow:2px 2px 3px #53605225; }
+.lanyard-assembly__fabric i { position:absolute; inset:2px 2px; border-left:1px dashed #ffffff91; border-right:1px dashed #ffffff91; }
+.lanyard-assembly__crimp { position:absolute; z-index:3; left:7px; top:51px; width:20px; height:7px; border:1px solid #8f9990; border-radius:2px; background:linear-gradient(180deg,#f7f7f2,#9ca59e 55%,#d5d9d3); box-shadow:0 1px 2px #4b554c40; }
+.lanyard-assembly__reel { position:absolute; z-index:3; left:5px; top:57px; width:24px; height:24px; border:1px solid #788279; border-radius:50%; background:radial-gradient(circle at 34% 27%,#9faea0,#647468 48%,#3f5147 90%); box-shadow:inset 0 1px 2px #ffffff75,inset 0 -2px 3px #28352e70,0 2px 3px #424e4238; }
+.lanyard-assembly__reel:before { content:""; position:absolute; inset:3px; border:1px solid #ffffff50; border-radius:50%; }
+.lanyard-assembly__reel i { position:absolute; left:8px; top:8px; width:6px; height:6px; border-radius:50%; background:linear-gradient(135deg,#f1f2ed,#a3aca5 60%,#69766c); box-shadow:0 1px 1px #26352c80; }
+.lanyard-assembly__cord { position:absolute; z-index:2; left:16px; top:78px; width:2px; height:calc(10px + var(--lanyard-extra,0px)); background:linear-gradient(90deg,#5e6962,#c0c9c1); box-shadow:1px 0 1px #5c665b35; }
+.lanyard-assembly__clip { position:absolute; z-index:4; left:11px; top:calc(85px + var(--lanyard-extra,0px)); width:12px; height:18px; border:2px solid #8c9890; border-radius:7px; background:linear-gradient(90deg,#b5c0b8,#f7f8f3 48%,#929f97); box-shadow:1px 2px 2px #48564d38; }
+.lanyard-assembly__clip i { position:absolute; left:2px; top:5px; width:4px; height:5px; border:1px solid #87938b; border-radius:50%; background:#f3f6f1; }

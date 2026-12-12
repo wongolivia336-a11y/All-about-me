@@ -15,6 +15,7 @@ import type { JournalArticle } from "../data/journal";
 import type { QuickReadPageId } from "../data/quickRead";
 import { educationFolders, type EducationFolder as EducationFolderData, type EducationFolderId } from "../data/education";
 import { PaperFolder } from "./PaperFolder";
+import { LanyardConnector, LanyardRail } from "./LanyardHardware";
 import { projectText, themeText, useLanguage } from "../i18n";
 import { CONTACT_EMAIL, GITHUB_USER } from "../data/links";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
@@ -66,6 +67,14 @@ function BrandMark({ variant = "mono", className = "" }: { variant?: "mono" | "c
   );
 }
 
+// Index-only transparent versions of the existing conceptual project illustrations.
+const INDEX_WORK_CUTOUTS: Record<string, string> = {
+  "bioaz-agent-workbench": "/visuals/selected-works/bioaz-cutout.png",
+  "knock-knock": "/visuals/selected-works/knock-knock-cutout.png",
+  "qiaopi": "/visuals/selected-works/qiaopi-cutout.png",
+};
+const indexWorkCover = (entry: ArchiveEntry) => INDEX_WORK_CUTOUTS[entry.id] ?? entry.cover;
+
 function WorkCard({ entry, index, onOpen, onImage, isLoopClone = false }: {
   entry: ArchiveEntry;
   index: number;
@@ -77,6 +86,7 @@ function WorkCard({ entry, index, onOpen, onImage, isLoopClone = false }: {
   const title = projectText(entry, language).title;
   const localized = projectText(entry, language);
   const theme = themeText(entry.primaryTheme, language);
+  const displayCover = indexWorkCover(entry);
   const photoRef = useRef<HTMLButtonElement | null>(null);
   const lensRef = useRef<HTMLSpanElement | null>(null);
   const moveLens = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -93,7 +103,7 @@ function WorkCard({ entry, index, onOpen, onImage, isLoopClone = false }: {
     const scale = Math.max(bounds.width / (image.naturalWidth || bounds.width), bounds.height / (image.naturalHeight || bounds.height));
     const width = (image.naturalWidth || bounds.width) * scale;
     const height = (image.naturalHeight || bounds.height) * scale;
-    lens.style.backgroundImage = `url("${entry.cover}")`;
+    lens.style.backgroundImage = `url("${displayCover}")`;
     lens.style.backgroundSize = `${width * 1.65}px ${height * 1.65}px`;
     lens.style.backgroundPosition = `${64 - (x + (width - bounds.width) / 2) * 1.65}px ${64 - (y + (height - bounds.height) / 2) * 1.65}px`;
   };
@@ -101,7 +111,7 @@ function WorkCard({ entry, index, onOpen, onImage, isLoopClone = false }: {
     <article className="work" data-v9-work={entry.id} aria-hidden={isLoopClone || undefined} inert={isLoopClone}>
       <div className="work-plane">
         <button ref={photoRef} className="photo" type="button" data-image={index} data-cursor="zoom" aria-label={`${title} — ${language === "zh" ? "放大封面" : "Zoom cover"}`} onClick={() => entry.cover && onImage(entry)} onPointerMove={moveLens}>
-          {entry.cover ? <img src={entry.cover} alt="" loading="lazy" decoding="async" /> : <span className="photo-fallback"><BrandMark variant="color" /><small>{theme.label}</small></span>}
+          {displayCover ? <img src={displayCover} alt="" loading="lazy" decoding="async" /> : <span className="photo-fallback"><BrandMark variant="color" /><small>{theme.label}</small></span>}
           <span className="dots" aria-hidden="true" />
           {entry.cover && <span ref={lensRef} className="lens" aria-hidden="true" />}
         </button>
@@ -130,8 +140,7 @@ function ImageDialog({ entry, onClose }: { entry: ArchiveEntry; onClose: () => v
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    dialog.showModal();
-    return () => { if (dialog.open) dialog.close(); };
+    if (!dialog.open) dialog.showModal();
   }, []);
   if (!entry.cover) return null;
   return (
@@ -139,7 +148,7 @@ function ImageDialog({ entry, onClose }: { entry: ArchiveEntry; onClose: () => v
       <div className="dialog-top"><span id="modal-title">{title}</span><button className="dialog-close" type="button" data-cursor="link" aria-label={language === "zh" ? "关闭图片" : "Close image"} onClick={() => dialogRef.current?.close()}>×</button></div>
       <div className="dialog-body">
         <div className="zoom-view" data-cursor="zoom" onWheel={(event) => { event.preventDefault(); setScale((value) => CLAMP(value + (event.deltaY < 0 ? .15 : -.15), 1, 4)); }} onPointerDown={(event) => { if (scale > 1) { dragRef.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }; event.currentTarget.setPointerCapture(event.pointerId); } }} onPointerMove={(event) => { const drag = dragRef.current; if (drag) setOffset({ x: drag.ox + event.clientX - drag.x, y: drag.oy + event.clientY - drag.y }); }} onPointerUp={() => { dragRef.current = null; }} onPointerCancel={() => { dragRef.current = null; }}>
-          <img src={entry.cover} alt={title} style={{ transform: `translate(${offset.x}px,${offset.y}px) scale(${scale})` }} />
+          <img src={indexWorkCover(entry)} alt={title} style={{ transform: `translate(${offset.x}px,${offset.y}px) scale(${scale})` }} />
         </div>
         <div className="zoom-tools"><button type="button" className="round" data-cursor="link" aria-label={language === "zh" ? "缩小" : "Zoom out"} onClick={() => setScale((value) => CLAMP(value - .25, 1, 4))}>−</button><span>{Math.round(scale * 100)}%</span><button type="button" className="round" data-cursor="link" aria-label={language === "zh" ? "放大" : "Zoom in"} onClick={() => setScale((value) => CLAMP(value + .25, 1, 4))}>＋</button><button type="button" data-cursor="link" onClick={() => { setScale(1); setOffset({ x: 0, y: 0 }); }}>{language === "zh" ? "重置" : "Reset"}</button></div>
       </div>
@@ -157,7 +166,6 @@ function JournalNote({ article, index, onOpen }: { article: JournalArticle; inde
   const topics = article.topics[language].slice(0, 2).join(" · ");
   return (
     <button ref={noteRef} className={`note reveal${index % 4 === 1 ? " grid" : ""}${index % 4 === 3 ? " fold" : ""}`} type="button" data-cursor="paper" data-note={index} aria-label={`${title} — ${copy.journalPaperOpen}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") event.currentTarget.classList.remove("paper-returning"); }} onPointerLeave={(event) => { if (event.pointerType === "mouse" && !event.currentTarget.matches(":focus-visible")) event.currentTarget.classList.add("paper-returning"); }} onFocus={(event) => event.currentTarget.classList.remove("paper-returning")} onBlur={(event) => { if (!event.currentTarget.matches(":hover")) event.currentTarget.classList.add("paper-returning"); }} onClick={(event) => onOpen(article.id, event.currentTarget)}>
-      <span className="thread-clip" aria-hidden="true" />
       <span className={`paper-wad paper-wad--${index % 5}`} aria-hidden="true"><span className="paper-frame paper-frame--one" /><span className="paper-frame paper-frame--two" /><span className="paper-frame paper-frame--three" /><span className="paper-frame paper-frame--four" /></span>
       <span className="pic"><img className="paper-photo" src={image} alt="" loading="lazy" decoding="async" /></span>
       <strong>{title}</strong><small className="note-meta">{article.dateLabel?.[language] ?? article.date ?? topics}</small><span className="foldcorner" aria-hidden="true" />
@@ -171,13 +179,15 @@ function ImageAwareBadge({ buttonRef, onOpen }: { buttonRef: (element: HTMLButto
   return (
     <div className="badge-wrap">
       <button ref={buttonRef} className="badge-btn" type="button" aria-haspopup="dialog" aria-label={language === "zh" ? "打开 BioAZ 实习档案" : "Open BioAZ experience archive"} data-cursor="link" onClick={onOpen}>
-        <span className="lanyard" aria-hidden="true" />
-        <span className="badge-rotor" aria-hidden="true">
-          <span className="badge-face">
-            <span className="badge-topline"><span>FOUR HEARTS</span><span>01</span></span>
-            <strong>BioAZ</strong><small>{language === "zh" ? "AI 产品与 Agent 工作流设计" : "AI product and agent workflow design"}</small>
-            <img className="badge-art" src="/visuals/quick-read/experience/bioaz-workflow.png" alt="" loading="lazy" decoding="async" />
-            <span className="badge-footer"><span>OLIVIA WONG</span><span>↗</span></span>
+        <span className="badge-hanger" aria-hidden="true">
+          <LanyardConnector />
+          <span className="badge-rotor">
+            <span className="badge-face">
+              <span className="badge-topline"><span>FOUR HEARTS</span><span>01</span></span>
+              <strong>BioAZ</strong><small>{language === "zh" ? "AI 产品与 Agent 工作流设计" : "AI product and agent workflow design"}</small>
+              <img className="badge-art" src="/visuals/quick-read/experience/bioaz-workflow.png" alt="" loading="lazy" decoding="async" />
+              <span className="badge-footer"><span>OLIVIA WONG</span><span>↗</span></span>
+            </span>
           </span>
         </span>
       </button>
@@ -1174,7 +1184,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       const width = track.clientWidth;
       const beforeResize = Array.from(track.querySelectorAll<HTMLElement>(".work"));
       const selectedBeforeResize = getSlideIndex(track, beforeResize);
-      const slotRatio = width < 650 ? .86 : .32;
+      const slotRatio = width < 650 ? .92 : .32;
       const slotWidth = Math.round(width * slotRatio);
       track.style.setProperty("--slot", `${slotWidth}px`);
       track.style.setProperty("--edge", `${Math.max(0, (width - slotWidth) / 2)}px`);
@@ -1196,7 +1206,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       const activeIndex = projects.length > 1
         ? slideIndex === 0 ? projects.length - 1 : slideIndex === cards.length - 1 ? 0 : slideIndex - 1
         : slideIndex;
-      track.querySelectorAll<HTMLElement>(".bars i").forEach((bar, i) => bar.classList.toggle("on", i === activeIndex));
+      track.closest("#works")?.querySelectorAll<HTMLElement>(".bars i").forEach((bar, i) => bar.classList.toggle("on", i === activeIndex));
     };
     const onScroll = () => {
       renderArc();
@@ -1320,7 +1330,6 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         <span className="wind-mark m2" aria-hidden="true">↗</span>
         <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span><IndexSectionAction kind="journal" label={language === "zh" ? "打开手记目录" : "Open Journal index"} onClick={() => setSectionDialog("journal")} /></div>
         <div ref={journalRef} className="journal-grid" role="region" aria-roledescription={language === "zh" ? "横向浏览" : "horizontal card scroller"} aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
-          <span className="thread" style={{ width: `${Math.max(1000, journalList.length * 210)}px` }} aria-hidden="true" />
           {journalList.map((article, index) => <JournalNote key={article.id} article={article} index={index} onOpen={onJournalOpen} />)}
         </div>
       </section>
@@ -1329,6 +1338,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         <article id="experience" className="record">
           <div className="section-heading reveal"><h2>{language === "zh" ? "实习" : "Internship"}</h2><span className="line" /><IndexSectionAction kind="experience" label={language === "zh" ? "打开实习档案" : "Open experience archive"} onClick={() => onQuickReadOpen("experience")} /></div>
           <div className="record-content record-rail experience-rail">
+            <LanyardRail />
             <ImageAwareBadge buttonRef={setExperienceBadgeRef} onOpen={() => onQuickReadOpen("experience")} />
           </div>
         </article>

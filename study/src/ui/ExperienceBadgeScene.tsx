@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { LanyardConnector, LanyardRail } from "./LanyardHardware";
 
 export interface BadgeItem {
   title: string;
@@ -26,8 +27,8 @@ function useBadgeMotion(reducedMotion: boolean) {
     const node = hangerRef.current;
     if (!node) return;
     const m = motion.current;
-    node.style.transform = "translateY(" + m.pull.toFixed(2) + "px) rotate(" + m.angle.toFixed(2) + "deg)";
-    node.style.setProperty("--lanyard-extra", Math.max(0, m.pull * 0.42).toFixed(2) + "px");
+    node.style.transform = "rotate(" + m.angle.toFixed(2) + "deg)";
+    node.style.setProperty("--lanyard-extra", Math.max(0, m.pull).toFixed(2) + "px");
   }, []);
 
   const settle = useCallback(() => {
@@ -50,7 +51,10 @@ function useBadgeMotion(reducedMotion: boolean) {
     motion.current.frame = requestAnimationFrame(tick);
   }, [paint, reducedMotion]);
 
-  useEffect(() => () => { if (motion.current.frame) cancelAnimationFrame(motion.current.frame); }, []);
+  useEffect(() => () => {
+    if (motion.current.frame) cancelAnimationFrame(motion.current.frame);
+    motion.current.frame = 0;
+  }, []);
   useEffect(() => {
     if (!reducedMotion) return;
     if (motion.current.frame) cancelAnimationFrame(motion.current.frame);
@@ -58,6 +62,13 @@ function useBadgeMotion(reducedMotion: boolean) {
     motion.current.angle = motion.current.velocity = motion.current.pull = motion.current.pullVelocity = 0;
     paint();
   }, [paint, reducedMotion]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const m = motion.current;
+    m.angle = -12; m.velocity = 70; m.pull = 12; m.pullVelocity = 0;
+    paint(); settle();
+  }, [paint, reducedMotion, settle]);
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (reducedMotion || (event.pointerType === "mouse" && event.button !== 0)) return;
@@ -114,7 +125,7 @@ function BadgeCard({ cardRef, item, index, selected, flipped, reducedMotion, lan
   const physics = useBadgeMotion(reducedMotion);
   const zh = language === "zh";
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === "Escape" && flipped) { event.preventDefault(); onFlipBack(); return; }
+    if (event.key === "Escape" && flipped) { event.preventDefault(); event.stopPropagation(); onFlipBack(); return; }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault(); onMoveFocus(index + (event.key === "ArrowRight" ? 1 : -1));
     }
@@ -122,18 +133,15 @@ function BadgeCard({ cardRef, item, index, selected, flipped, reducedMotion, lan
 
   return (
     <div className="quick-read-page__badge-slot" data-selected={selected ? "true" : "false"} style={{ "--item-accent": item.accent } as CSSProperties}>
-      <span className="quick-read-page__badge-anchor" aria-hidden="true" />
       <span className="quick-read-page__badge-hanger" ref={physics.hangerRef}>
-        <span className="quick-read-page__badge-lanyard" aria-hidden="true" />
-        <span className="quick-read-page__badge-crimp" aria-hidden="true" />
-        <span className="quick-read-page__badge-swivel" aria-hidden="true"><i /></span>
+        <LanyardConnector />
         <button
           ref={cardRef} type="button" className="quick-read-page__badge"
           data-flipped={flipped ? "true" : "false"} data-placeholder={item.placeholder ? "true" : "false"}
           aria-label={item.title + " — " + (flipped ? (zh ? "返回正面" : "turn to front") : (zh ? "翻到背面" : "turn to back"))}
           aria-pressed={flipped}
           onFocus={() => onSelect(index)}
-          onPointerEnter={(event) => { if (event.pointerType === "mouse" && !selected) physics.nudge(index % 2 ? 1 : -1); }}
+          onPointerEnter={(event) => { if (event.pointerType === "mouse") physics.nudge(index % 2 ? 1 : -1); }}
           onPointerDown={physics.onPointerDown} onPointerMove={physics.onPointerMove}
           onPointerUp={physics.onPointerUp} onPointerCancel={physics.onPointerUp}
           onClickCapture={physics.onClickCapture}
@@ -181,7 +189,7 @@ export function ExperienceBadgeScene({ items, selectedIndex, flippedIndex, onSel
   };
   return (
     <div className="quick-read-page__badge-rail" data-count={items.length} role="group" aria-label={language === "zh" ? "可翻面的实习工牌" : "Interactive internship badge"}>
-      <span className="quick-read-page__badge-rail-line" aria-hidden="true" />
+      <LanyardRail />
       <div className="quick-read-page__badge-track">
         {items.map((item, index) => (
           <BadgeCard key={item.title} cardRef={(node) => { cardRefs.current[index] = node; }} item={item} index={index} selected={selectedIndex === index}

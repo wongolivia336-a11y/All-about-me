@@ -59,17 +59,19 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
         <p>{zh ? "轻轻拉动挂绳，看工牌随着手势回摆；点击或按 Enter 翻到背面，查看这段经历。" : "Pull a badge gently and feel the lanyard settle. Click or press Enter to turn it over and read the note."}</p>
       </div>
       <div className="quick-read-page__badge-stage">
-        <span className="quick-read-page__stage-note" aria-hidden="true">{zh ? "轻轻拨动 · 点击翻面" : "NUDGE TO SWING · TAP TO TURN"} <span>↗</span></span>
         <ExperienceBadgeScene items={visibleItems} selectedIndex={selected} flippedIndex={flipped} onSelect={selectBadge}
           onFlip={toggleBadge} onFlipBack={() => setFlipped(null)} reducedMotion={reducedMotion} language={language} />
+        <article className="quick-read-page__badge-detail" style={{ "--item-accent": active.accent } as CSSProperties}>
+          <p className="quick-read-page__eyebrow">{zh ? "工作档案" : "WORK NOTE"}</p>
+          <h2>{active.title}</h2>
+          <p className="quick-read-page__badge-role">{active.role}</p>
+          <ol className="quick-read-page__badge-trail" aria-label={zh ? "关注的工作环节" : "Workflow stages"}>
+            {(zh ? ["整理", "审阅", "交接"] : ["Organize", "Review", "Hand off"]).map((label) => <li key={label}>{label}</li>)}
+          </ol>
+          <p className="quick-read-page__badge-description">{active.description}</p>
+          {active.placeholder && <span className="quick-read-page__pending">{zh ? "待补充" : "DETAILS TO COME"}</span>}
+        </article>
       </div>
-      <article className="quick-read-page__badge-detail" style={{ "--item-accent": active.accent } as CSSProperties}>
-        <p className="quick-read-page__eyebrow">{zh ? "工作档案" : "WORK NOTE"}</p>
-        <h2>{active.title}</h2>
-        <p className="quick-read-page__badge-role">{active.role}</p>
-        <p>{active.description}</p>
-        {active.placeholder && <span className="quick-read-page__pending">{zh ? "待补充" : "DETAILS TO COME"}</span>}
-      </article>
       <p className="quick-read-page__experience-pending">{zh ? "更多经历待补充" : "More chapters to come"}</p>
     </div>
   );
