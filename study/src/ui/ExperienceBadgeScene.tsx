@@ -180,7 +180,7 @@ export function ExperienceBadgeScene({ items, selectedIndex, flippedIndex, onSel
     cardRefs.current[next]?.focus();
   };
   return (
-    <div className="quick-read-page__badge-rail" role="group" aria-label={language === "zh" ? "三张可翻面的实习工牌" : "Three interactive internship badges"}>
+    <div className="quick-read-page__badge-rail" data-count={items.length} role="group" aria-label={language === "zh" ? "可翻面的实习工牌" : "Interactive internship badge"}>
       <span className="quick-read-page__badge-rail-line" aria-hidden="true" />
       <div className="quick-read-page__badge-track">
         {items.map((item, index) => (

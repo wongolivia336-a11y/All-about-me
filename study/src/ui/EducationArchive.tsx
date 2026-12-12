@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { educationFolders, type EducationFolderId } from "../data/education";
+import { PaperFolder } from "./PaperFolder";
 import "./EducationArchive.css";
 
 export function EducationArchive({ language, initialFolder }: { language: "zh" | "en"; initialFolder: EducationFolderId }) {
@@ -42,13 +43,7 @@ export function EducationArchive({ language, initialFolder }: { language: "zh" |
       </div>
 
       <div className="education-desk" key={folder.id}>
-        <div className="education-desk__folder" aria-hidden="true">
-          <span className="education-desk__shadow" />
-          <span className="education-desk__back" />
-          <span className="education-desk__inside education-desk__inside--back" />
-          <span className="education-desk__inside education-desk__inside--front" />
-          <span className="education-desk__front"><span>{folder.title[language]}</span><small>{folder.subtitle[language]}</small></span>
-        </div>
+        <div className="education-desk__folder"><PaperFolder folder={folder} language={language} /></div>
         <div className="education-desk__files" role="group" aria-label={zh ? `${folder.title.zh}的文件` : `Files from ${folder.title.en}`} style={{ "--file-count": folder.files.length } as CSSProperties}>
           {folder.files.map((item, index) => (
             <div className="education-desk__file-motion" key={item.id} style={{ "--order": index, "--paper-tilt": `${[-3, 2, 4][index] ?? 0}deg`, "--spill-x": `calc(-120px - ${index * 100}%)`, "--spill-mobile-x": `calc(${((folder.files.length - 1) / 2 - index) * 100}% + ${((folder.files.length - 1) / 2 - index) * 7}px)` } as CSSProperties}>
