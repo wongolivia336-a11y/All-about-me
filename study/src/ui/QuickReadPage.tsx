@@ -11,6 +11,7 @@ const pageIndex: Record<QuickReadPageId, number> = { experience: 1, education: 2
 
 type QuickReadPageProps = {
   pageId: QuickReadPageId;
+  backLabel?: string;
   entries: ArchiveEntry[];
   onBack: () => void;
   onNavigate: (pageId: QuickReadPageId) => void;
@@ -287,7 +288,7 @@ function WorkPage({ language, entries, onProjectOpen }: {
   );
 }
 
-export function QuickReadPage({ pageId, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
+export function QuickReadPage({ pageId, backLabel, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
   const { language, copy } = useLanguage();
   const rootRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -349,7 +350,7 @@ export function QuickReadPage({ pageId, entries, onBack, onNavigate, onProjectOp
       <header className="quick-read-page__header">
         <button type="button" className="hud__btn quick-read-page__back" onClick={onBack}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.8 4.6 7.4 10l5.4 5.4M7.7 10h8" /></svg>
-          <span>{copy.quickReadBack}</span>
+          <span>{backLabel ?? copy.quickReadBack}</span>
         </button>
         <nav className="quick-read-page__steps" aria-label={zh ? "快速了解页面" : "Quick read pages"}>
           {quickReadPageIds.map((id) => (

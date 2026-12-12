@@ -44,6 +44,7 @@ export function IndexSectionAction({
 
 export function IndexFooterClover({ label, children }: { label: string; children: ReactNode }) {
   const [turning, setTurning] = useState(false);
+  const [spark, setSpark] = useState(0);
   const resetRef = useRef<number | null>(null);
 
   useEffect(() => () => {
@@ -51,6 +52,7 @@ export function IndexFooterClover({ label, children }: { label: string; children
   }, []);
 
   const turn = () => {
+    setSpark((value) => value + 1);
     setTurning(true);
     if (resetRef.current !== null) window.clearTimeout(resetRef.current);
     resetRef.current = window.setTimeout(() => setTurning(false), 820);
@@ -66,6 +68,7 @@ export function IndexFooterClover({ label, children }: { label: string; children
       onClick={turn}
     >
       {children}
+      {spark > 0 && <span key={spark} className="v9-footer-clover__sparks" aria-hidden="true"><i /><i /><i /><i /></span>}
     </button>
   );
 }
@@ -127,36 +130,44 @@ const ROOM_GLYPHS = ["·", "01", "+", "0", "×", ":", "1", "✳", "·", "#", "0"
 export function RoomEntryTransition({
   origin,
   label,
+  onStart,
   onFinish,
 }: {
   origin: { x: number; y: number };
   label: string;
+  onStart: () => void;
   onFinish: () => void;
 }) {
-  const finishedRef = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  const startRef = useRef(onStart);
   const finishRef = useRef(onFinish);
+  startRef.current = onStart;
   finishRef.current = onFinish;
 
   useEffect(() => {
-    const fallback = window.setTimeout(() => {
-      if (finishedRef.current) return;
-      finishedRef.current = true;
-      finishRef.current();
-    }, 1400);
-    return () => window.clearTimeout(fallback);
+    let released = false;
+    let exitTimer = 0;
+    const release = () => {
+      if (released) return;
+      released = true;
+      setLeaving(true);
+      exitTimer = window.setTimeout(() => finishRef.current(), 520);
+    };
+    const ready = () => { if (document.querySelector('.room-reveal-surface[data-reveal-interactive="true"]')) release(); };
+    const observer = new MutationObserver(ready);
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-reveal-interactive"] });
+    const startTimer = window.setTimeout(() => { startRef.current(); ready(); }, 900);
+    const fallbackTimer = window.setTimeout(release, 5000);
+    return () => { observer.disconnect(); window.clearTimeout(startTimer); window.clearTimeout(fallbackTimer); window.clearTimeout(exitTimer); };
   }, []);
 
   return createPortal(
     <div
       className="v9-room-transition"
+      data-phase={leaving ? "leaving" : "arriving"}
       style={{ "--door-x": `${origin.x}px`, "--door-y": `${origin.y}px` } as CSSProperties}
       aria-hidden="true"
       onWheel={(event) => event.preventDefault()}
-      onAnimationEnd={(event) => {
-        if (event.target !== event.currentTarget || finishedRef.current) return;
-        finishedRef.current = true;
-        finishRef.current();
-      }}
     >
       <span className="v9-room-transition__light" />
       <span className="v9-room-transition__flash" />
