@@ -394,37 +394,6 @@
 @media(max-width:600px){.archive--v9 .nav-right{gap:9px}.archive--v9 .v9-language .language-switch__toggle{min-width:61px}.archive--v9 .v9-language .language-switch__brush{width:42px;height:22px}.archive--v9 .v9-language .language-switch__hint{right:-5px}.archive--v9 .thread-clip{top:-30px}.archive--v9 .paper-wad{width:82px;height:69px}}
 @media(prefers-reduced-motion:reduce){.archive--v9 .nav-logo .nav-wordmark strong,.archive--v9 .nav-logo .nav-mark path,.archive--v9 .nav-door-art:after,.archive--v9 .paper-wad,.archive--v9 .note .pic,.archive--v9 .note .unfold-content,.v9-language-wipe,.v9-language-wipe__brush{transition:none!important;animation:none!important}.archive--v9 .nav-logo .nav-wordmark strong{background-position:100% 50%}.archive--v9 .nav-door-art:after{display:none!important}.archive--v9 .paper-wad{transform:translate(-50%,-50%) rotate(var(--wad-angle,-7deg))}}
 
-/* A paper badge pocket receives the scroll-bound stickers and keeps their return points close. */
-.v9-sticker-pocket{position:fixed;z-index:24;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(356px,calc(100vw - 28px));transform:translateX(-50%);pointer-events:none;color:#353830;font-family:Arial,'PingFang SC','Microsoft YaHei',sans-serif}
-.v9-sticker-pocket__toggle{position:relative;display:grid;grid-template-columns:31px minmax(0,1fr) auto;grid-template-rows:1fr 3px;align-items:center;gap:0 9px;width:100%;min-height:52px;padding:9px 14px 7px;overflow:hidden;pointer-events:auto;text-align:left;color:inherit;border:1px solid #d7d0c2;border-radius:17px 17px 21px 21px;background:radial-gradient(#9d917b17 .7px,transparent .9px) 0 0/7px 7px,linear-gradient(180deg,#fffefa 0%,#f6f3ea 100%);box-shadow:0 5px 18px #4038291a,0 1px 2px #fff inset;transition:box-shadow .28s cubic-bezier(.2,.75,.25,1),transform .28s cubic-bezier(.2,.75,.25,1)}
-.v9-sticker-pocket__toggle:before{content:"";position:absolute;top:5px;left:13px;right:13px;height:9px;border-top:1px dashed #a99e89;border-radius:50%;opacity:.72;pointer-events:none}
-.v9-sticker-pocket__toggle:hover{box-shadow:0 8px 22px #40382926,0 1px 2px #fff inset;transform:translateY(-2px)}
-.v9-sticker-pocket__toggle:focus-visible,.v9-sticker-pocket__item:focus-visible{outline:2px solid #87947a;outline-offset:3px}
-.v9-sticker-pocket__mark{grid-column:1;grid-row:1;display:grid;place-items:center;width:28px;height:28px}
-.v9-sticker-pocket__mark svg{display:block;width:26px;height:26px;filter:drop-shadow(0 1px 1px #766a5122)}
-.v9-sticker-pocket__label{grid-column:2;grid-row:1;padding-top:2px;font-size:12px;font-weight:600;letter-spacing:.015em}
-.v9-sticker-pocket__count{grid-column:3;grid-row:1;padding-top:2px;color:#67695f;font:11px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.04em;font-variant-numeric:tabular-nums}
-.v9-sticker-pocket__count i{padding:0 2px;color:#b3aa99;font-style:normal}
-.v9-sticker-pocket__progress{grid-column:1/-1;grid-row:2;display:block;height:2px;margin-top:5px;overflow:hidden;border-radius:99px;background:#d8d3c7}
-.v9-sticker-pocket__progress i{display:block;width:100%;height:100%;transform-origin:left center;border-radius:inherit;background:linear-gradient(90deg,#a8b397 0 25%,#d9b2b6 25% 50%,#b1bed1 50% 75%,#e8d29e 75%);transition:transform .45s cubic-bezier(.2,.75,.25,1)}
-.v9-sticker-pocket__tray{position:absolute;right:0;bottom:calc(100% + 9px);left:0;max-height:min(54svh,410px);padding:13px 12px 12px;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;border:1px solid #d9d2c5;border-radius:19px 19px 12px 12px;background:radial-gradient(#9d917b1b .65px,transparent .85px) 0 0/8px 8px,linear-gradient(150deg,#fffefa,#f5f1e7);box-shadow:0 12px 32px #40382926,0 1px 2px #fff inset;transform-origin:bottom center;animation:v9-pocket-open .32s cubic-bezier(.2,.75,.25,1) both}
-.v9-sticker-pocket__tray[hidden]{display:none}
-.v9-sticker-pocket__heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px;color:#53564e;font-size:12px;font-weight:600;letter-spacing:.04em}
-.v9-sticker-pocket__heading small{color:#89877e;font:10px/1.2 ui-monospace,Consolas,monospace}
-.v9-sticker-pocket__items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.v9-sticker-pocket__item{display:flex;align-items:center;gap:7px;min-width:0;min-height:51px;padding:6px 7px;text-align:left;color:#43463f;border:1px solid #e0dbcf;border-radius:10px;background:#fffdf8;box-shadow:0 2px 5px #4d44330c;transition:transform .22s cubic-bezier(.2,.75,.25,1),border-color .22s,box-shadow .22s}
-.v9-sticker-pocket__item:hover{transform:translateY(-2px) rotate(-.6deg);border-color:#c9c0ae;box-shadow:0 5px 10px #4d443318}
-.v9-sticker-pocket__thumb{flex:0 0 32px;display:grid;place-items:center;width:32px;height:32px;overflow:hidden;border:1px solid #eee8da;border-radius:8px;background:radial-gradient(#a99d8318 .7px,transparent .9px) 0 0/6px 6px,#faf8f1}
-.v9-sticker-pocket__thumb img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 1px #50473520)}
-.v9-sticker-pocket__meta{display:flex;align-items:flex-start;justify-content:space-between;gap:3px;min-width:0;width:100%}
-.v9-sticker-pocket__meta small{overflow:hidden;color:#63655d;font-size:9px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
-.v9-sticker-pocket__meta i{flex:0 0 auto;color:#aaa391;font:9px/1.2 ui-monospace,Consolas,monospace;font-style:normal}
-.v9-sticker-pocket__empty{padding:9px 4px 6px;color:#77786f;font-size:11px;line-height:1.65;text-align:center}
-@keyframes v9-pocket-open{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:600px){.v9-sticker-pocket{bottom:calc(9px + env(safe-area-inset-bottom,0px));width:min(344px,calc(100vw - 24px))}.v9-sticker-pocket__toggle{min-height:48px}.v9-sticker-pocket__tray{max-height:47svh}.v9-sticker-pocket__items{grid-template-columns:repeat(2,minmax(0,1fr))}.v9-sticker-pocket__item{min-height:49px}}
-@media(prefers-reduced-motion:reduce){.v9-sticker-pocket__toggle,.v9-sticker-pocket__progress i,.v9-sticker-pocket__item{transition:none!important}.v9-sticker-pocket__tray{animation:none!important}.v9-sticker-pocket__toggle:hover,.v9-sticker-pocket__item:hover{transform:none!important}}
-
-
 /* Index refinement: one die-cut contour, readable labels and quieter controls. */
 .archive--v9 .preview-shape { pointer-events:none; }
 .archive--v9 .preview-shape path { stroke-width:1.05!important; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
@@ -446,16 +415,6 @@
 .v9-detail-layer .quick-read-page__intro h1 { font-size:clamp(35px,5vw,68px); }
 .v9-detail-layer .quick-read-page__content { padding-top:clamp(30px,5vw,62px); }
 
-/* A progress thread opens the existing sticker collection on hover or tap. */
-.v9-sticker-pocket, .v9-sticker-pocket[data-open="true"] { width:min(252px,calc(100vw - 30px)); transition:none; }
-.v9-sticker-pocket .v9-sticker-pocket__toggle, .v9-sticker-pocket[data-open="true"] .v9-sticker-pocket__toggle { display:block; position:relative; width:100%; min-height:44px; padding:0; overflow:visible; border:0; border-radius:0; background:transparent; box-shadow:none; transform:none; }
-.v9-sticker-pocket .v9-sticker-pocket__toggle:before, .v9-sticker-pocket[data-open="true"] .v9-sticker-pocket__toggle:before { content:none; }
-.v9-sticker-pocket .v9-sticker-pocket__mark, .v9-sticker-pocket[data-open="true"] .v9-sticker-pocket__mark { position:absolute; top:14px; left:1px; width:16px; height:16px; opacity:1; }
-.v9-sticker-pocket .v9-sticker-pocket__mark svg { width:100%; height:100%; }
-.v9-sticker-pocket .v9-sticker-pocket__label, .v9-sticker-pocket .v9-sticker-pocket__count, .v9-sticker-pocket[data-open="true"] .v9-sticker-pocket__label, .v9-sticker-pocket[data-open="true"] .v9-sticker-pocket__count { position:absolute; opacity:0; pointer-events:none; }
-.v9-sticker-pocket .v9-sticker-pocket__progress, .v9-sticker-pocket[data-open="true"] .v9-sticker-pocket__progress { position:absolute; left:25px; right:3px; bottom:20px; display:block; height:2px; margin:0; }
-.v9-sticker-pocket .v9-sticker-pocket__tray { bottom:calc(100% + 2px); border-radius:14px; }
-
 /* Cover first, switch language under the paper, then reveal. */
 @keyframes v9-language-brush-reveal { 0% { clip-path:polygon(0 0,0 0,0 100%,0 100%); } 42%,62% { clip-path:polygon(0 0,100% 0,100% 100%,0 100%); } 100% { clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%); } }
 .v9-room-transition[data-phase="leaving"] { clip-path:none; animation:v9-room-dissolve .5s ease forwards; }
@@ -464,7 +423,6 @@
 @media(max-width:680px) {
   .v9-detail-layer > .quick-read-page, .v9-detail-layer > .journal-reader, .v9-detail-layer > .archive__project-detail { inset:12px 10px; border-radius:12px; }
   .archive--v9 .hero-clover .petal-text { font-size:7.4px!important; }
-  .v9-sticker-pocket, .v9-sticker-pocket[data-open="true"] { width:min(220px,calc(100vw - 32px)); }
 }
 @media(prefers-reduced-motion:reduce) {
   .archive--v9 .hero-clover .leaf-sticker-edge { transition:none; }
@@ -484,3 +442,114 @@
   .archive--v9 .hero-clover .petal-text { font-size:10.5px!important; }
 }
 @media(prefers-reduced-motion:reduce) { .archive--v9 .v9-footer-clover__sparks { display:none; } }
+
+
+/* The same upright paintbrush starts at the language control and sweeps right to left. */
+.archive--v9 .v9-language .language-switch__toggle { min-width:58px; min-height:48px; gap:1px; }
+.archive--v9 .v9-language .language-switch__brush { width:25px; height:46px; transform:scaleX(1.3); transform-origin:50% 22%; filter:drop-shadow(0 1px 1px #37291d24); }
+.archive--v9 .v9-language .language-switch__toggle > span:first-of-type { align-self:center; margin:18px 0 0 -1px; }
+.archive--v9 .v9-language .language-switch__toggle:after { content:none!important; }
+.archive--v9 .v9-language .language-switch__toggle:hover .language-switch__brush,
+.archive--v9 .v9-language .language-switch__toggle:focus-visible .language-switch__brush { animation:none!important; transform:rotate(-9deg) scaleX(1.3); }
+.v9-language-wipe { clip-path:none; background:transparent; opacity:1; animation:v9-brush-finish 1.65s linear forwards; }
+.v9-language-wipe__wash { background-color:#fbfaf6; clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%); animation:v9-brush-paint 1.65s cubic-bezier(.6,0,.3,1) both; }
+.v9-language-wipe__brush { left:0; top:50%; width:clamp(68px,7.5vw,112px); height:auto; transform-origin:50% 50%; animation:v9-brush-sweep-rtl 1.65s cubic-bezier(.6,0,.3,1) both; }
+@keyframes v9-brush-finish { 0%,96% { opacity:1; } 100% { opacity:0; } }
+@keyframes v9-brush-paint {
+  0% { clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%); opacity:1; }
+  62%,76% { clip-path:polygon(0 0,100% 0,100% 100%,0 100%); opacity:1; }
+  100% { clip-path:polygon(0 0,100% 0,100% 100%,0 100%); opacity:0; }
+}
+@keyframes v9-brush-sweep-rtl {
+  0% { opacity:1; transform:translate3d(calc(100vw - 50%),-50%,0) rotate(7deg); }
+  62% { opacity:1; transform:translate3d(-50%,-50%,0) rotate(-7deg); }
+  76%,100% { opacity:0; transform:translate3d(-60%,-50%,0) rotate(-7deg); }
+}
+
+/* A doodle is a line drawing, never an implicitly filled SVG shape. */
+.archive--v9 .hero-visual .preview .doodle { position:relative; top:0; right:auto; width:42px; height:27px; margin:8px 22px 1px auto; color:#788675; color:color-mix(in srgb,var(--accent) 65%,#596653); filter:none; transform:rotate(-6deg); }
+.archive--v9 .hero-visual .preview .doodle path { fill:none!important; stroke:currentColor; stroke-width:1.65px; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+
+/* A colored orb opens into a capsule; the wall contains the cutout stickers themselves. */
+.v9-sticker-pocket { position:fixed; z-index:24; left:50%; bottom:calc(13px + env(safe-area-inset-bottom,0px)); width:min(340px,calc(100vw - 30px)); transform:translateX(-50%); pointer-events:none; color:#364035; font-family:Arial,'PingFang SC','Microsoft YaHei',sans-serif; }
+.v9-sticker-pocket__toggle { position:relative; display:flex; align-items:center; gap:0; width:46px; height:46px; min-height:46px; margin:auto; padding:0; overflow:hidden; pointer-events:auto; cursor:pointer; color:#313d32; border:0!important; border-radius:23px!important; background:linear-gradient(115deg,#b6c9ae 0%,#dcc0c4 38%,#b9cbe0 70%,#ead7a9 100%)!important; box-shadow:0 3px 10px #45473d20!important; transition:width .38s cubic-bezier(.2,.75,.25,1),box-shadow .3s ease; }
+.v9-sticker-pocket__toggle:before, .v9-sticker-pocket__toggle:after { content:none!important; }
+.v9-sticker-pocket[data-expanded="true"] .v9-sticker-pocket__toggle { width:174px; }
+.v9-sticker-pocket__mark { flex:0 0 46px; display:grid; place-items:center; width:46px; height:46px; }
+.v9-sticker-pocket__mark svg { display:block; width:20px; height:20px; filter:grayscale(1) brightness(0) invert(1); opacity:.9; }
+.v9-sticker-pocket__label, .v9-sticker-pocket__count { display:block; flex:none; opacity:0; white-space:nowrap; transition:opacity .18s ease; }
+.v9-sticker-pocket__label { font-size:12px; font-weight:600; }
+.v9-sticker-pocket__count { margin-left:auto; padding-right:16px; font:10px/1 ui-monospace,Consolas,monospace; font-variant-numeric:tabular-nums; }
+.v9-sticker-pocket[data-expanded="true"] .v9-sticker-pocket__label, .v9-sticker-pocket[data-expanded="true"] .v9-sticker-pocket__count { opacity:1; transition-delay:.12s; }
+.v9-sticker-pocket__tray { position:absolute; right:0; bottom:calc(100% + 4px); left:0; max-height:min(48svh,330px); padding:16px 18px 22px; overflow-y:auto; overscroll-behavior:contain; pointer-events:auto; border:0; background:radial-gradient(ellipse 75% 85% at 50% 48%,#fffefafc 0 53%,#fffefaf4 70%,transparent 100%); box-shadow:none; animation:v9-sticker-wall-in .32s ease-out both; scrollbar-width:thin; scrollbar-color:#c6c7b9 transparent; }
+.v9-sticker-pocket__tray[hidden] { display:none; }
+.v9-sticker-pocket__heading { display:flex; align-items:center; justify-content:space-between; padding:0 4px; color:#687064; font-size:11px; font-weight:600; }
+.v9-sticker-pocket__close { display:grid; place-items:center; width:44px; height:44px; padding:0; color:#60695d; border:0; border-radius:50%; background:transparent; cursor:pointer; font:23px/1 Arial,sans-serif; }
+.v9-sticker-pocket__items { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:center; gap:5px 8px; }
+.v9-sticker-pocket__item { display:grid; place-items:center; width:100%; aspect-ratio:1; padding:3px; color:inherit; border:0!important; border-radius:0!important; background:transparent!important; box-shadow:none!important; cursor:pointer; transition:transform .25s cubic-bezier(.2,.75,.25,1); }
+.v9-sticker-pocket__item:nth-child(4n + 2) { transform:rotate(6deg) scale(.88); }
+.v9-sticker-pocket__item:nth-child(4n + 3) { transform:rotate(-5deg) scale(.94); }
+.v9-sticker-pocket__item:hover { transform:translateY(-3px) scale(1.05); }
+.v9-sticker-pocket__item img { display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 2px 3px #554b3b33); }
+.v9-sticker-pocket__empty { margin:0; padding:5px 12px 12px; color:#72786c; font-size:11px; line-height:1.7; text-align:center; }
+.v9-sticker-pocket__toggle:focus-visible, .v9-sticker-pocket__item:focus-visible, .v9-sticker-pocket__close:focus-visible { outline:2px solid #6d806b; outline-offset:4px; }
+@keyframes v9-sticker-wall-in { from { opacity:0; transform:translateY(8px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media(max-width:680px) {
+  .archive--v9 .v9-language .language-switch__toggle { min-width:50px; }
+  .archive--v9 .v9-language .language-switch__brush { width:23px; height:42px; }
+  .archive--v9 .hero-visual .preview .doodle { width:28px; height:20px; margin:6px 14px 0 auto; }
+  .v9-sticker-pocket { bottom:calc(10px + env(safe-area-inset-bottom,0px)); width:min(310px,calc(100vw - 26px)); }
+  .v9-sticker-pocket__tray { max-height:min(43svh,300px); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .archive--v9 .v9-language .language-switch__toggle:hover .language-switch__brush,
+  .archive--v9 .v9-language .language-switch__toggle:focus-visible .language-switch__brush { transform:scaleX(1.3); }
+  .v9-sticker-pocket__toggle, .v9-sticker-pocket__label, .v9-sticker-pocket__count, .v9-sticker-pocket__item { transition:none!important; }
+  .v9-sticker-pocket__tray { animation:none!important; }
+  .v9-sticker-pocket__item:hover { transform:none; }
+}
+
+
+/* Keep journal paper visible in every motion mode and give project titles room to breathe. */
+.archive--v9 .note > span.paper-wad,
+.archive--v9 .note > span.thread-clip,
+.archive--v9 .note > span.pic { display:block!important; }
+.archive--v9 .work .work-copy { display:grid; grid-template-columns:minmax(0,1fr) 38px; grid-template-areas:"title action" "summary action" "meta action"; align-items:start; gap:5px 12px; }
+.archive--v9 .work .work-copy .num { display:none; }
+.archive--v9 .work .work-copy h3 { grid-area:title; min-width:0; font-size:clamp(18px,1.7vw,25px); line-height:1.2; overflow-wrap:anywhere; }
+.archive--v9 .work .work-copy p { grid-area:summary; min-width:0; display:-webkit-box; overflow:hidden; color:#686b63; font-size:12px; line-height:1.45; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.archive--v9 .work .work-meta { grid-area:meta; color:#898c82; font-size:10px; line-height:1.4; }
+.archive--v9 .work .work-copy .round { grid-area:action; justify-self:end; align-self:start; width:36px; height:36px; }
+@media(max-width:680px) {
+  .archive--v9 .work .work-copy { grid-template-columns:minmax(0,1fr) 36px; gap:4px 10px; }
+  .archive--v9 .work .work-copy h3 { font-size:20px; }
+  .archive--v9 .work .work-copy p { font-size:11px; -webkit-line-clamp:1; }
+  .archive--v9 .preview-tags span { font-size:9px; }
+}
+
+/* Keep Quick Read discoverable without reintroducing the explanatory caption. */
+.archive--v9 .track-controls .track-hint { display:flex!important; min-width:96px; max-width:none; }
+.archive--v9 .track-controls .track-hint > i,
+.archive--v9 .track-controls .track-hint > span { display:none; }
+.archive--v9 .track-controls .quick-link { padding:6px 0; color:#667260; font-size:12px; text-decoration:underline; text-decoration-color:#b8c3ad; text-underline-offset:4px; }
+.archive--v9 .track-controls .bars { padding-right:96px; }
+@media(max-width:680px) {
+  .archive--v9 .track-controls .track-hint { min-width:80px; }
+  .archive--v9 .track-controls .bars { padding-right:80px; }
+}
+
+@media(max-width:680px) {
+  .archive--v9 .works-track .work-plane { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:minmax(0,1fr) auto!important; }
+  .archive--v9 .works-track .work .photo { min-height:0!important; height:100%; }
+}
+
+/* Leave a clear touch target between the chapter controls and the sticker orb. */
+.archive--v9 .cine-bottom { bottom:92px; }
+@media(max-width:700px) { .archive--v9 .cine-bottom { bottom:84px; } }
+
+@media(max-width:700px) {
+  .archive--v9 .cine-bottom { left:12px; right:12px; }
+  .archive--v9 .cine-bottom #chapter-num, .archive--v9 .cine-bottom .cine-progress { display:none; }
+  .archive--v9 .cine-bottom .cine-steps { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); width:min(100%,322px); gap:0; }
+  .archive--v9 .cine-bottom .cine-dot { width:100%; height:44px; font-size:11px; }
+}

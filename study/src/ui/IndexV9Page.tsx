@@ -571,6 +571,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!root || !canvas || !ctx || !active) return;
+    const nav = root.querySelector<HTMLElement>(".nav");
     let sw = 0, sh = 0, dpr = 1, px = -100, py = -100, lastFrameTime = performance.now(), lastScrollAt = -1e5, frame = 0;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; ready: boolean };
@@ -615,7 +616,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       const scale = sw < 600 ? .55 : sw < 1050 ? .78 : 1;
       let width = object.size * scale, height = width * object.nativeH / object.nativeW;
       let x = rect.left + rect.width * object.x, y = 0;
-      if (object.zone === "heroBottom") { y = rect.bottom - (sw < 600 ? 32 : ({ hearts: 108, whatif: 75, bubble: 139 } as Record<string, number>)[object.name] || 88); if (sw < 600) x = rect.left + rect.width * (object.name === "hearts" ? .16 : object.name === "whatif" ? .48 : .85); }
+      if (object.zone === "heroBottom") { y = rect.bottom - (sw < 600 ? 32 : ({ hearts: 108, whatif: 75, bubble: 139 } as Record<string, number>)[object.name] || 88); if (sw < 600) x = rect.left + rect.width * (object.name === "hearts" ? .12 : object.name === "whatif" ? .32 : .85); }
       else if (object.zone === "heroTop") { y = rect.top + (sw < 600 ? 75 : 154); if (sw < 600) return null; }
       else if (object.zone === "heading") { y = (headingRect?.top ?? rect.top + 45) + (headingRect?.height ?? 45) * .5; if (sw < 600) { x = rect.right - width * .5 - 3; width *= .85; height *= .85; if (object.name === "hand") return null; } }
       else if (object.zone === "bottom") { y = rect.bottom - (sw < 600 ? 17 : 38); if (sw < 600) return null; }
@@ -659,6 +660,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       const stickyTop = sticky ? parseFloat(getComputedStyle(sticky).top) || 0 : 0;
       const range = Math.max(1, (manifest?.offsetHeight ?? 1) - (sticky?.offsetHeight ?? 1));
       const rootBounds = root.getBoundingClientRect();
+      const navBottom = nav?.getBoundingClientRect().bottom ?? 0;
       const rootScroll = root.scrollTop;
       const rootHeight = root.clientHeight || sh;
       const progress = manifestBounds ? SAT((stickyTop - (manifestBounds.top - rootBounds.top)) / range) : 0;
@@ -707,7 +709,8 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         const yy = LERP(y, targetY, Math.pow(flight, 1.18)) - peel * 8;
         const rotation = object.rotation + object.dir * flight * 49 + object.side * curl * 3;
         let alpha = 1 - EASE((t - .96) / .04);
-        if (t >= 1 || yy + height < 0) continue;
+        alpha *= SAT((yy - navBottom - height * .35) / Math.max(1, height * .3));
+        if (t >= 1 || alpha <= .001 || yy + height < 0) continue;
         drawBent(object, xx, yy, width, rotation, curl, object.side, alpha, flight);
       }
       if (!hasOpenDialog) {
@@ -741,13 +744,11 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   reduced: boolean;
 }) {
   const { language } = useLanguage();
-  const [hoverOpen, setHoverOpen] = useState(false);
-  const [focusWithin, setFocusWithin] = useState(false);
-  const [pinnedOpen, setPinnedOpen] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [wallOpen, setWallOpen] = useState(false);
   const pocketRef = useRef<HTMLDivElement | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
-  const open = hoverOpen || (focusWithin && !dismissed) || pinnedOpen;
+  const expanded = hovered || focused || wallOpen;
   const labels: Record<string, { zh: string; en: string }> = {
     index: { zh: "首页", en: "Index" },
     works: { zh: "作品", en: "Works" },
@@ -757,19 +758,18 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
     manifesto: { zh: "过程", en: "Process" },
     closing: { zh: "页尾", en: "Closing" },
   };
-  const fraction = total ? collected.length / total : 0;
 
   useEffect(() => {
     const outside = (event: PointerEvent) => {
       if (pocketRef.current?.contains(event.target as Node)) return;
-      setPinnedOpen(false);
-      setHoverOpen(false);
+      setWallOpen(false);
+      setHovered(false);
     };
     const keyboard = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setPinnedOpen(false);
-      setHoverOpen(false);
-      setFocusWithin(false);
+      if (event.key !== "Escape" || !wallOpen) return;
+      event.preventDefault();
+      setWallOpen(false);
+      toggleRef.current?.focus({ preventScroll: true });
     };
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("keydown", keyboard);
@@ -777,28 +777,14 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("keydown", keyboard);
     };
-  }, []);
-
-  useEffect(() => () => {
-    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-  }, []);
-
-  const onPointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "mouse") return;
-    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-    setDismissed(false);
-    setHoverOpen(true);
-  };
-  const onPointerLeave = () => {
-    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = window.setTimeout(() => setHoverOpen(false), 140);
-  };
+  }, [wallOpen, toggleRef]);
 
   const returnToSticker = (item: CollectedSticker) => {
     const root = rootRef.current;
     if (!root) return;
-    setPinnedOpen(false);
-    setHoverOpen(false);
+    setWallOpen(false);
+    setHovered(false);
+    toggleRef.current?.focus({ preventScroll: true });
     root.scrollTo({
       top: CLAMP(item.returnScrollTop, 0, Math.max(0, root.scrollHeight - root.clientHeight)),
       behavior: reduced ? "instant" : "smooth",
@@ -809,33 +795,32 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
     <div
       ref={pocketRef}
       className="v9-sticker-pocket"
-      data-open={open ? "true" : undefined}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
-      onFocusCapture={() => { setDismissed(false); setFocusWithin(true); }}
-      onBlurCapture={(event) => setFocusWithin(Boolean(event.relatedTarget && pocketRef.current?.contains(event.relatedTarget as Node)))}
+      data-expanded={expanded ? "true" : undefined}
+      data-wall-open={wallOpen ? "true" : undefined}
+      onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
+      onPointerLeave={() => setHovered(false)}
+      onFocusCapture={(event) => setFocused(event.target instanceof Element && event.target.matches(":focus-visible"))}
+      onBlurCapture={(event) => { if (!event.relatedTarget || !pocketRef.current?.contains(event.relatedTarget as Node)) setFocused(false); }}
     >
-      <section className="v9-sticker-pocket__tray" id="v9-sticker-pocket-tray" aria-label={language === "zh" ? "已收集的贴纸" : "Collected stickers"} hidden={!open}>
+      <section className="v9-sticker-pocket__tray" id="v9-sticker-pocket-tray" aria-label={language === "zh" ? "已收集的贴纸" : "Collected stickers"} hidden={!wallOpen}>
         <div className="v9-sticker-pocket__heading">
           <span>{language === "zh" ? "收好的贴纸" : "Collected stickers"}</span>
-          <small>{String(collected.length).padStart(2, "0")} / {String(total).padStart(2, "0")}</small>
+          <button className="v9-sticker-pocket__close" type="button" aria-label={language === "zh" ? "关闭贴纸墙" : "Close sticker wall"} onClick={() => { setWallOpen(false); toggleRef.current?.focus({ preventScroll: true }); }}>×</button>
         </div>
         {collected.length ? <div className="v9-sticker-pocket__items">
-          {collected.map((item, index) => {
+          {collected.map((item) => {
             const section = labels[item.sectionId] ?? { zh: "贴纸", en: "Sticker" };
             const label = section[language];
             return <button key={item.spec.name} type="button" className="v9-sticker-pocket__item" data-cursor="paper" aria-label={language === "zh" ? `回到${label}的贴纸` : `Return to the ${label} sticker`} title={language === "zh" ? `回到${label}` : `Return to ${label}`} onClick={() => returnToSticker(item)}>
-              <span className="v9-sticker-pocket__thumb"><img src={`/visuals/four-hearts-v9/${item.spec.name}.png`} alt="" loading="lazy" decoding="async" /></span>
-              <span className="v9-sticker-pocket__meta"><small>{label}</small><i>{String(index + 1).padStart(2, "0")}</i></span>
+              <img src={`/visuals/four-hearts-v9/${item.spec.name}.png`} alt="" loading="lazy" decoding="async" />
             </button>;
           })}
         </div> : <p className="v9-sticker-pocket__empty">{language === "zh" ? "继续向下浏览，贴纸会一枚枚收进来。" : "Keep scrolling and the stickers will find their way in."}</p>}
       </section>
-      <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-expanded={open} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `贴纸口袋，已收集 ${collected.length} / ${total}` : `Sticker pocket, ${collected.length} of ${total} collected`} title={language === "zh" ? "打开贴纸口袋" : "Open sticker pocket"} onClick={() => { if (pinnedOpen) { setPinnedOpen(false); setHoverOpen(false); setDismissed(true); } else { setDismissed(false); setPinnedOpen(true); } }}>
-        <span className="v9-sticker-pocket__mark" aria-hidden="true"><svg viewBox="-100 -100 200 200"><use href="#clover" /></svg></span>
-        <span className="v9-sticker-pocket__label">{language === "zh" ? "贴纸收集" : "Sticker archive"}</span>
-        <span className="v9-sticker-pocket__count" aria-live="polite">{String(collected.length).padStart(2, "0")} <i>/</i> {String(total).padStart(2, "0")}</span>
-        <span className="v9-sticker-pocket__progress" aria-hidden="true"><i style={{ transform: `scaleX(${fraction})` }} /></span>
+      <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-expanded={wallOpen} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `${wallOpen ? "关闭" : "打开"}贴纸墙，已收集 ${collected.length} / ${total}` : `${wallOpen ? "Close" : "Open"} sticker wall, ${collected.length} of ${total} collected`} title={language === "zh" ? "贴纸墙" : "Sticker wall"} onClick={() => setWallOpen((value) => !value)}>
+        <span className="v9-sticker-pocket__mark" aria-hidden="true"><svg viewBox="-100 -100 200 200"><use href="#clover" x="-100" y="-100" width="200" height="200" /></svg></span>
+        <span className="v9-sticker-pocket__label">{language === "zh" ? "贴纸" : "Stickers"}</span>
+        <span className="v9-sticker-pocket__count" aria-hidden="true">{collected.length} / {total}</span>
       </button>
     </div>
   );
@@ -1011,7 +996,20 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const reduced = useReducedMotion();
   const [languageWipe, setLanguageWipe] = useState<"en" | "zh" | null>(null);
   const languageTimerRef = useRef<number | null>(null);
-  useEffect(() => () => { if (languageTimerRef.current !== null) window.clearTimeout(languageTimerRef.current); }, []);
+  const languageFinishTimerRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (languageTimerRef.current !== null) window.clearTimeout(languageTimerRef.current);
+    if (languageFinishTimerRef.current !== null) window.clearTimeout(languageFinishTimerRef.current);
+  }, []);
+  useEffect(() => {
+    if (!reduced || !languageWipe) return;
+    if (languageTimerRef.current !== null) window.clearTimeout(languageTimerRef.current);
+    if (languageFinishTimerRef.current !== null) window.clearTimeout(languageFinishTimerRef.current);
+    languageTimerRef.current = null;
+    languageFinishTimerRef.current = null;
+    setLanguage(languageWipe);
+    setLanguageWipe(null);
+  }, [languageWipe, reduced, setLanguage]);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const glideFrameRef = useRef(0);
   const journalRef = useRef<HTMLDivElement | null>(null);
@@ -1027,7 +1025,8 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     if (languageWipe) return;
     if (reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setLanguage(nextLanguage); return; }
     setLanguageWipe(nextLanguage);
-    languageTimerRef.current = window.setTimeout(() => { setLanguage(nextLanguage); languageTimerRef.current = null; }, 520);
+    languageTimerRef.current = window.setTimeout(() => { setLanguage(nextLanguage); languageTimerRef.current = null; }, 1100);
+    languageFinishTimerRef.current = window.setTimeout(() => { setLanguageWipe(null); languageFinishTimerRef.current = null; }, 1800);
   }, [languageWipe, reduced, setLanguage]);
   const projects = featuredEntries.length ? featuredEntries : allProjectEntries.slice(0, 3);
   const carouselSlides = projects.length > 1
@@ -1307,18 +1306,16 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           <linearGradient id="v9-brush-metal" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#777a76" /><stop offset=".18" stopColor="#eeece2" /><stop offset=".42" stopColor="#aaa99f" /><stop offset=".68" stopColor="#f7f5ed" /><stop offset="1" stopColor="#85877f" /></linearGradient>
           <linearGradient id="v9-brush-bristle" x1=".2" y1="0" x2=".8" y2="1"><stop stopColor="#d8c7a9" /><stop offset=".58" stopColor="#a99a80" /><stop offset="1" stopColor="#827c6b" /></linearGradient>
           <linearGradient id="v9-brush-paint" x1="0" y1="0" x2="1" y2=".4"><stop stopColor="#a8b397" /><stop offset=".34" stopColor="#d9b2b6" /><stop offset=".67" stopColor="#b1bed1" /><stop offset="1" stopColor="#e8d29e" /></linearGradient>
-          <symbol id="v9-language-brush" viewBox="0 0 120 52">
-            <ellipse cx="59" cy="47" rx="48" ry="3.6" fill="#453520" opacity=".13" />
-            <path d="M5 18Q4 15 8 14L68 17 75 23 75 30 68 36 8 38Q4 36 5 33Z" fill="url(#v9-brush-wood)" stroke="#805637" strokeWidth="1.2" />
-            <path d="M12 18 65 20M11 23 68 25" fill="none" stroke="#fff0d2" strokeOpacity=".64" strokeWidth="1.4" strokeLinecap="round" />
-            <path d="M22 31 57 33M18 35 49 36" fill="none" stroke="#8d613b" strokeOpacity=".4" strokeWidth=".8" strokeLinecap="round" />
-            <path d="M66 17 83 14 89 18 89 34 83 38 66 36Z" fill="url(#v9-brush-metal)" stroke="#777a76" strokeWidth="1" strokeLinejoin="round" />
-            <path d="M71 19 84 17M71 34 84 36M76 18V35M82 17V36" fill="none" stroke="#696c67" strokeOpacity=".46" strokeWidth=".8" />
-            <circle cx="78" cy="26" r="1.3" fill="#f8f6ef" stroke="#8f9088" strokeWidth=".55" />
-            <path d="M87 17Q98 13 111 15L117 19 116 34Q112 40 98 39L87 35Z" fill="url(#v9-brush-bristle)" stroke="#847d6d" strokeWidth="1" strokeLinejoin="round" />
-            <path d="M92 18 93 36M97 16 98 38M103 16 103 39M109 16 108 38M114 18 112 36" fill="none" stroke="#f3e9d5" strokeOpacity=".76" strokeWidth=".9" strokeLinecap="round" />
-            <path d="M115 17Q120 19 118 23L117 33Q116 38 111 39L112 33 113 22Z" fill="url(#v9-brush-paint)" stroke="#fffdf8" strokeWidth=".7" strokeLinejoin="round" />
-            <path d="M113 19 117 20M112 24 118 25M112 30 117 31M111 35 116 36" fill="none" stroke="#fffdf8" strokeOpacity=".72" strokeWidth=".75" strokeLinecap="round" />
+          <symbol id="v9-language-brush" viewBox="0 0 64 140">
+            <path d="M26 76 25 17Q25 6 32 6T39 17L38 76Z" fill="url(#v9-brush-wood)" stroke="#805f45" strokeWidth="1.3" />
+            <path d="M28 19 29 70M34 14 35 70" fill="none" stroke="#fff1d8" strokeOpacity=".48" strokeWidth="1.1" strokeLinecap="round" />
+            <circle cx="32" cy="15" r="2.1" fill="#795b44" opacity=".58" />
+            <path d="M22 72H42L45 92Q32 96 19 92Z" fill="url(#v9-brush-metal)" stroke="#777a76" strokeWidth="1.2" strokeLinejoin="round" />
+            <path d="M22 78H42M20 89Q32 92 44 89" fill="none" stroke="#fffdf7" strokeOpacity=".68" strokeWidth="1" />
+            <circle cx="32" cy="83" r="1.4" fill="#f8f6ef" stroke="#8f9088" strokeWidth=".6" />
+            <path d="M20 92Q19 105 16 119L16 128Q23 134 32 130Q41 134 48 128L48 119Q45 105 44 92Q32 96 20 92Z" fill="url(#v9-brush-bristle)" stroke="#827967" strokeWidth="1.15" strokeLinejoin="round" />
+            <path d="M23 96 21 124M28 97 27 128M33 98 33 129M38 97 39 128M42 96 44 124" fill="none" stroke="#f7ead3" strokeOpacity=".72" strokeWidth="1" strokeLinecap="round" />
+            <path d="M16 120Q24 123 32 121Q40 124 48 120V128Q41 134 32 130Q23 134 16 128Z" fill="url(#v9-brush-paint)" stroke="#fffdf8" strokeWidth=".65" />
           </symbol>
           <symbol id="clover" viewBox="-100 -100 200 200">
             <g>
@@ -1430,9 +1427,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </IndexDialog>
       {roomTransition && <RoomEntryTransition origin={roomOrigin} label={copy.enterRoom} onStart={onRoomOpen} onFinish={() => setRoomTransition(false)} />}
       {languageWipe && createPortal(
-        <div className="v9-language-wipe" data-language={languageWipe} aria-hidden="true" onAnimationEnd={(event) => { if (event.target === event.currentTarget) setLanguageWipe(null); }} onWheel={(event) => event.preventDefault()}>
+        <div className="v9-language-wipe" data-language={languageWipe} aria-hidden="true" onAnimationEnd={(event) => { if (event.target === event.currentTarget) { if (languageFinishTimerRef.current !== null) window.clearTimeout(languageFinishTimerRef.current); languageFinishTimerRef.current = null; setLanguageWipe(null); } }} onWheel={(event) => event.preventDefault()}>
           <span className="v9-language-wipe__wash" />
-          <svg className="v9-language-wipe__brush" viewBox="0 0 120 52" aria-hidden="true" focusable="false"><use href="#v9-language-brush" /></svg>
+          <svg className="v9-language-wipe__brush" viewBox="0 0 64 140" aria-hidden="true" focusable="false"><use href="#v9-language-brush" /></svg>
         </div>,
         document.body,
       )}
