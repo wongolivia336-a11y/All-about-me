@@ -136,23 +136,98 @@ function ImageDialog({ entry, onClose }: { entry: ArchiveEntry; onClose: () => v
   const { language } = useLanguage();
   const title = projectText(entry, language).title;
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const [scale, setScale] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const viewRef = useRef<HTMLDivElement | null>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
+  const [zoom, setZoom] = useState({ scale: 1, x: 0, y: 0 });
+  const zoomRef = useRef(zoom);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const gestureRef = useRef<null | { kind: "pan"; id: number; x: number; y: number; originX: number; originY: number } | { kind: "pinch"; ids: [number, number]; distance: number; midpointX: number; midpointY: number; centerX: number; centerY: number; origin: { scale: number; x: number; y: number } }>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
+  }, []);
+
+  const applyZoom = (next: { scale: number; x: number; y: number }) => {
+    const scale = CLAMP(next.scale, 1, 4), view = viewRef.current, image = imageRef.current;
+    let x = 0, y = 0;
+    if (view && image?.naturalWidth && image.naturalHeight && scale > 1) {
+      const bounds = view.getBoundingClientRect();
+      const fit = Math.min(bounds.width / image.naturalWidth, bounds.height / image.naturalHeight);
+      const maxX = Math.max(0, (image.naturalWidth * fit * scale - bounds.width) / 2);
+      const maxY = Math.max(0, (image.naturalHeight * fit * scale - bounds.height) / 2);
+      x = CLAMP(next.x, -maxX, maxX); y = CLAMP(next.y, -maxY, maxY);
+    }
+    const previous = zoomRef.current;
+    if (Math.abs(previous.scale - scale) < .0001 && Math.abs(previous.x - x) < .01 && Math.abs(previous.y - y) < .01) return;
+    const value = { scale, x, y };
+    zoomRef.current = value; setZoom(value);
+  };
+  const beginGesture = () => {
+    const points = [...pointersRef.current.entries()];
+    if (points.length >= 2) {
+      const [[firstId, first], [secondId, second]] = points;
+      const bounds = viewRef.current?.getBoundingClientRect();
+      if (!bounds) return;
+      gestureRef.current = { kind: "pinch", ids: [firstId, secondId], distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)), midpointX: (first.x + second.x) / 2, midpointY: (first.y + second.y) / 2, centerX: bounds.left + bounds.width / 2, centerY: bounds.top + bounds.height / 2, origin: { ...zoomRef.current } };
+    } else if (points.length === 1 && zoomRef.current.scale > 1) {
+      const [id, point] = points[0];
+      gestureRef.current = { kind: "pan", id, x: point.x, y: point.y, originX: zoomRef.current.x, originY: zoomRef.current.y };
+    } else gestureRef.current = null;
+  };
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* The preview may release capture itself. */ }
+    beginGesture();
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(event.pointerId)) return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const gesture = gestureRef.current;
+    if (!gesture) return;
+    if (gesture.kind === "pan") {
+      const point = pointersRef.current.get(gesture.id);
+      if (point) applyZoom({ ...zoomRef.current, x: gesture.originX + point.x - gesture.x, y: gesture.originY + point.y - gesture.y });
+    } else {
+      const first = pointersRef.current.get(gesture.ids[0]), second = pointersRef.current.get(gesture.ids[1]);
+      if (!first || !second) return;
+      const scale = CLAMP(gesture.origin.scale * Math.hypot(second.x - first.x, second.y - first.y) / gesture.distance, 1, 4);
+      const ratio = scale / gesture.origin.scale;
+      const midpointX = (first.x + second.x) / 2, midpointY = (first.y + second.y) / 2;
+      applyZoom({ scale, x: gesture.origin.x + midpointX - gesture.midpointX + (gesture.midpointX - gesture.centerX - gesture.origin.x) * (1 - ratio), y: gesture.origin.y + midpointY - gesture.midpointY + (gesture.midpointY - gesture.centerY - gesture.origin.y) * (1 - ratio) });
+    }
+    event.preventDefault();
+  };
+  const onPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(event.pointerId);
+    beginGesture();
+  };
+  const onZoomKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const direction: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const move = direction[event.key];
+    if (!move || zoomRef.current.scale <= 1) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 60 : 24;
+    applyZoom({ ...zoomRef.current, x: zoomRef.current.x + move[0] * step, y: zoomRef.current.y + move[1] * step });
+  };
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const resize = () => applyZoom(zoomRef.current);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    observer?.observe(view); window.addEventListener("resize", resize);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", resize); };
   }, []);
   if (!entry.cover) return null;
   return (
     <dialog ref={dialogRef} className="dialog image-dialog" aria-label={title} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialogRef.current?.close(); }}>
       <div className="dialog-top"><span id="modal-title">{title}</span><button className="dialog-close" type="button" data-cursor="link" aria-label={language === "zh" ? "关闭图片" : "Close image"} onClick={() => dialogRef.current?.close()}>×</button></div>
       <div className="dialog-body">
-        <div className="zoom-view" data-cursor="zoom" onWheel={(event) => { event.preventDefault(); setScale((value) => CLAMP(value + (event.deltaY < 0 ? .15 : -.15), 1, 4)); }} onPointerDown={(event) => { if (scale > 1) { dragRef.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }; event.currentTarget.setPointerCapture(event.pointerId); } }} onPointerMove={(event) => { const drag = dragRef.current; if (drag) setOffset({ x: drag.ox + event.clientX - drag.x, y: drag.oy + event.clientY - drag.y }); }} onPointerUp={() => { dragRef.current = null; }} onPointerCancel={() => { dragRef.current = null; }}>
-          <img src={indexWorkCover(entry)} alt={title} style={{ transform: `translate(${offset.x}px,${offset.y}px) scale(${scale})` }} />
+        <div ref={viewRef} className="zoom-view" role="region" tabIndex={0} aria-label={language === "zh" ? "作品图片，放大后可用方向键移动" : "Project image; use arrow keys to move when zoomed"} data-cursor={zoom.scale > 1 ? "drag" : "zoom"} data-zoomed={zoom.scale > 1 || undefined} onKeyDown={onZoomKey} onWheel={(event) => { event.preventDefault(); applyZoom({ ...zoomRef.current, scale: zoomRef.current.scale + (event.deltaY < 0 ? .15 : -.15) }); }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onDoubleClick={() => applyZoom({ scale: zoomRef.current.scale > 1 ? 1 : 2, x: 0, y: 0 })}>
+          <img ref={imageRef} src={indexWorkCover(entry)} alt={title} draggable={false} onLoad={() => applyZoom(zoomRef.current)} style={{ transform: `translate(${zoom.x}px,${zoom.y}px) scale(${zoom.scale})` }} />
         </div>
-        <div className="zoom-tools"><button type="button" className="round" data-cursor="link" aria-label={language === "zh" ? "缩小" : "Zoom out"} onClick={() => setScale((value) => CLAMP(value - .25, 1, 4))}>−</button><span>{Math.round(scale * 100)}%</span><button type="button" className="round" data-cursor="link" aria-label={language === "zh" ? "放大" : "Zoom in"} onClick={() => setScale((value) => CLAMP(value + .25, 1, 4))}>＋</button><button type="button" data-cursor="link" onClick={() => { setScale(1); setOffset({ x: 0, y: 0 }); }}>{language === "zh" ? "重置" : "Reset"}</button></div>
+        <div className="zoom-tools"><button type="button" className="round" data-cursor="link" aria-label={language === "zh" ? "缩小" : "Zoom out"} onClick={() => applyZoom({ ...zoomRef.current, scale: zoomRef.current.scale - .25 })}>−</button><span>{Math.round(zoom.scale * 100)}%</span><button type="button" className="round" data-cursor="link" aria-label={language === "zh" ? "放大" : "Zoom in"} onClick={() => applyZoom({ ...zoomRef.current, scale: zoomRef.current.scale + .25 })}>＋</button><button type="button" data-cursor="link" onClick={() => applyZoom({ scale: 1, x: 0, y: 0 })}>{language === "zh" ? "重置" : "Reset"}</button></div>
       </div>
     </dialog>
   );
@@ -273,10 +348,11 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); context.setTransform(dpr, 0, 0, dpr, 0, 0); lightReady = false;
     };
     resize();
-    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { resize(); schedule(); });
     resizeObserver?.observe(lab);
     let last = performance.now();
-    let frame = 0;
+    let frame = 0, inView = true;
+    const schedule = () => { if (inView && !frame) frame = requestAnimationFrame(tick); };
     let hoverTimerId: number | null = null;
     const paint = (index: number) => {
       stateRef.current.active = index;
@@ -288,12 +364,14 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
         if (i === index) label.setAttribute("aria-current", "true");
         else label.removeAttribute("aria-current");
       });
+      schedule();
     };
     const state = () => {
       const s = stateRef.current;
       lab.classList.toggle("is-preview", s.hovered || s.spinning || s.pinned);
       lab.classList.toggle("is-pinned", s.pinned);
       setPinned(s.pinned); setHovered(s.hovered); setSpinning(s.spinning);
+      schedule();
     };
     const focusLeaf = (index: number, fix = false) => {
       const s = stateRef.current;
@@ -427,10 +505,18 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
       lab.style.setProperty("--bloom", lightStrength.toFixed(3)); context.restore();
     };
     const tick = (now: number) => {
+      frame = 0;
       const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
       updateLab(dt, now); drawWind(dt, now);
-      if (active) frame = requestAnimationFrame(tick);
+      const s = stateRef.current;
+      if (!reduced && (s.hovered || s.spinning || s.pinned || s.drag?.moved || lightStrength > .005)) schedule();
     };
+    const visibilityObserver = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((entries) => {
+      inView = entries.some((entry) => entry.isIntersecting);
+      if (inView) schedule();
+      else { cancelAnimationFrame(frame); frame = 0; }
+    }, { root: lab.closest("main") });
+    visibilityObserver?.observe(lab);
     paint(0); state();
     const leaves = Array.from(rotor.querySelectorAll<SVGElement>("[data-leaf]"));
     leaves.forEach((leaf) => { leaf.addEventListener("pointerenter", onLeafEnter); leaf.addEventListener("click", onLeafClick); });
@@ -444,7 +530,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
     stage.addEventListener("pointercancel", onPointerCancel);
     preview?.addEventListener("pointerenter", onPreviewEnter);
     preview?.addEventListener("pointerleave", onPreviewLeave);
-    frame = requestAnimationFrame(tick);
+    schedule();
     return () => {
       leaves.forEach((leaf) => { leaf.removeEventListener("pointerenter", onLeafEnter); leaf.removeEventListener("click", onLeafClick); });
       stage.removeEventListener("wheel", onWheel); stage.removeEventListener("keydown", onKey);
@@ -452,7 +538,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
       stage.removeEventListener("pointerdown", onPointerDown); stage.removeEventListener("pointermove", onPointerMove);
       stage.removeEventListener("pointerup", onPointerUp); stage.removeEventListener("pointercancel", onPointerCancel);
       preview?.removeEventListener("pointerenter", onPreviewEnter); preview?.removeEventListener("pointerleave", onPreviewLeave);
-      resizeObserver?.disconnect(); if (hoverTimerId !== null) clearTimeout(hoverTimerId); cancelAnimationFrame(frame);
+      resizeObserver?.disconnect(); visibilityObserver?.disconnect(); if (hoverTimerId !== null) clearTimeout(hoverTimerId); cancelAnimationFrame(frame);
       context.clearRect(0, 0, width, height); lab.classList.remove("is-preview", "is-pinned");
     };
   }, [active, reduced, modules.length]);
@@ -550,7 +636,9 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     if (!root || !canvas || !ctx || !active) return;
     const nav = root.querySelector<HTMLElement>(".nav");
     const manifest = root.querySelector<HTMLElement>("#manifesto"), sticky = root.querySelector<HTMLElement>(".manifest-sticky");
-    let sw = 0, sh = 0, dpr = 1, px = -100, py = -100, lastFrameTime = performance.now(), lastScrollAt = -1e5, frame = 0;
+    const staticShots = reduced ? Array.from(root.querySelectorAll<HTMLElement>(".manifest-sticky .cine-shot")) : [];
+    let sw = 0, sh = 0, dpr = 1, px = -100, py = -100, lastFrameTime = performance.now(), lastScrollAt = -1e5, frame = 0, disposed = false;
+    const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(draw); };
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; ready: boolean };
     const makeCanvas = () => document.createElement("canvas");
@@ -577,7 +665,8 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       if (!anchor) continue;
       const image = new Image(), backImage = new Image();
       const object: Prepared = { ...spec, anchor, image, backImage, nativeW: 0, nativeH: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, peel: 0, ready: false };
-      image.onload = () => { object.nativeW = image.naturalWidth; object.nativeH = image.naturalHeight; };
+      image.onload = () => { object.nativeW = image.naturalWidth; object.nativeH = image.naturalHeight; schedule(); };
+      backImage.onload = schedule;
       image.src = `/visuals/four-hearts-v9/${spec.name}.png`;
       backImage.src = `/visuals/four-hearts-v9/${spec.name}-back.png`;
       stickerObjects.push(object);
@@ -589,9 +678,13 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       canvas.width = Math.round(sw * dpr); canvas.height = Math.round(sh * dpr); canvas.style.width = `${sw}px`; canvas.style.height = `${sh}px`; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
-    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    const onResize = () => { resize(); schedule(); };
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
     resizeObserver?.observe(root);
-    const pointer = (event: PointerEvent) => { if (event.pointerType === "mouse") { px = event.clientX; py = event.clientY; } };
+    const page = root.querySelector<HTMLElement>(".v9-page");
+    if (page) resizeObserver?.observe(page);
+    const pointer = (event: PointerEvent) => { if (event.pointerType === "mouse") { px = event.clientX; py = event.clientY; schedule(); } };
+    const pointerLeave = () => { px = py = -100; schedule(); };
     const anchorRects = new Map<HTMLElement, { rect: DOMRect; headingRect?: DOMRect }>();
     const stickerAnchor = (object: Prepared) => {
       let cached = anchorRects.get(object.anchor);
@@ -608,7 +701,15 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       else if (object.zone === "heroTop") { y = rect.top + (sw < 600 ? 75 : 154); if (sw < 600) return null; }
       else if (object.zone === "heading") { y = (headingRect?.top ?? rect.top + 45) + (headingRect?.height ?? 45) * .5; if (sw < 600) { x = rect.right - width * .5 - 3; width *= .85; height *= .85; if (object.name === "hand") return null; } }
       else if (object.zone === "bottom") { y = rect.bottom - (sw < 600 ? 17 : 38); if (sw < 600) return null; }
-      else { if (sw < 600) return null; y = rect.top + rect.height * (object.zone === "cineLow" ? .76 : object.name === "bloom" ? .10 : .27); }
+      else if (reduced) {
+        // The reduced-motion chapters are in the document flow, not a single sticky stage.
+        if (sw < 850) return null;
+        const shotIndex = object.name === "bloom" ? 0 : object.name === "impossible" ? 3 : 6;
+        const shot = staticShots[shotIndex]?.getBoundingClientRect();
+        if (!shot) return null;
+        x = shot.right - Math.max(width * .7, shot.width * .075);
+        y = shot.top + shot.height * .52;
+      } else { if (sw < 600) return null; y = rect.top + rect.height * (object.zone === "cineLow" ? .76 : object.name === "bloom" ? .10 : .27); }
       x = Math.max(width * .55 + 7, Math.min(sw - width * .55 - 7, x));
       return { x, y, width, height, rect };
     };
@@ -641,6 +742,8 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       c.drawImage(scratch, -cw / ss / 2, -ch / ss / 2, cw / ss, ch / ss); c.restore();
     };
     const draw = (time: number) => {
+      frame = 0;
+      let needsAnimation = false;
       const dt = Math.min(.05, (time - lastFrameTime) / 1000 || .016);
       lastFrameTime = time;
       ctx.clearRect(0, 0, sw, sh);
@@ -669,24 +772,25 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         const peelProgress = SAT((scrollLine - anchorScrollY - sequenceOffset) / (rootHeight * .40));
         // The top sticker must be completely restored at scrollTop 0, even on short viewports.
         const heroTopProgress = SAT((rootScroll - Math.max(0, anchorScrollY - rootHeight * .18)) / (rootHeight * .32));
-        const targetProgress = object.zone.startsWith("cine") ? SAT((progress - .009 - object.order * .013) / .095) : object.zone === "heroTop" ? heroTopProgress : peelProgress;
+        const targetProgress = object.zone.startsWith("cine") && !reduced ? SAT((progress - .009 - object.order * .013) / .095) : object.zone === "heroTop" ? heroTopProgress : peelProgress;
         if ((targetProgress <= 0 && y > sh + height * 1.6) || (targetProgress >= 1 && y < -height * 1.6)) object.peel = targetProgress;
         else {
           object.peel += (targetProgress - object.peel) * (1 - Math.exp(-14 * dt));
           if (Math.abs(targetProgress - object.peel) < .003) object.peel = targetProgress;
         }
+        if (!reducedMotion.matches && Math.abs(targetProgress - object.peel) >= .003) needsAnimation = true;
         const collectedProgress = reducedMotion.matches ? targetProgress : object.peel;
         if (collectedProgress >= .995 && !collectedNamesRef.current.has(object.name)) {
           collectedNamesRef.current.add(object.name); collectionChanged = true;
         }
         if (collectedNamesRef.current.has(object.name)) {
           const sectionId = object.anchor.closest<HTMLElement>("[id]")?.id ?? "index";
-          const returnScrollTop = object.zone.startsWith("cine")
+          const returnScrollTop = object.zone.startsWith("cine") && !reduced
             ? rootScroll + (Math.max(0, .009 + object.order * .013 - .012) - progress) * range
             : object.zone === "heroTop" ? 0 : anchorScrollY + sequenceOffset - rootHeight * .61;
           collectedNow.push({ spec: object, sectionId, returnScrollTop });
         }
-        const offscreen = object.zone.startsWith("cine")
+        const offscreen = object.zone.startsWith("cine") && !reduced
           ? rect.top > sh + height || (manifestBounds?.bottom ?? -1) < 100 - height
           : y < -height * 2 || y > sh + height * 2;
         if (!object.ready && !offscreen) prepare(object);
@@ -697,8 +801,15 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         const hoverGoal = near ? .43 + .34 * (1 - Math.min(1, Math.abs(localY + height * .45) / height)) : 0;
         object.hover += (hoverGoal - object.hover) * (1 - Math.exp(-12 * dt));
         if (Math.abs(object.hover - hoverGoal) < .004) object.hover = hoverGoal;
-        if (near && t < .07) object.side += (CLAMP(localX / (width * .35), -1, 1) - object.side) * (1 - Math.exp(-9 * dt));
-        else if (t < .025) object.side += (object.dir - object.side) * (1 - Math.exp(-6 * dt));
+        else needsAnimation = true;
+        if (near && t < .07) {
+          const sideGoal = CLAMP(localX / (width * .35), -1, 1);
+          object.side += (sideGoal - object.side) * (1 - Math.exp(-9 * dt));
+          if (Math.abs(sideGoal - object.side) > .004) needsAnimation = true;
+        } else if (t < .025) {
+          object.side += (object.dir - object.side) * (1 - Math.exp(-6 * dt));
+          if (Math.abs(object.dir - object.side) > .004) needsAnimation = true;
+        }
         if (t === 0 && !near && time - lastScrollAt < 220) { object.hover = 0; object.side = object.dir; }
         const peel = EASE(t / .48), flight = EASE((t - .45) / .55), curl = Math.max(object.hover * (1 - flight), peel * (1 - .66 * EASE((t - .68) / .32)));
         const targetX = pocketX + object.dir * 8, targetY = pocketY;
@@ -722,13 +833,25 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         const signature = `${collectedNow.map(({ spec }) => spec.name).join("|")}@${sw}x${sh}:${root.scrollHeight}`;
         if (collectedSignatureRef.current !== signature) { collectedSignatureRef.current = signature; setCollected(collectedNow); }
       }
-      if (active) frame = requestAnimationFrame(draw);
+      if (needsAnimation) schedule();
     };
-    const scroll = () => { lastScrollAt = performance.now(); };
-    root.addEventListener("scroll", scroll, { passive: true }); root.addEventListener("pointermove", pointer);
-    window.addEventListener("resize", resize); frame = requestAnimationFrame(draw);
+    let hoverResumeTimer: number | null = null;
+    const scroll = () => {
+      lastScrollAt = performance.now();
+      if (hoverResumeTimer !== null) window.clearTimeout(hoverResumeTimer);
+      hoverResumeTimer = window.setTimeout(() => { hoverResumeTimer = null; schedule(); }, 190);
+      schedule();
+    };
+    root.addEventListener("scroll", scroll, { passive: true }); root.addEventListener("pointermove", pointer); root.addEventListener("pointerleave", pointerLeave);
+    window.addEventListener("resize", onResize); window.addEventListener("hashchange", schedule);
+    document.addEventListener("click", schedule); document.addEventListener("keydown", schedule); document.addEventListener("visibilitychange", schedule);
+    schedule();
     return () => {
-      root.removeEventListener("scroll", scroll); root.removeEventListener("pointermove", pointer); window.removeEventListener("resize", resize);
+      disposed = true;
+      if (hoverResumeTimer !== null) window.clearTimeout(hoverResumeTimer);
+      root.removeEventListener("scroll", scroll); root.removeEventListener("pointermove", pointer); root.removeEventListener("pointerleave", pointerLeave);
+      window.removeEventListener("resize", onResize); window.removeEventListener("hashchange", schedule);
+      document.removeEventListener("click", schedule); document.removeEventListener("keydown", schedule); document.removeEventListener("visibilitychange", schedule);
       resizeObserver?.disconnect(); cancelAnimationFrame(frame); ctx.clearRect(0, 0, sw, sh);
       for (const object of stickerObjects) { object.image.onload = null; object.backImage.onload = null; object.image.src = ""; object.backImage.src = ""; }
     };
@@ -961,6 +1084,7 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
     const context = canvas?.getContext("2d");
     if (!active || !root || !section || !sticky || !canvas || !context || reduced) return;
     let width = 0, height = 0, dpr = 1, particles: any[] = [], seed = 173, progress = 0, pose = 0, previousTime = performance.now(), velocity = 0, lastScroll = root.scrollTop, initialized = false, chapter = -1, frame = 0;
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(tick); };
     const colors = ["#899b79", "#bc9195", "#8da3b8", "#bca16c"], letters = ".:+*#@/<>01";
     const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
     const maskPoints = () => {
@@ -1003,10 +1127,16 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
       const position = pose, k = Math.min(6, Math.floor(position)), local = position - k, mix = EASE(SAT((local - .55) / .45)), next = Math.min(6, k + 1), chapterIndex = mix > .5 ? next : k;
       if (chapter !== chapterIndex) {
         chapter = chapterIndex; setCurrentChapter(chapterIndex);
-        root.querySelectorAll<HTMLElement>(".cine-shot").forEach((shot, i) => shot.setAttribute("aria-hidden", String(i !== chapterIndex)));
+        // Particle scenes blend with scroll; reading copy always settles on one chapter.
+        root.querySelectorAll<HTMLElement>(".cine-shot").forEach((shot, i) => {
+          const selected = i === chapterIndex;
+          shot.setAttribute("aria-hidden", String(!selected));
+          shot.style.opacity = selected ? "1" : "0";
+          shot.style.transform = selected ? "translate3d(0,0,0)" : `translate3d(0,${i < chapterIndex ? -18 : 18}px,0)`;
+          shot.style.visibility = selected ? "visible" : "hidden";
+        });
         root.querySelectorAll<HTMLElement>(".cine-dot").forEach((dot, i) => dot.setAttribute("aria-current", i === chapterIndex ? "step" : "false"));
       }
-      root.querySelectorAll<HTMLElement>(".cine-shot").forEach((shot, i) => { const opacity = i === k ? 1 - mix : i === next ? mix : k === next && i === k ? 1 : 0; const shift = (i === k ? -1 : 1) * (1 - opacity) * 28; shot.style.opacity = String(opacity); shot.style.transform = `translate3d(0,${shift}px,0)`; shot.style.visibility = opacity < .004 ? "hidden" : "visible"; });
       context.clearRect(0, 0, width, height); const mx = pointerRef.current.x, my = pointerRef.current.y; context.lineCap = "round"; context.font = `${width < 700 ? 15 : 23}px monospace`; context.textAlign = "center"; context.textBaseline = "middle";
       for (const particle of particles) {
         const a = target(particle, k), b = target(particle, next); let tx = LERP(a[0], b[0], mix), ty = LERP(a[1], b[1], mix); let length = LERP(a[2], b[2], mix), alpha = LERP(a[3], b[3], mix), kind = mix < .5 ? a[4] : b[4];
@@ -1026,18 +1156,23 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
       context.globalAlpha = 1;
     };
     const tick = (time: number) => {
+      frame = 0;
       const dt = Math.min(.05, (time - previousTime) / 1000 || .016); previousTime = time;
       const delta = root.scrollTop - lastScroll; velocity += (delta / Math.max(.016, dt) - velocity) * (1 - Math.exp(-9 * dt)); lastScroll = root.scrollTop;
-      const rect = section.getBoundingClientRect(); if (rect.top < root.clientHeight && rect.bottom > 0) render(dt);
-      if (active) frame = requestAnimationFrame(tick);
+      const rect = section.getBoundingClientRect();
+      if (rect.top < root.clientHeight && rect.bottom > 0) {
+        render(dt);
+        if (Math.abs(progress * 6 - pose) > .001 || Math.abs(velocity) > 1) schedule();
+      }
     };
-    resize(); const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize); resizeObserver?.observe(sticky);
-    const pointer = (event: PointerEvent) => { if (event.pointerType === "mouse") { const bounds = sticky.getBoundingClientRect(); pointerRef.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top, inside: true }; } };
-    const enter = (event: PointerEvent) => { pointerRef.current.inside = event.pointerType === "mouse"; };
-    const leave = () => { pointerRef.current.inside = false; };
+    resize(); const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { resize(); schedule(); }); resizeObserver?.observe(sticky);
+    const pointer = (event: PointerEvent) => { if (event.pointerType === "mouse") { const bounds = sticky.getBoundingClientRect(); pointerRef.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top, inside: true }; schedule(); } };
+    const enter = (event: PointerEvent) => { pointerRef.current.inside = event.pointerType === "mouse"; schedule(); };
+    const leave = () => { pointerRef.current.inside = false; schedule(); };
     sticky.addEventListener("pointermove", pointer); sticky.addEventListener("pointerenter", enter); sticky.addEventListener("pointerleave", leave);
-    frame = requestAnimationFrame(tick);
-    return () => { resizeObserver?.disconnect(); sticky.removeEventListener("pointermove", pointer); sticky.removeEventListener("pointerenter", enter); sticky.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); context.clearRect(0, 0, width, height); };
+    root.addEventListener("scroll", schedule, { passive: true });
+    schedule();
+    return () => { resizeObserver?.disconnect(); root.removeEventListener("scroll", schedule); sticky.removeEventListener("pointermove", pointer); sticky.removeEventListener("pointerenter", enter); sticky.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); context.clearRect(0, 0, width, height); };
   }, [active, reduced, rootRef]);
   const scrollToChapter = (index: number) => {
     const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current;
@@ -1063,9 +1198,10 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
 
 function SiteCursor({ rootRef, active }: { rootRef: RootRef; active: boolean }) {
   const cursorRef = useRef<HTMLDivElement | null>(null);
+  const reduced = useReducedMotion();
   useEffect(() => {
     const root = rootRef.current, cursor = cursorRef.current;
-    if (!active || !root || !cursor || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(pointer:fine) and (hover:hover)").matches) return;
+    if (!active || !root || !cursor || reduced || !window.matchMedia("(pointer:fine) and (hover:hover)").matches) return;
     let x = -100, y = -100, currentX = x, currentY = y, frame = 0;
     const glyph = cursor.querySelector("span")!;
     const move = (event: PointerEvent) => {
@@ -1073,14 +1209,23 @@ function SiteCursor({ rootRef, active }: { rootRef: RootRef; active: boolean }) 
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cursor]") : null;
       let next = target?.dataset.cursor ?? "";
       if (next === "field" && event.target instanceof Element && event.target.closest(".sticker")) next = "drag";
+      const wasVisible = cursor.classList.contains("show");
       cursor.dataset.mode = next; cursor.dataset.shot = target?.dataset.shot ?? ""; cursor.classList.toggle("show", Boolean(next));
+      if (next) {
+        if (!wasVisible) { currentX = x; currentY = y; }
+        if (!frame) frame = requestAnimationFrame(tick);
+      } else { cancelAnimationFrame(frame); frame = 0; }
       glyph.textContent = ({ zoom: "⊕", paper: "⌑", file: "↓", folder: "⌑", portal: "↗", field: "·", clover: "✤", link: "↗", nav: "✳", brush: "✧", drag: "↔", badge: "↶" } as Record<string, string>)[next] ?? "";
     };
-    const leave = () => cursor.classList.remove("show");
-    const tick = () => { currentX += (x - currentX) * .3; currentY += (y - currentY) * .3; cursor.style.transform = `translate(${currentX - 18}px,${currentY - 18}px)`; if (active) frame = requestAnimationFrame(tick); };
-    root.addEventListener("pointermove", move); root.addEventListener("pointerleave", leave); frame = requestAnimationFrame(tick);
+    const leave = () => { cursor.classList.remove("show"); cancelAnimationFrame(frame); frame = 0; };
+    const tick = () => {
+      frame = 0; currentX += (x - currentX) * .3; currentY += (y - currentY) * .3;
+      cursor.style.transform = `translate(${currentX - 18}px,${currentY - 18}px)`;
+      if (Math.abs(x - currentX) > .15 || Math.abs(y - currentY) > .15) frame = requestAnimationFrame(tick);
+    };
+    root.addEventListener("pointermove", move); root.addEventListener("pointerleave", leave);
     return () => { root.removeEventListener("pointermove", move); root.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); cursor.classList.remove("show"); cursor.dataset.mode = ""; cursor.dataset.shot = ""; };
-  }, [active, rootRef]);
+  }, [active, reduced, rootRef]);
   return <div ref={cursorRef} className="cursor" aria-hidden="true"><span /></div>;
 }
 
@@ -1128,13 +1273,16 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const [roomTransition, setRoomTransition] = useState(false);
   const [roomOrigin, setRoomOrigin] = useState({ x: 0, y: 0 });
   const [chapter, setChapter] = useState("index");
+  const [languageHintDismissed, setLanguageHintDismissed] = useState(false);
   const onImageClose = useCallback(() => setImageEntry(null), []);
   const switchLanguage = useCallback((nextLanguage: "en" | "zh") => {
     if (languageWipe) return;
+    setLanguageHintDismissed(true);
     if (reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setLanguage(nextLanguage); return; }
     setLanguageWipe(nextLanguage);
-    languageTimerRef.current = window.setTimeout(() => { setLanguage(nextLanguage); languageTimerRef.current = null; }, 1100);
-    languageFinishTimerRef.current = window.setTimeout(() => { setLanguageWipe(null); languageFinishTimerRef.current = null; }, 1800);
+    // Change the copy after the brush has covered the page, before the wash lifts.
+    languageTimerRef.current = window.setTimeout(() => { setLanguage(nextLanguage); languageTimerRef.current = null; }, 730);
+    languageFinishTimerRef.current = window.setTimeout(() => { setLanguageWipe(null); languageFinishTimerRef.current = null; }, 1250);
   }, [languageWipe, reduced, setLanguage]);
   const projects = featuredEntries.length ? featuredEntries : allProjectEntries.slice(0, 3);
   const carouselSlides = projects.length > 1
@@ -1236,10 +1384,12 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   useEffect(() => {
     if (!active || reduced) return;
     const pendulums = badgeRefs.current.map((element, index) => element ? { element, index, x: 0, v: 0, goal: 0, seen: false } : null).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
-    const enter = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType === "mouse") { p.v += 108; p.goal = 3; } };
-    const move = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType !== "mouse") return; const r = p.element.getBoundingClientRect(); p.goal = CLAMP((event.clientX - r.left - r.width / 2) / r.width * 15, -8, 8); };
-    const leave = (p: typeof pendulums[number]) => () => { p.goal = 0; p.v -= 42; };
-    const click = (p: typeof pendulums[number]) => () => { p.v += p.index % 2 ? 65 : -65; };
+    let frame = 0, previous = performance.now();
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(tick); };
+    const enter = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType === "mouse") { p.v += 108; p.goal = 3; schedule(); } };
+    const move = (p: typeof pendulums[number]) => (event: PointerEvent) => { if (event.pointerType !== "mouse") return; const r = p.element.getBoundingClientRect(); p.goal = CLAMP((event.clientX - r.left - r.width / 2) / r.width * 15, -8, 8); schedule(); };
+    const leave = (p: typeof pendulums[number]) => () => { p.goal = 0; p.v -= 42; schedule(); };
+    const click = (p: typeof pendulums[number]) => () => { p.v += p.index % 2 ? 65 : -65; schedule(); };
     const listeners = pendulums.map((p) => {
       const onEnter = enter(p), onMove = move(p), onLeave = leave(p), onClick = click(p);
       p.element.addEventListener("pointerenter", onEnter);
@@ -1248,18 +1398,33 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       p.element.addEventListener("click", onClick);
       return { p, onEnter, onMove, onLeave, onClick };
     });
-    let frame = 0, previous = performance.now();
     const tick = (now: number) => {
+      frame = 0;
       const dt = Math.min(.05, (now - previous) / 1000 || .016); previous = now;
+      let moving = false;
       for (const p of pendulums) {
-        const r = p.element.getBoundingClientRect();
-        if (r.top < window.innerHeight && r.bottom > 0) { if (!p.seen) { p.seen = true; p.v = 45 + p.index * 17; } p.v += (64 * (p.goal - p.x) - 7.8 * p.v) * dt; p.x += p.v * dt; p.element.style.setProperty("--swing", `${p.x.toFixed(2)}deg`); }
-        else { p.seen = false; p.x = p.v = 0; p.element.style.setProperty("--swing", "0deg"); }
+        if (!p.seen) continue;
+        p.v += (64 * (p.goal - p.x) - 7.8 * p.v) * dt; p.x += p.v * dt;
+        if (Math.abs(p.goal - p.x) < .02 && Math.abs(p.v) < .15) { p.x = p.goal; p.v = 0; }
+        else moving = true;
+        p.element.style.setProperty("--swing", `${p.x.toFixed(2)}deg`);
       }
-      if (active) frame = requestAnimationFrame(tick);
+      if (moving) schedule();
     };
-    frame = requestAnimationFrame(tick);
+    const root = rootRef.current;
+    const syncVisibility = () => {
+      const bounds = root?.getBoundingClientRect();
+      for (const p of pendulums) {
+        const rect = p.element.getBoundingClientRect();
+        const visible = rect.top < (bounds?.bottom ?? window.innerHeight) && rect.bottom > (bounds?.top ?? 0);
+        if (visible && !p.seen) { p.seen = true; p.v = 45 + p.index * 17; schedule(); }
+        else if (!visible && p.seen) { p.seen = false; p.x = p.v = 0; p.element.style.setProperty("--swing", "0deg"); }
+      }
+    };
+    root?.addEventListener("scroll", syncVisibility, { passive: true });
+    window.addEventListener("resize", syncVisibility); syncVisibility();
     return () => {
+      root?.removeEventListener("scroll", syncVisibility); window.removeEventListener("resize", syncVisibility);
       cancelAnimationFrame(frame);
       listeners.forEach(({ p, onEnter, onMove, onLeave, onClick }) => {
         p.element.removeEventListener("pointerenter", onEnter);
@@ -1269,7 +1434,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         p.element.style.removeProperty("--swing");
       });
     };
-  }, [active, reduced, projects.length]);
+  }, [active, reduced, projects.length, rootRef]);
 
   const scrollTo = (id: string) => onNavigate(id);
   const navItems = [["works", language === "zh" ? "作品" : "Works"], ["journal", language === "zh" ? "手记" : "Journal"], ["experience", language === "zh" ? "实习" : "Experience"], ["education", language === "zh" ? "教育" : "Education"]] as const;
@@ -1442,7 +1607,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
             <a className="nav-logo" href="#index" aria-label="Four Hearts" data-cursor="clover" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
           </div>
           <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} data-cursor="nav" aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
-          <div className="nav-right"><LanguageSwitch mode="toggle" className="v9-language" onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} disabled={roomTransition} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗</b></span></button></div>
+          <div className="nav-right"><LanguageSwitch mode="toggle" className={`v9-language${chapter !== "index" ? " is-away" : ""}${languageHintDismissed ? " has-switched" : ""}`} onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} disabled={roomTransition} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗</b></span></button></div>
         </div>
       </header>
       <section id="index" className="wrap hero">
