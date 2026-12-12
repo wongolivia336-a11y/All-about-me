@@ -368,7 +368,12 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
       const s = stateRef.current;
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
         event.preventDefault(); focusLeaf((s.active + (["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : 3)) % 4);
-      } else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); focusLeaf(s.active, !s.pinned); }
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        const leaf = (event.target as Element).closest<SVGElement>("[data-leaf]");
+        const index = leaf ? Number(leaf.getAttribute("data-leaf")) : s.active;
+        focusLeaf(index, !(s.pinned && s.active === index));
+      }
     };
     const onStageEnter = (event: PointerEvent) => { if (event.pointerType === "mouse") { if (hoverTimerId !== null) clearTimeout(hoverTimerId); stateRef.current.hovered = true; state(); } };
     const onStageLeave = () => {
@@ -500,19 +505,21 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
             {paths.map((path, index) => {
               const angle = [-135, -45, 135, 45][index] * Math.PI / 180;
               const dx = Math.cos(angle), dy = Math.sin(angle);
+              const [labelX, labelY] = [[-38, -52], [51, -38], [-52, 37], [37, 51]][index];
               const vein = `M${dx * 6} ${dy * 6} Q${dx * 37 - dy * 6} ${dy * 37 + dx * 6} ${dx * 73} ${dy * 73} M${dx * 37} ${dy * 37} L${dx * 57 - dy * 20} ${dy * 57 + dx * 20} M${dx * 48} ${dy * 48} L${dx * 65 + dy * 17} ${dy * 65 - dx * 17}`;
               return <g key={path}>
+                <path d={path} className={`leaf-sticker-edge${pinned && activeLeaf === index ? " is-selected" : ""}`} aria-hidden="true" />
                 <path d={path} fill={`url(#leaf${index})`} data-leaf={index} role="button" tabIndex={0} aria-label={moduleLabels[index]} aria-pressed={pinned && activeLeaf === index} />
                 <path d={path} className="leaf-print" fill={`url(#v9-leaf-dots-${textureId})`} pointerEvents="none" aria-hidden="true" />
                 <path d={vein} className="leaf-vein" pointerEvents="none" aria-hidden="true" />
-                <text className="petal-text" x={Math.cos(angle) * 53} y={Math.sin(angle) * 53} textAnchor="middle" dominantBaseline="central">{moduleLabels[index]}</text>
+                <text className="petal-text" x={labelX} y={labelY} textAnchor="middle" dominantBaseline="central">{moduleLabels[index]}</text>
               </g>;
             })}
           </g>
         </svg>
       </div>
       <div ref={previewRef} className="preview" data-pinned={pinned ? "true" : undefined}>
-        <svg className="preview-shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 17C20 8 31 9 40 12C49 5 60 7 66 13C77 8 90 13 91 24C101 31 96 42 91 48C101 59 94 70 84 72C83 85 71 91 60 85C50 94 38 90 34 82C21 87 10 79 13 67C2 61 4 49 10 43C3 34 5 23 12 17Z" /><path className="preview-shape-echo" d="M14 20C23 11 32 12 41 15C50 8 59 10 65 16C77 11 87 16 88 26C97 32 93 42 88 48C97 59 91 68 81 70C80 82 70 87 60 82C50 90 40 86 36 79C23 83 13 76 16 66C6 60 8 50 13 44C6 35 8 26 14 20Z" /></svg>
+        <svg className="preview-shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 17C20 8 31 9 40 12C49 5 60 7 66 13C77 8 90 13 91 24C101 31 96 42 91 48C101 59 94 70 84 72C83 85 71 91 60 85C50 94 38 90 34 82C21 87 10 79 13 67C2 61 4 49 10 43C3 34 5 23 12 17Z" /></svg>
         <div className="preview-top"><span id="pnum">0{activeLeaf + 1} / 04</span><button id="unpin" type="button" data-cursor="clover" aria-label={language === "zh" ? "取消固定" : "Unpin preview"} onClick={() => { stateRef.current.pinned = false; setPinned(false); }}>×</button></div>
         <h2 id="pname">{moduleLabels[activeLeaf]}</h2><p id="pdesc">{activeLeaf < 2 ? moduleText : module.description}</p>
         <svg className="doodle" viewBox="0 0 72 44" aria-hidden="true"><path d={DOODLES[activeLeaf]} /></svg>
@@ -737,9 +744,10 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   const [hoverOpen, setHoverOpen] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const [pinnedOpen, setPinnedOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const pocketRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
-  const open = hoverOpen || focusWithin || pinnedOpen;
+  const open = hoverOpen || (focusWithin && !dismissed) || pinnedOpen;
   const labels: Record<string, { zh: string; en: string }> = {
     index: { zh: "首页", en: "Index" },
     works: { zh: "作品", en: "Works" },
@@ -778,6 +786,7 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   const onPointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse") return;
     if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    setDismissed(false);
     setHoverOpen(true);
   };
   const onPointerLeave = () => {
@@ -803,7 +812,7 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
       data-open={open ? "true" : undefined}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
-      onFocusCapture={() => setFocusWithin(true)}
+      onFocusCapture={() => { setDismissed(false); setFocusWithin(true); }}
       onBlurCapture={(event) => setFocusWithin(Boolean(event.relatedTarget && pocketRef.current?.contains(event.relatedTarget as Node)))}
     >
       <section className="v9-sticker-pocket__tray" id="v9-sticker-pocket-tray" aria-label={language === "zh" ? "已收集的贴纸" : "Collected stickers"} hidden={!open}>
@@ -822,7 +831,7 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
           })}
         </div> : <p className="v9-sticker-pocket__empty">{language === "zh" ? "继续向下浏览，贴纸会一枚枚收进来。" : "Keep scrolling and the stickers will find their way in."}</p>}
       </section>
-      <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-expanded={open} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `贴纸口袋，已收集 ${collected.length} / ${total}` : `Sticker pocket, ${collected.length} of ${total} collected`} title={language === "zh" ? "打开贴纸口袋" : "Open sticker pocket"} onClick={() => setPinnedOpen((value) => !value)}>
+      <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-expanded={open} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `贴纸口袋，已收集 ${collected.length} / ${total}` : `Sticker pocket, ${collected.length} of ${total} collected`} title={language === "zh" ? "打开贴纸口袋" : "Open sticker pocket"} onClick={() => { if (pinnedOpen) { setPinnedOpen(false); setHoverOpen(false); setDismissed(true); } else { setDismissed(false); setPinnedOpen(true); } }}>
         <span className="v9-sticker-pocket__mark" aria-hidden="true"><svg viewBox="-100 -100 200 200"><use href="#clover" /></svg></span>
         <span className="v9-sticker-pocket__label">{language === "zh" ? "贴纸收集" : "Sticker archive"}</span>
         <span className="v9-sticker-pocket__count" aria-live="polite">{String(collected.length).padStart(2, "0")} <i>/</i> {String(total).padStart(2, "0")}</span>
@@ -894,7 +903,7 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
       const range = Math.max(1, section.offsetHeight - sticky.offsetHeight);
       progress = SAT((top - (sectionBounds.top - rootBounds.top)) / range);
       const goal = progress * 6; if (!initialized) { pose = goal; initialized = true; } else pose += (goal - pose) * (1 - Math.exp(-15 * dt));
-      const position = pose, k = Math.min(6, Math.floor(position)), local = position - k, mix = EASE(local), next = Math.min(6, k + 1), chapterIndex = mix > .5 ? next : k;
+      const position = pose, k = Math.min(6, Math.floor(position)), local = position - k, mix = EASE(SAT((local - .55) / .45)), next = Math.min(6, k + 1), chapterIndex = mix > .5 ? next : k;
       if (chapter !== chapterIndex) {
         chapter = chapterIndex; setCurrentChapter(chapterIndex);
         const chapterNumber = root.querySelector<HTMLElement>("#chapter-num");
@@ -950,7 +959,7 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
         <div id="stickers" className="sticker-field" aria-hidden="true" />
         <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter].label[language]}</span><button className="cine-skip" type="button" data-cursor="link" onClick={onSkip}>{language === "zh" ? "跳至页尾 ↓" : "Skip to footer ↓"}</button></div>
         <div className="cine-reel">
-          {SHOTS.map((shot, index) => <article key={shot.label.en} className={`cine-shot s${index}`} aria-hidden={index !== currentChapter} style={{ opacity: index === 0 ? 1 : undefined }}><div className="shot-kicker">{shot.kicker[language]}</div><h2>{shot.title[language]}</h2><p>{shot.copy[language]}</p>{index === 3 && <><span className="cine-annotation a">{language === "zh" ? "人" : "People"}</span><span className="cine-annotation b">{language === "zh" ? "技术" : "Technology"}</span><span className="cine-annotation c">{language === "zh" ? "情境" : "Context"}</span><span className="cine-annotation d">{language === "zh" ? "体验" : "Experience"}</span></>}</article>)}
+          {SHOTS.map((shot, index) => <article key={shot.label.en} className={`cine-shot s${index}`} aria-hidden={!reduced && index !== currentChapter} style={{ opacity: index === 0 ? 1 : undefined }}><div className="shot-kicker">{shot.kicker[language]}</div><h2>{shot.title[language]}</h2><p>{shot.copy[language]}</p>{index === 3 && <><span className="cine-annotation a">{language === "zh" ? "人" : "People"}</span><span className="cine-annotation b">{language === "zh" ? "技术" : "Technology"}</span><span className="cine-annotation c">{language === "zh" ? "情境" : "Context"}</span><span className="cine-annotation d">{language === "zh" ? "体验" : "Experience"}</span></>}</article>)}
         </div>
         <div className="cine-bottom"><span id="chapter-num">01 / 07</span><span className="cine-progress"><b id="prog" /></span><div className="cine-steps" aria-label={language === "zh" ? "理念章节导航" : "Manifesto chapters"}>{SHOTS.map((shot, index) => <button key={shot.label.en} className="cine-dot" type="button" data-cursor="nav" aria-label={shot.label[language]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => scrollToChapter(index)}>{String(index + 1).padStart(2, "0")}</button>)}</div><span>{language === "zh" ? "FOUR HEARTS / 持续流动" : "FOUR HEARTS / STILL IN MOTION"}</span></div>
       </div>
@@ -1001,6 +1010,8 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const { language, setLanguage, copy } = useLanguage();
   const reduced = useReducedMotion();
   const [languageWipe, setLanguageWipe] = useState<"en" | "zh" | null>(null);
+  const languageTimerRef = useRef<number | null>(null);
+  useEffect(() => () => { if (languageTimerRef.current !== null) window.clearTimeout(languageTimerRef.current); }, []);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const glideFrameRef = useRef(0);
   const journalRef = useRef<HTMLDivElement | null>(null);
@@ -1014,8 +1025,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const onImageClose = useCallback(() => setImageEntry(null), []);
   const switchLanguage = useCallback((nextLanguage: "en" | "zh") => {
     if (languageWipe) return;
-    setLanguage(nextLanguage);
-    if (!reduced && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setLanguageWipe(nextLanguage);
+    if (reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setLanguage(nextLanguage); return; }
+    setLanguageWipe(nextLanguage);
+    languageTimerRef.current = window.setTimeout(() => { setLanguage(nextLanguage); languageTimerRef.current = null; }, 520);
   }, [languageWipe, reduced, setLanguage]);
   const projects = featuredEntries.length ? featuredEntries : allProjectEntries.slice(0, 3);
   const carouselSlides = projects.length > 1
@@ -1416,7 +1428,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { setSectionDialog(null); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗</span></button></li>)}
         </ol>
       </IndexDialog>
-      {roomTransition && <RoomEntryTransition origin={roomOrigin} label={copy.enterRoom} onFinish={() => { setRoomTransition(false); onRoomOpen(); }} />}
+      {roomTransition && <RoomEntryTransition origin={roomOrigin} label={copy.enterRoom} onStart={onRoomOpen} onFinish={() => setRoomTransition(false)} />}
       {languageWipe && createPortal(
         <div className="v9-language-wipe" data-language={languageWipe} aria-hidden="true" onAnimationEnd={(event) => { if (event.target === event.currentTarget) setLanguageWipe(null); }} onWheel={(event) => event.preventDefault()}>
           <span className="v9-language-wipe__wash" />

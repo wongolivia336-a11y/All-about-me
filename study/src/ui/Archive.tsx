@@ -182,12 +182,14 @@ function ProjectDetail({
   entry,
   detailRef,
   onBack,
+  backLabel,
   transition,
   origin,
 }: {
   entry: ArchiveEntry;
   detailRef: RefObject<HTMLElement | null>;
   onBack: () => void;
+  backLabel?: string;
   transition: "entering" | "entered" | "exiting";
   origin: { x: number; y: number };
 }) {
@@ -237,7 +239,7 @@ function ProjectDetail({
       <div className="archive__project-toolbar">
         <LanguageSwitch className="archive__language" />
         <button className="archive__back" type="button" onClick={onBack}>
-          <span aria-hidden="true">←</span><span>{copy.backToWorld}</span>
+          <span aria-hidden="true">←</span><span>{backLabel ?? copy.backToWorld}</span>
         </button>
       </div>
       <div className="archive__project-grid">
@@ -325,6 +327,8 @@ export function Archive({
   const projectReturnTarget = useRef<{ entryId: string; context: string } | null>(null);
   const projectReturnScrollTop = useRef<number | null>(null);
   const projectReturnFocusTop = useRef<number | null>(null);
+  const indexProjectBackdrop = useRef(!initialFocused && !showThemeArchive);
+  const projectFromQuickRead = useRef(false);
   const previousProjectId = useRef(selectedProjectId);
   const previousJournalId = useRef(journalId);
   const journalReturnFocus = useRef<HTMLElement | null>(null);
@@ -555,6 +559,8 @@ export function Archive({
   };
 
   const openProject = (entry: ArchiveEntry, origin?: ThemeZoomOrigin) => {
+    indexProjectBackdrop.current = viewMode !== "focused" && !showThemeArchive;
+    projectFromQuickRead.current = Boolean(quickReadId);
     if (closeProjectTimer.current !== null) window.clearTimeout(closeProjectTimer.current);
     previousRouteProjectId.current = projectId;
     const activeElement = document.activeElement;
@@ -591,7 +597,8 @@ export function Archive({
     }, reducedMotion ? 0 : 420);
   };
 
-  const worldFocused = viewMode === "focused" || showThemeArchive;
+  const keepIndexBehindProject = indexProjectBackdrop.current && Boolean(selectedProject || projectId || (projectTransition === "exiting" && !initialFocused));
+  const worldFocused = (viewMode === "focused" || showThemeArchive) && !keepIndexBehindProject;
 
   return (
     <>
@@ -826,29 +833,37 @@ export function Archive({
         )}
       </main>
       {quickReadId && (
-        <QuickReadPage
-          pageId={quickReadId}
-          entries={featuredEntries}
-          onBack={onQuickReadClose}
-          onNavigate={onQuickReadOpen}
-          onProjectOpen={openProject}
-        />
+        <div className={!worldFocused ? "v9-detail-layer" : undefined} aria-hidden={selectedProject ? true : undefined} inert={Boolean(selectedProject)} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) onQuickReadClose(); }}>
+          <QuickReadPage
+            pageId={quickReadId}
+            backLabel={!worldFocused ? (language === "zh" ? "返回首页" : "Back to Index") : undefined}
+            entries={featuredEntries}
+            onBack={onQuickReadClose}
+            onNavigate={onQuickReadOpen}
+            onProjectOpen={openProject}
+          />
+        </div>
       )}
       {journalArticle && (
-        <JournalReader
-          article={journalArticle}
-          origin={journalOrigin}
-          onBack={onJournalClose}
-        />
+        <div className={!worldFocused ? "v9-detail-layer" : undefined} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) onJournalClose(); }} onKeyDown={(event) => { if (!worldFocused && event.key === "Escape") onJournalClose(); }}>
+          <JournalReader
+            article={journalArticle}
+            origin={journalOrigin}
+            onBack={onJournalClose}
+          />
+        </div>
       )}
       {selectedProject && (
-        <ProjectDetail
-          entry={selectedProject}
-          detailRef={detailRef}
-          onBack={closeProject}
-          transition={projectTransition}
-          origin={projectOrigin}
-        />
+        <div className={!worldFocused ? "v9-detail-layer" : undefined} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) closeProject(); }}>
+          <ProjectDetail
+            entry={selectedProject}
+            detailRef={detailRef}
+            onBack={closeProject}
+            backLabel={!worldFocused ? (projectFromQuickRead.current ? (language === "zh" ? "返回快速阅读" : "Back to Quick Read") : (language === "zh" ? "返回首页" : "Back to Index")) : undefined}
+            transition={projectTransition}
+            origin={projectOrigin}
+          />
+        </div>
       )}
     </>
   );
