@@ -4,6 +4,7 @@ import {
   useId,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
@@ -13,10 +14,12 @@ import type { ArchiveEntry } from "../data/library";
 import type { JournalArticle } from "../data/journal";
 import type { QuickReadPageId } from "../data/quickRead";
 import { projectText, themeText, useLanguage } from "../i18n";
-import { GITHUB_USER } from "../data/links";
+import { CONTACT_EMAIL, GITHUB_USER } from "../data/links";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { ContactLinks } from "./ContactLinks";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { IndexDialog, IndexFooterClover, IndexSectionAction, RoomEntryTransition } from "./IndexV9Interactions";
+import "./IndexV9Interactions.css";
 
 type RootRef = RefObject<HTMLElement | null>;
 const PATHS = [
@@ -501,7 +504,6 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
               return <g key={path}>
                 <path d={path} fill={`url(#leaf${index})`} data-leaf={index} role="button" tabIndex={0} aria-label={moduleLabels[index]} aria-pressed={pinned && activeLeaf === index} />
                 <path d={path} className="leaf-print" fill={`url(#v9-leaf-dots-${textureId})`} pointerEvents="none" aria-hidden="true" />
-                <path d={path} className="leaf-edge-doodle" pointerEvents="none" aria-hidden="true" />
                 <path d={vein} className="leaf-vein" pointerEvents="none" aria-hidden="true" />
                 <text className="petal-text" x={Math.cos(angle) * 53} y={Math.sin(angle) * 53} textAnchor="middle" dominantBaseline="central">{moduleLabels[index]}</text>
               </g>;
@@ -519,7 +521,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
           <span>{module.title}</span>
         </div>
         <div id="preview-tags" className="preview-tags">{module.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}</div>
-        <button id="pin" type="button" data-cursor="link" onClick={() => { const s = stateRef.current; s.pinned = !s.pinned; setPinned(s.pinned); }}>{language === "zh" ? "固定预览 +" : "Pin preview +"}</button><span className="curl" aria-hidden="true" />
+        <span className="curl" aria-hidden="true" />
       </div>
     </div>
   );
@@ -732,8 +734,12 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   reduced: boolean;
 }) {
   const { language } = useLanguage();
-  const [open, setOpen] = useState(false);
+  const [hoverOpen, setHoverOpen] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  const [pinnedOpen, setPinnedOpen] = useState(false);
   const pocketRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const open = hoverOpen || focusWithin || pinnedOpen;
   const labels: Record<string, { zh: string; en: string }> = {
     index: { zh: "首页", en: "Index" },
     works: { zh: "作品", en: "Works" },
@@ -746,21 +752,44 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   const fraction = total ? collected.length / total : 0;
 
   useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => { if (!pocketRef.current?.contains(event.target as Node)) setOpen(false); };
-    const keyboard = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    const outside = (event: PointerEvent) => {
+      if (pocketRef.current?.contains(event.target as Node)) return;
+      setPinnedOpen(false);
+      setHoverOpen(false);
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setPinnedOpen(false);
+      setHoverOpen(false);
+      setFocusWithin(false);
+    };
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("keydown", keyboard);
     return () => {
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("keydown", keyboard);
     };
-  }, [open]);
+  }, []);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+  }, []);
+
+  const onPointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") return;
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    setHoverOpen(true);
+  };
+  const onPointerLeave = () => {
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => setHoverOpen(false), 140);
+  };
 
   const returnToSticker = (item: CollectedSticker) => {
     const root = rootRef.current;
     if (!root) return;
-    setOpen(false);
+    setPinnedOpen(false);
+    setHoverOpen(false);
     root.scrollTo({
       top: CLAMP(item.returnScrollTop, 0, Math.max(0, root.scrollHeight - root.clientHeight)),
       behavior: reduced ? "instant" : "smooth",
@@ -768,7 +797,15 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   };
 
   return (
-    <div ref={pocketRef} className="v9-sticker-pocket" data-open={open ? "true" : undefined}>
+    <div
+      ref={pocketRef}
+      className="v9-sticker-pocket"
+      data-open={open ? "true" : undefined}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+      onFocusCapture={() => setFocusWithin(true)}
+      onBlurCapture={(event) => setFocusWithin(Boolean(event.relatedTarget && pocketRef.current?.contains(event.relatedTarget as Node)))}
+    >
       <section className="v9-sticker-pocket__tray" id="v9-sticker-pocket-tray" aria-label={language === "zh" ? "已收集的贴纸" : "Collected stickers"} hidden={!open}>
         <div className="v9-sticker-pocket__heading">
           <span>{language === "zh" ? "收好的贴纸" : "Collected stickers"}</span>
@@ -785,7 +822,7 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
           })}
         </div> : <p className="v9-sticker-pocket__empty">{language === "zh" ? "继续向下浏览，贴纸会一枚枚收进来。" : "Keep scrolling and the stickers will find their way in."}</p>}
       </section>
-      <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-expanded={open} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `贴纸口袋，已收集 ${collected.length} / ${total}` : `Sticker pocket, ${collected.length} of ${total} collected`} title={language === "zh" ? "打开贴纸口袋" : "Open sticker pocket"} onClick={() => setOpen((value) => !value)}>
+      <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-expanded={open} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `贴纸口袋，已收集 ${collected.length} / ${total}` : `Sticker pocket, ${collected.length} of ${total} collected`} title={language === "zh" ? "打开贴纸口袋" : "Open sticker pocket"} onClick={() => setPinnedOpen((value) => !value)}>
         <span className="v9-sticker-pocket__mark" aria-hidden="true"><svg viewBox="-100 -100 200 200"><use href="#clover" /></svg></span>
         <span className="v9-sticker-pocket__label">{language === "zh" ? "贴纸收集" : "Sticker archive"}</span>
         <span className="v9-sticker-pocket__count" aria-live="polite">{String(collected.length).padStart(2, "0")} <i>/</i> {String(total).padStart(2, "0")}</span>
@@ -856,8 +893,8 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
       const sectionBounds = section.getBoundingClientRect(), rootBounds = root.getBoundingClientRect(), top = parseFloat(getComputedStyle(sticky).top) || 0;
       const range = Math.max(1, section.offsetHeight - sticky.offsetHeight);
       progress = SAT((top - (sectionBounds.top - rootBounds.top)) / range);
-      const goal = progress * 6; if (!initialized) { pose = goal; initialized = true; } else pose += (goal - pose) * (1 - Math.exp(-13 * dt));
-      const position = pose, k = Math.min(6, Math.floor(position)), local = position - k, mix = EASE((local - .15) / .70), next = Math.min(6, k + 1), chapterIndex = mix > .5 ? next : k;
+      const goal = progress * 6; if (!initialized) { pose = goal; initialized = true; } else pose += (goal - pose) * (1 - Math.exp(-15 * dt));
+      const position = pose, k = Math.min(6, Math.floor(position)), local = position - k, mix = EASE(local), next = Math.min(6, k + 1), chapterIndex = mix > .5 ? next : k;
       if (chapter !== chapterIndex) {
         chapter = chapterIndex; setCurrentChapter(chapterIndex);
         const chapterNumber = root.querySelector<HTMLElement>("#chapter-num");
@@ -950,10 +987,6 @@ interface IndexV9PageProps {
   featuredEntries: readonly ArchiveEntry[];
   allProjectEntries: readonly ArchiveEntry[];
   allProjects: ReactNode;
-  projectArchiveOpen: boolean;
-  projectArchiveToggleRef?: RefObject<HTMLButtonElement | null>;
-  onToggleProjectArchive: () => void;
-  onCloseProjectArchive: () => void;
   articles: readonly JournalArticle[];
   onProjectOpen: (entry: ArchiveEntry, origin?: ThemeZoomOrigin) => void;
   onQuickReadOpen: (page: QuickReadPageId) => void;
@@ -964,7 +997,7 @@ interface IndexV9PageProps {
   onNavigate: (id: string) => void;
 }
 
-export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntries, allProjects, projectArchiveOpen, projectArchiveToggleRef, onToggleProjectArchive, onCloseProjectArchive, articles, onProjectOpen, onQuickReadOpen, onJournalOpen, onRoomOpen, onRoomPreload, roomEntryRef, onNavigate }: IndexV9PageProps) {
+export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntries, allProjects, articles, onProjectOpen, onQuickReadOpen, onJournalOpen, onRoomOpen, onRoomPreload, roomEntryRef, onNavigate }: IndexV9PageProps) {
   const { language, setLanguage, copy } = useLanguage();
   const reduced = useReducedMotion();
   const [languageWipe, setLanguageWipe] = useState<"en" | "zh" | null>(null);
@@ -974,6 +1007,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const badgeRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [flipped, setFlipped] = useState(false);
   const [imageEntry, setImageEntry] = useState<ArchiveEntry | null>(null);
+  const [sectionDialog, setSectionDialog] = useState<"works" | "journal" | null>(null);
+  const [roomTransition, setRoomTransition] = useState(false);
+  const [roomOrigin, setRoomOrigin] = useState({ x: 0, y: 0 });
   const [chapter, setChapter] = useState("index");
   const onImageClose = useCallback(() => setImageEntry(null), []);
   const switchLanguage = useCallback((nextLanguage: "en" | "zh") => {
@@ -1118,7 +1154,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
 
   const scrollTo = (id: string) => onNavigate(id);
   const navItems = [["works", language === "zh" ? "作品" : "Works"], ["journal", language === "zh" ? "手记" : "Journal"], ["experience", language === "zh" ? "实习" : "Experience"], ["education", language === "zh" ? "教育" : "Education"]] as const;
-  const toggleAll = () => onToggleProjectArchive();
+  const startRoomEntry = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (roomTransition) return;
+    onRoomPreload();
+    if (reduced) { onRoomOpen(); return; }
+    const bounds = event.currentTarget.getBoundingClientRect();
+    setRoomOrigin({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height - 2 });
+    setRoomTransition(true);
+  };
   const getSlideIndex = (track: HTMLElement, cards: HTMLElement[]) => {
     if (!cards.length) return 0;
     const firstLeft = cards[0].offsetLeft;
@@ -1281,7 +1324,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
             <a className="nav-logo" href="#index" aria-label="Four Hearts" data-cursor="clover" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
           </div>
           <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} data-cursor="nav" aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
-          <div className="nav-right"><LanguageSwitch mode="toggle" className="v9-language" onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={onRoomOpen}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗</b></span></button></div>
+          <div className="nav-right"><LanguageSwitch mode="toggle" className="v9-language" onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} disabled={roomTransition} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗</b></span></button></div>
         </div>
       </header>
       <section id="index" className="wrap hero">
@@ -1303,18 +1346,17 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </section>
       <section id="works" className="wrap section">
         <span id="selected-works" className="section-anchor" aria-hidden="true" />
-        <div className="section-heading reveal"><h2>{language === "zh" ? "精选作品" : "Selected Works"}</h2><span className="line" /><button className="v9-all-toggle" type="button" data-cursor="link" ref={projectArchiveToggleRef} aria-expanded={projectArchiveOpen} aria-label={projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects} title={projectArchiveOpen ? copy.closeProjectArchive : copy.viewAllProjects} onClick={toggleAll}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{projectArchiveOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>}</svg></button></div>
+        <div className="section-heading reveal"><h2>{language === "zh" ? "精选作品" : "Selected Works"}</h2><span className="line" /><IndexSectionAction kind="works" label={language === "zh" ? "打开作品目录" : "Open project index"} onClick={() => setSectionDialog("works")} /></div>
         <div id="track" ref={trackRef} className="works-track" data-cursor="drag" role="region" aria-roledescription={language === "zh" ? "轮播" : "carousel"} aria-label={copy.selectedWorks} tabIndex={0}>
           {carouselSlides.map(({ entry, index, key }) => <WorkCard key={key} entry={entry} index={index} isLoopClone={key.startsWith("loop-")} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
           {!projects.length && <p className="track-hint">{copy.noPublicCover}</p>}
         </div>
         <div className="track-controls"><span className="track-hint"><i>↔</i><span>{language === "zh" ? "拖动浏览作品" : "Drag to explore projects"}</span><button type="button" className="quick-link" data-cursor="link" onClick={() => onQuickReadOpen("work")}>{language === "zh" ? "快速阅读 ↗" : "Quick Read ↗"}</button></span><div className="bars" aria-hidden="true">{projects.map((entry, index) => <i key={entry.id} className={index === 0 ? "on" : ""} />)}</div></div>
       </section>
-      {projectArchiveOpen && <section id="all-projects" className="archive__project-index wrap section"><div className="section-heading"><h2>{copy.allProjects}</h2><span className="line" /><button className="v9-all-toggle" type="button" data-cursor="link" onClick={onCloseProjectArchive}>{copy.closeProjectArchive}</button></div>{allProjects}</section>}
       <span className="wind-mark m1" aria-hidden="true">✳</span>
       <section id="journal" className="wrap section">
         <span className="wind-mark m2" aria-hidden="true">↗</span>
-        <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span></div>
+        <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span><IndexSectionAction kind="journal" label={language === "zh" ? "打开手记目录" : "Open Journal index"} onClick={() => setSectionDialog("journal")} /></div>
         <div ref={journalRef} className="journal-grid" role="region" aria-roledescription={language === "zh" ? "横向浏览" : "horizontal card scroller"} aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
           <span className="thread" style={{ width: `${Math.max(1000, journalList.length * 210)}px` }} aria-hidden="true" />
           {journalList.map((article, index) => <JournalNote key={article.id} article={article} index={index} onOpen={onJournalOpen} />)}
@@ -1323,7 +1365,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <section className="wrap section records">
         <span className="wind-mark m3" aria-hidden="true">{`{ · }`}</span>
         <article id="experience" className="record">
-          <div className="section-heading reveal"><h2>{language === "zh" ? "实习" : "Internship"}</h2><span className="line" /></div>
+          <div className="section-heading reveal"><h2>{language === "zh" ? "实习" : "Internship"}</h2><span className="line" /><IndexSectionAction kind="experience" label={language === "zh" ? "打开实习档案" : "Open experience archive"} onClick={() => onQuickReadOpen("experience")} /></div>
           <div className="record-content record-rail experience-rail">
             <ImageAwareBadge index={0} flipped={flipped} buttonRef={setExperienceBadgeRef} details={language === "zh" ? "参与 AI 产品界面与 Agent 工作流原型设计，关注信息如何被整理、审阅与交接。" : "Worked across AI product UI and agent workflow prototypes, with attention to how information is organized, reviewed and handed off."} onFlip={() => setFlipped((value) => !value)} onOpen={() => onQuickReadOpen("experience")} />
             <BadgePlaceholder />
@@ -1331,7 +1373,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           </div>
         </article>
         <article id="education" className="record">
-          <div className="section-heading reveal"><h2>{language === "zh" ? "教育" : "Education"}</h2><span className="line" /></div>
+          <div className="section-heading reveal"><h2>{language === "zh" ? "教育" : "Education"}</h2><span className="line" /><IndexSectionAction kind="education" label={language === "zh" ? "打开教育档案" : "Open education archive"} onClick={() => onQuickReadOpen("education")} /></div>
           <div className="record-content record-rail folder-rail">
             <EducationFolder
               title={language === "zh" ? "同济大学" : "Tongji University"}
@@ -1362,12 +1404,19 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </section>
       <Manifesto rootRef={rootRef} active={active} onSkip={() => scrollTo("closing")} />
       <footer id="closing" className="wrap footer">
-        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "好奇心还会带我去别处。" : "Still following my curiosity."}</div><h2>{language === "zh" ? "下次再见。" : <>See you<br /><i>around.</i></>}</h2><p className="footer-about">{language === "zh" ? "谢谢你看到这里。我还会继续往外看；做过的事和暂时想不通的部分，也会慢慢放回这里。" : "Thanks for reading this far. I’ll keep looking around, and bring back what I make—and what I’m still figuring out."}</p></div><BrandMark variant="color" className="footer-clover" /></div>
-        <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><button className="footer-back-top" type="button" data-cursor="link" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("index")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
+        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "好奇心还会带我去别处。" : "Still following my curiosity."}</div><h2>{language === "zh" ? "下次再见。" : <>See you<br /><i>around.</i></>}</h2><p className="footer-about">{language === "zh" ? "谢谢你看到这里。我还会继续往外看；做过的事和暂时想不通的部分，也会慢慢放回这里。" : "Thanks for reading this far. I’ll keep looking around, and bring back what I make—and what I’m still figuring out."}</p></div><IndexFooterClover label={language === "zh" ? "转一转四叶草" : "Turn the Four Hearts mark"}><BrandMark variant="color" className="footer-clover-art" /></IndexFooterClover></div>
+        <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><a className="footer-contact" href={`mailto:${CONTACT_EMAIL}`} data-cursor="link"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6" /></svg><span>{language === "zh" ? "写信给我" : "Write me a note"}</span></a><button className="footer-back-top" type="button" data-cursor="link" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("index")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
       </footer>
       <StickerCanvas rootRef={rootRef} active={active} />
       <SiteCursor rootRef={rootRef} active={active} />
       {imageEntry && <ImageDialog entry={imageEntry} onClose={onImageClose} />}
+      <IndexDialog open={sectionDialog === "works"} eyebrow={language === "zh" ? "作品 / 目录" : "WORKS / INDEX"} title={language === "zh" ? "项目目录" : "Project index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => setSectionDialog(null)}><div onClickCapture={(event) => { if (event.target instanceof Element && event.target.closest("button, a")) setSectionDialog(null); }}>{allProjects}</div></IndexDialog>
+      <IndexDialog open={sectionDialog === "journal"} eyebrow={language === "zh" ? "手记 / 目录" : "JOURNAL / INDEX"} title={language === "zh" ? "手记目录" : "Journal index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => setSectionDialog(null)}>
+        <ol className="v9-journal-index">
+          {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { setSectionDialog(null); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗</span></button></li>)}
+        </ol>
+      </IndexDialog>
+      {roomTransition && <RoomEntryTransition origin={roomOrigin} label={copy.enterRoom} onFinish={() => { setRoomTransition(false); onRoomOpen(); }} />}
       {languageWipe && createPortal(
         <div className="v9-language-wipe" data-language={languageWipe} aria-hidden="true" onAnimationEnd={(event) => { if (event.target === event.currentTarget) setLanguageWipe(null); }} onWheel={(event) => event.preventDefault()}>
           <span className="v9-language-wipe__wash" />
@@ -1378,4 +1427,3 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     </div>
   );
 }
-
