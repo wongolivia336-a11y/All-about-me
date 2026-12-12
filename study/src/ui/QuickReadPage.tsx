@@ -5,12 +5,15 @@ import { projectText, themeText, useLanguage } from "../i18n";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ExperienceBadgeScene, type BadgeItem } from "./ExperienceBadgeScene";
+import { EducationArchive } from "./EducationArchive";
+import type { EducationFolderId } from "../data/education";
 import "./QuickReadPage.css";
 
 const pageIndex: Record<QuickReadPageId, number> = { experience: 1, education: 2, work: 3 };
 
 type QuickReadPageProps = {
   pageId: QuickReadPageId;
+  educationFolder?: EducationFolderId;
   backLabel?: string;
   entries: ArchiveEntry[];
   onBack: () => void;
@@ -65,119 +68,6 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
         <p className="quick-read-page__badge-role">{active.role}</p>
         <p>{active.description}</p>
         {active.placeholder && <span className="quick-read-page__pending">{zh ? "待补充" : "DETAILS TO COME"}</span>}
-      </article>
-    </div>
-  );
-}
-
-function EducationPage({ language }: { language: "en" | "zh" }) {
-  const [selected, setSelected] = useState(0);
-  const folderInteractionRef = useRef(false);
-  const [folderOpen, setFolderOpen] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  const [sheetPulled, setSheetPulled] = useState(false);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let timer = 0;
-    const frame = window.requestAnimationFrame(() => {
-      timer = window.setTimeout(() => {
-        if (!folderInteractionRef.current) setFolderOpen(true);
-      }, 160);
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
-    };
-  }, []);
-  const zh = language === "zh";
-  const folios = zh
-    ? [
-        { kind: "degree", title: "同济大学", subtitle: "人工智能与数据设计", meta: "研究生 · 设计创意学院", note: "本科主修工业设计，辅修汉语言文学。研究生阶段转向 AI 与数据设计。", mark: "§", visual: "/visuals/quick-read/education/ai-data-design.png" },
-        { kind: "field", title: "Gamma QGIS", subtitle: "大学路 · 街道智能体", meta: "Grasshopper / 空间研究", note: "围绕大学路展开街道空间与智能体的概念探索；具体调研材料可以补充进这本田野笔记。", mark: "↗", visual: "/visuals/quick-read/education/university-road-agents.png" },
-        { kind: "paper", title: "论文与调研", subtitle: "留给下一份研究档案", meta: "论文题目与年份待补", note: "这里预留给论文、课程研究或田野调研。补上题目、方法与一张关键图表，就能成为完整的第三份档案。", mark: "＋", pending: true, visual: "/visuals/quick-read/education/paper-field-notes.png" },
-      ]
-    : [
-        { kind: "degree", title: "Tongji University", subtitle: "AI & Data Design", meta: "Graduate study · College of Design and Innovation", note: "Undergraduate study in Industrial Design, with a minor in Chinese Language and Literature; graduate work in AI and Data Design.", mark: "§", visual: "/visuals/quick-read/education/ai-data-design.png" },
-        { kind: "field", title: "Gamma QGIS", subtitle: "University Road · street agents", meta: "Grasshopper / spatial research", note: "A concept exploration of street space and urban agents around University Road. Field materials can be added to this notebook later.", mark: "↗", visual: "/visuals/quick-read/education/university-road-agents.png" },
-        { kind: "paper", title: "Papers & field notes", subtitle: "Room for another research folio", meta: "Title and year to be added", note: "Reserved for a thesis, course research or field study. Add a title, method and one key diagram to complete the third folio.", mark: "+", pending: true, visual: "/visuals/quick-read/education/paper-field-notes.png" },
-      ];
-  const active = folios[selected];
-
-  return (
-    <div className="quick-read-page__content quick-read-page__content--education">
-      <div className="quick-read-page__intro">
-        <p className="quick-read-page__eyebrow">02 / {zh ? "教育经历 · 研究档案" : "EDUCATION · RESEARCH FOLIOS"}</p>
-        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "把教育经历，摊开成三份研究资料。" : "Education, opened as three research folios."}</h1>
-        <p>{zh ? "一页写学习路径，一页放空间调研，一页留给论文与新的问题。" : "One folio for the path of study, one for spatial inquiry, and one waiting for a paper or a new question."}</p>
-      </div>
-
-      <div className="quick-read-page__folios" role="group" aria-label={zh ? "选择一份教育与研究档案" : "Choose an education and research folio"}>
-        {folios.map((folio, index) => (
-          <button
-            className="quick-read-page__folio"
-            data-kind={folio.kind}
-            data-has-art="true"
-            data-selected={selected === index ? "true" : "false"}
-            data-open={selected === index && folderOpen ? "true" : "false"}
-            data-pulled={selected === index && sheetPulled ? "true" : "false"}
-            type="button"
-            key={folio.title}
-            aria-pressed={selected === index}
-            aria-expanded={selected === index && folderOpen}
-            aria-controls={`quick-read-folio-sheet-${index}`}
-            aria-label={`${folio.title}: ${selected === index && folderOpen ? (zh ? "收起文件夹" : "Close folder") : (zh ? "打开文件夹" : "Open folder")}`}
-            onClick={() => {
-              folderInteractionRef.current = true;
-              if (selected === index) {
-                setFolderOpen((open) => !open);
-                setSheetPulled(false);
-                return;
-              }
-              setSelected(index);
-              setFolderOpen(true);
-              setSheetPulled(false);
-            }}
-          >
-            <span className="quick-read-page__folio-back" />
-            <span className="quick-read-page__folio-sheet" id={`quick-read-folio-sheet-${index}`}>
-              <span className="quick-read-page__folio-paper">
-                <span className="quick-read-page__folio-index">{String(index + 1).padStart(2, "0")} <i>·</i> {zh ? "研究资料" : "RESEARCH"}</span>
-                <strong>{folio.title}</strong>
-                <span className="quick-read-page__folio-subtitle">{folio.subtitle}</span>
-                <img className="quick-read-page__folio-art" src={folio.visual} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-                <span className="quick-read-page__folio-lines" aria-hidden="true"><i /><i /><i /></span>
-                <span className="quick-read-page__folio-mark" aria-hidden="true">{folio.mark}</span>
-                <small>{folio.meta}</small>
-              </span>
-            </span>
-            <span className="quick-read-page__folio-sheet quick-read-page__folio-sheet--secondary" aria-hidden="true" />
-            <span className="quick-read-page__folio-tab" aria-hidden="true" />
-            <span className="quick-read-page__folio-front" aria-hidden="true">
-              <strong>{folio.title}</strong>
-              <small>{zh ? "研究档案 · 轻轻打开" : "RESEARCH FOLIO · OPEN GENTLY"}</small>
-            </span>
-          </button>
-        ))}
-      </div>
-
-      <article className="quick-read-page__folio-detail" data-pending={active.pending ? "true" : "false"} data-folder-open={folderOpen ? "true" : "false"}>
-        <p className="quick-read-page__eyebrow">{zh ? "当前打开" : "OPEN FOLIO"} / {String(selected + 1).padStart(2, "0")}</p>
-        <h2>{active.title}</h2>
-        <p className="quick-read-page__folio-meta">{active.meta}</p>
-        <p>{active.note}</p>
-        {active.pending && <span className="quick-read-page__pending">{zh ? "待补充题目与材料" : "TITLE & MATERIALS TO COME"}</span>}
-        <button
-          className="quick-read-page__folio-pull"
-          type="button"
-          disabled={!folderOpen}
-          aria-expanded={sheetPulled}
-          aria-controls={`quick-read-folio-sheet-${selected}`}
-          onClick={() => setSheetPulled((pulled) => !pulled)}
-        >
-          {sheetPulled ? (zh ? "推回内页" : "Return sheet") : (zh ? "抽出内页" : "Pull out sheet")}
-          <span aria-hidden="true">{sheetPulled ? "↙" : "↗"}</span>
-        </button>
       </article>
     </div>
   );
@@ -288,7 +178,7 @@ function WorkPage({ language, entries, onProjectOpen }: {
   );
 }
 
-export function QuickReadPage({ pageId, backLabel, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
+export function QuickReadPage({ pageId, educationFolder = "tongji", backLabel, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
   const { language, copy } = useLanguage();
   const rootRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -363,7 +253,7 @@ export function QuickReadPage({ pageId, backLabel, entries, onBack, onNavigate, 
       </header>
 
       {pageId === "experience" && <ExperiencePage language={language} />}
-      {pageId === "education" && <EducationPage language={language} />}
+      {pageId === "education" && <EducationArchive language={language} initialFolder={educationFolder} />}
       {pageId === "work" && <WorkPage language={language} entries={entries} onProjectOpen={onProjectOpen} />}
       <footer className="quick-read-page__footer"><span>FOUR HEARTS · OLIVIA WONG</span><span>{String(pageIndex[pageId]).padStart(2, "0")} / 03</span></footer>
     </section>
