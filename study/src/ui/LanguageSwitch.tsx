@@ -19,7 +19,7 @@ export function LanguageSwitch({ className = "", mode = "choices", onLanguageCha
             else setLanguage(nextLanguage);
           }}
         >
-            <svg className="language-switch__brush" viewBox="0 0 120 52" aria-hidden="true" focusable="false"><use href="#v9-language-brush" /></svg>
+            <svg className="language-switch__brush" viewBox="0 0 64 140" aria-hidden="true" focusable="false"><use href="#v9-language-brush" /></svg>
           <span lang={language === "zh" ? "en" : "zh-CN"}>{language === "zh" ? "EN" : "中"}</span>
           <span className="language-switch__hint" aria-hidden="true">{language === "zh" ? "点这里切换中英文" : "Tap here to switch language"}</span>
         </button>
