@@ -665,3 +665,29 @@
 @media(max-width:600px) {
   .archive--v9 .works-track { mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important; -webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)!important; }
 }
+/* The collection is a small, unframed play surface rather than a grid of boxes. */
+.v9-sticker-pocket { width:min(390px,calc(100vw - 28px)); }
+.v9-sticker-pocket__tray { max-height:min(57svh,340px); padding:10px 15px 17px; background:radial-gradient(ellipse 78% 85% at 50% 48%,#fffffffE 0 61%,#ffffffF4 79%,transparent 100%); scrollbar-width:thin; }
+.v9-sticker-pocket__heading { align-items:flex-start; padding:0 6px; }
+.v9-sticker-pocket__heading-copy { display:flex; flex-direction:column; gap:3px; padding-top:7px; }
+.v9-sticker-pocket__heading-copy strong { color:#596558; font-size:11px; font-weight:600; }
+.v9-sticker-pocket__heading-copy small { color:#8a9486; font-size:10px; font-weight:400; line-height:1.4; }
+.v9-sticker-pocket__items { position:relative; grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px 4px; padding:6px; }
+.v9-sticker-pocket .v9-sticker-pocket__item { position:relative; z-index:1; transform:translate(var(--sticker-x,0px),var(--sticker-y,0px)) rotate(var(--sticker-turn,0deg)) scale(var(--sticker-scale,1)); transition:transform .32s cubic-bezier(.2,.75,.25,1),scale .32s cubic-bezier(.2,.75,.25,1),filter .2s ease; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; }
+.v9-sticker-pocket .v9-sticker-pocket__item:hover,.v9-sticker-pocket .v9-sticker-pocket__item:focus-visible { z-index:2; scale:1.07; }
+.v9-sticker-pocket .v9-sticker-pocket__item[data-dragging] { z-index:4; scale:1.09; cursor:grabbing; transition:none; filter:drop-shadow(0 6px 5px #53604a2b); }
+.v9-sticker-pocket__item img { pointer-events:none; }
+.v9-sticker-pocket__arrival { animation:v9-sticker-arrival .65s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes v9-sticker-arrival { 0% { transform:scale(.88) rotate(-9deg); } 42% { transform:scale(1.2) rotate(9deg); } 72% { transform:scale(.96) rotate(-3deg); } 100% { transform:scale(1) rotate(0); } }
+@media(max-width:480px) {
+  .v9-sticker-pocket { width:min(320px,calc(100vw - 24px)); }
+  .v9-sticker-pocket__items { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .v9-sticker-pocket__tray { max-height:min(57svh,340px); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .v9-sticker-pocket .v9-sticker-pocket__item { transition:none!important; }
+  .v9-sticker-pocket .v9-sticker-pocket__item:hover,.v9-sticker-pocket .v9-sticker-pocket__item:focus-visible { scale:1; }
+  .v9-sticker-pocket__arrival { animation:none!important; }
+}
+.v9-sticker-pocket .v9-sticker-pocket__item[data-on-top] { z-index:3; }
+.v9-sticker-pocket .v9-sticker-pocket__item[data-dragging] { z-index:4; }
