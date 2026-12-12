@@ -808,10 +808,6 @@ export function Archive({
                 ))}
               </ol>
             )}
-            projectArchiveOpen={projectArchiveOpen}
-            projectArchiveToggleRef={projectArchiveToggleRef}
-            onToggleProjectArchive={() => setProjectArchiveOpen((open) => !open)}
-            onCloseProjectArchive={closeProjectArchive}
             articles={journalArticles}
             onJournalOpen={(id, trigger) => {
               journalReturnFocus.current = trigger;
