@@ -979,3 +979,25 @@
   .quick-read-page__badge-flip,
   .quick-read-page__badge-list button { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+/* Language choices echo the adjacent Back control. */
+.quick-read-page .quick-read-page__language { gap:4px; padding:0; border:0; border-radius:0; background:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.quick-read-page .quick-read-page__language button { min-width:44px; min-height:40px; padding:0 10px; border:1px solid transparent; border-radius:8px; background:transparent; color:#66766f; box-shadow:none; font-size:13px; }
+.quick-read-page .quick-read-page__language button[aria-pressed="true"] { border-color:#d8dfe2; background:rgb(255 255 255 / 84%); color:#344943; box-shadow:inset 0 1px 0 #fff,0 1px 2px rgb(35 50 58 / 5%); }
+.quick-read-page .quick-read-page__language button:hover { color:#263f4b; background:#fff; }
+@media(max-width:620px) { .quick-read-page .quick-read-page__language button { min-height:44px; } }
+
+
+/* Present the real BioAZ badge in the same material and scale as the Index. */
+.quick-read-page__content--experience .quick-read-page__intro h1 { max-width:760px; font:550 clamp(30px,3.5vw,48px)/1.17 var(--font-sans,Arial,sans-serif); letter-spacing:-.045em; }
+.quick-read-page__badge-rail[data-count="1"] .quick-read-page__badge-track { inset:26px 0 20px; display:grid; grid-template-columns:minmax(0,1fr); overflow:visible; padding:0; }
+.quick-read-page__badge-rail[data-count="1"] .quick-read-page__badge-list { display:none; }
+.quick-read-page__badge-rail[data-count="1"] .quick-read-page__badge-heading { font:600 22px/1.1 var(--font-sans,Arial,sans-serif); letter-spacing:-.025em; }
+.quick-read-page__badge-rail[data-count="1"] .quick-read-page__badge-body { padding-top:23px; }
+.quick-read-page__badge-detail { grid-template-columns:minmax(0,.7fr) minmax(0,1fr); }
+.quick-read-page__badge-detail > p:not(.quick-read-page__eyebrow) { grid-column:auto; min-width:0; overflow-wrap:anywhere; }
+.quick-read-page__experience-pending { margin:10px 0 0; color:#969c92; font-size:10px; line-height:1.5; }
+@media(max-width:680px) { .quick-read-page__content--experience .quick-read-page__intro h1 { font-size:28px; line-height:1.2; }.quick-read-page__badge-detail { grid-template-columns:minmax(0,1fr); }.quick-read-page__badge-detail > p:not(.quick-read-page__eyebrow) { grid-column:1; } }
+
+.quick-read-page__content--experience { padding-top:38px; }
+.quick-read-page__content--experience .quick-read-page__intro { margin-bottom:28px; }
+@media(max-width:680px) { .quick-read-page__content--experience { padding-top:24px; }.quick-read-page__content--experience .quick-read-page__intro { margin-bottom:20px; } }

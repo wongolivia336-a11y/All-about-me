@@ -1,0 +1,27 @@
+/* The folders use the same soft, translucent object on the Index and inside the archive. */
+.paper-folder { position:relative; display:block; width:100%; height:100%; perspective:850px; isolation:isolate; }
+.paper-folder__shadow { position:absolute; left:4%; right:2%; bottom:-3%; height:14%; border-radius:50%; background:#545b4a25; filter:blur(10px); }
+.paper-folder__back { position:absolute; left:0; right:0; bottom:0; width:100%; height:88%; overflow:visible; filter:drop-shadow(0 4px 4px #4f5b4b16); }
+.paper-folder__back path { stroke:#aebda7; stroke-opacity:.68; stroke-width:1.4; }
+.paper-folder[data-tone="gamma"] .paper-folder__back { filter:sepia(.25) saturate(.82) drop-shadow(0 4px 4px #6a5b3e16); }
+.paper-folder__sheet { position:absolute; left:11%; width:78%; height:60%; top:10%; display:block; overflow:hidden; border:1px solid #d9dcd3; border-radius:8px; background:linear-gradient(145deg,#fffefa,#f3f2eb); box-shadow:0 4px 10px #515b4b1a; transform-origin:50% 85%; transition:transform .65s cubic-bezier(.2,.8,.2,1); }
+.paper-folder__sheet--back { transform:translate(-5%,-2%) rotate(-5deg); padding:13% 10%; }
+.paper-folder__sheet--middle { transform:translate(5%,0) rotate(4deg); padding:13% 10%; }
+.paper-folder__sheet i { display:block; width:65%; height:2px; margin:8% 0; border-radius:3px; background:#bbc4b5; opacity:.45; }
+.paper-folder__sheet i:nth-child(2) { width:85%; }.paper-folder__sheet i:nth-child(3) { width:48%; }
+.paper-folder__sheet--picture { transform:translateY(3%) rotate(-1deg); background:#f5f4ed; }
+.paper-folder__sheet--picture img { display:block; width:100%; height:100%; object-fit:cover; opacity:.82; }
+.paper-folder__front { position:absolute; z-index:2; left:0; right:0; bottom:0; height:69%; display:block; transform-origin:50% 100%; transform:perspective(760px) rotateX(-7deg); transition:transform .65s cubic-bezier(.2,.8,.2,1),filter .5s ease; filter:drop-shadow(0 7px 7px #43503c16); }
+.paper-folder__front > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.paper-folder__front path { stroke:#a6b8a0; stroke-opacity:.65; stroke-width:1.6; }
+.paper-folder[data-tone="gamma"] .paper-folder__front path { stroke:#c7bda5; }
+.paper-folder__label { position:absolute; left:9%; right:8%; bottom:18%; display:flex; flex-direction:column; gap:3px; color:#3c483d; text-align:left; }
+.paper-folder__label strong { overflow:hidden; font:600 clamp(12px,1.2vw,16px)/1.2 var(--font-sans,Arial,sans-serif); text-overflow:ellipsis; white-space:nowrap; }
+.paper-folder__label small { overflow:hidden; color:#687467; font:10px/1.3 var(--font-sans,Arial,sans-serif); text-overflow:ellipsis; white-space:nowrap; }
+.paper-folder__glint { position:absolute; left:3%; top:9%; width:38%; height:1px; background:linear-gradient(90deg,#fff9,transparent); transform:rotate(1deg); }
+.folder-btn:hover .paper-folder__front,.folder-btn:focus-visible .paper-folder__front { transform:perspective(760px) rotateX(-21deg); }
+.folder-btn:hover .paper-folder__sheet--back,.folder-btn:focus-visible .paper-folder__sheet--back { transform:translate(-9%,-12%) rotate(-9deg); }
+.folder-btn:hover .paper-folder__sheet--middle,.folder-btn:focus-visible .paper-folder__sheet--middle { transform:translate(9%,-10%) rotate(8deg); }
+.folder-btn:hover .paper-folder__sheet--picture,.folder-btn:focus-visible .paper-folder__sheet--picture { transform:translateY(-8%) rotate(-1deg); }
+@media(max-width:600px) { .paper-folder__label strong { font-size:12px; }.paper-folder__label small { font-size:8px; } }
+@media(prefers-reduced-motion:reduce) { .paper-folder__front,.paper-folder__sheet { transition:none!important; }.folder-btn:hover .paper-folder__front,.folder-btn:focus-visible .paper-folder__front { transform:perspective(760px) rotateX(-7deg); }.folder-btn:hover .paper-folder__sheet--back,.folder-btn:focus-visible .paper-folder__sheet--back { transform:translate(-5%,-2%) rotate(-5deg); }.folder-btn:hover .paper-folder__sheet--middle,.folder-btn:focus-visible .paper-folder__sheet--middle { transform:translate(5%,0) rotate(4deg); }.folder-btn:hover .paper-folder__sheet--picture,.folder-btn:focus-visible .paper-folder__sheet--picture { transform:translateY(3%) rotate(-1deg); } }

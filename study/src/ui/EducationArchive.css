@@ -90,3 +90,16 @@
 
 .education-archive__pending { margin:0; padding:9px 24px 0; color:#979b90; font-size:10px; line-height:1.5; }
 @media(max-width:680px) { .education-archive__pending { padding:4px 4px 0; } }
+/* The open desk uses the same rounded, translucent folder as the Index. */
+.education-desk { gap:clamp(24px,4vw,54px); border:0; border-radius:0; background:linear-gradient(180deg,transparent,#f1f1e94d); }
+.education-desk:before { display:none; }
+.education-desk__folder { width:min(100%,250px); height:190px; }
+.education-desk__folder .paper-folder { width:100%; height:100%; }
+.education-desk__folder .paper-folder__front { animation:education-folder-open 1.05s cubic-bezier(.2,.72,.24,1) both; }
+.education-desk__folder .paper-folder__label strong { font-size:14px; }
+.education-file { border-color:#dedfd6; border-radius:8px 9px 10px 8px; background:linear-gradient(140deg,#fffefa,#f5f5ee); box-shadow:0 9px 20px #56624b1a; }
+.education-file:after { width:16px; height:16px; border-radius:0 8px 0 4px; background:linear-gradient(225deg,#ebeee6 0 48%,#fffefa 51%); }
+.education-detail { border-color:#e7e9e1; background:transparent; }
+.education-archive__tabs button[aria-pressed="true"] { border-color:#dde3d8; border-radius:8px; background:#ffffffbd; }
+@media(max-width:680px) { .education-desk { padding:14px 10px 20px; gap:13px; }.education-desk__folder { width:145px; height:112px; }.education-desk__folder .paper-folder__label strong { font-size:10px; }.education-desk__folder .paper-folder__label small { font-size:8px; } }
+@media(prefers-reduced-motion:reduce) { .education-desk__folder .paper-folder__front { animation:none!important; } }

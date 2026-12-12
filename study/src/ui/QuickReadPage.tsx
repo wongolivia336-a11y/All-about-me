@@ -47,28 +47,30 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
         { title: "Another chapter", role: "Company, role and dates to be added", accent: "#9aa98e", placeholder: true, description: "Reserved for a real chapter: the company, role, dates, and one concrete piece of work that best represents it." },
       ], [zh]);
 
-  const active = items[selected];
+  const visibleItems = items.filter((item) => !item.placeholder);
+  const active = visibleItems[selected] ?? visibleItems[0];
   const selectBadge = (index: number) => { setSelected(index); setFlipped((current) => current !== index ? null : current); };
   const toggleBadge = (index: number) => setFlipped((current) => current === index ? null : index);
   return (
     <div className="quick-read-page__content quick-read-page__content--experience">
       <div className="quick-read-page__intro">
         <p className="quick-read-page__eyebrow">01 / {zh ? "实习经历 · 工牌档案" : "EXPERIENCE · BADGE ARCHIVE"}</p>
-        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "三张工牌，几段正在发生的工作。" : "Three badges, a few chapters of work."}</h1>
+        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "一张工牌，一段工作中的学习。" : "A badge, and a chapter of work."}</h1>
         <p>{zh ? "轻轻拉动挂绳，看工牌随着手势回摆；点击或按 Enter 翻到背面，查看这段经历。" : "Pull a badge gently and feel the lanyard settle. Click or press Enter to turn it over and read the note."}</p>
       </div>
       <div className="quick-read-page__badge-stage">
         <span className="quick-read-page__stage-note" aria-hidden="true">{zh ? "轻轻拨动 · 点击翻面" : "NUDGE TO SWING · TAP TO TURN"} <span>↗</span></span>
-        <ExperienceBadgeScene items={items} selectedIndex={selected} flippedIndex={flipped} onSelect={selectBadge}
+        <ExperienceBadgeScene items={visibleItems} selectedIndex={selected} flippedIndex={flipped} onSelect={selectBadge}
           onFlip={toggleBadge} onFlipBack={() => setFlipped(null)} reducedMotion={reducedMotion} language={language} />
       </div>
       <article className="quick-read-page__badge-detail" style={{ "--item-accent": active.accent } as CSSProperties}>
-        <p className="quick-read-page__eyebrow">{zh ? "工牌 " + String(selected + 1).padStart(2, "0") + " / 03" : "BADGE " + String(selected + 1).padStart(2, "0") + " / 03"}</p>
+        <p className="quick-read-page__eyebrow">{zh ? "工作档案" : "WORK NOTE"}</p>
         <h2>{active.title}</h2>
         <p className="quick-read-page__badge-role">{active.role}</p>
         <p>{active.description}</p>
         {active.placeholder && <span className="quick-read-page__pending">{zh ? "待补充" : "DETAILS TO COME"}</span>}
       </article>
+      <p className="quick-read-page__experience-pending">{zh ? "更多经历待补充" : "More chapters to come"}</p>
     </div>
   );
 }
