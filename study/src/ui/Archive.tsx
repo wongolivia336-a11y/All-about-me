@@ -7,6 +7,7 @@ import {
 import { getJournalArticle, journalArticles } from "../data/journal";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import type { QuickReadPageId } from "../data/quickRead";
+import type { EducationFolderId } from "../data/education";
 import { projectText, themeText, useLanguage } from "../i18n";
 import { ContactLinks } from "./ContactLinks";
 import { LeafWorld as LeafCanvas, type ThemeSelectionSource } from "./LeafWorld";
@@ -304,6 +305,7 @@ export function Archive({
 }: ArchiveProps) {
   const { language, copy } = useLanguage();
   const [activeTheme, setActiveTheme] = useState<ThemeId>(initialTheme);
+  const [educationFolder, setEducationFolder] = useState<EducationFolderId>("tongji");
   const [viewMode, setViewMode] = useState<"overview" | "focused">(initialFocused ? "focused" : "overview");
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(projectId);
   const [projectTransition, setProjectTransition] = useState<"entering" | "entered" | "exiting">("entered");
@@ -824,7 +826,7 @@ export function Archive({
               onJournalOpen(id);
             }}
             onProjectOpen={openProject}
-            onQuickReadOpen={onQuickReadOpen}
+            onQuickReadOpen={(page, folder) => { if (page === "education") setEducationFolder(folder ?? "tongji"); onQuickReadOpen(page); }}
             onRoomOpen={onClose}
             onRoomPreload={onRoomPreload}
             roomEntryRef={roomEntryRef}
@@ -836,10 +838,11 @@ export function Archive({
         <div className={!worldFocused ? "v9-detail-layer" : undefined} aria-hidden={selectedProject ? true : undefined} inert={Boolean(selectedProject)} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) onQuickReadClose(); }}>
           <QuickReadPage
             pageId={quickReadId}
+            educationFolder={educationFolder}
             backLabel={!worldFocused ? (language === "zh" ? "返回首页" : "Back to Index") : undefined}
             entries={featuredEntries}
             onBack={onQuickReadClose}
-            onNavigate={onQuickReadOpen}
+            onNavigate={(page) => { if (page === "education" && quickReadId !== "education") setEducationFolder("tongji"); onQuickReadOpen(page); }}
             onProjectOpen={openProject}
           />
         </div>

@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import type { ArchiveEntry } from "../data/library";
 import type { JournalArticle } from "../data/journal";
 import type { QuickReadPageId } from "../data/quickRead";
+import { educationFolders, type EducationFolder as EducationFolderData, type EducationFolderId } from "../data/education";
 import { projectText, themeText, useLanguage } from "../i18n";
 import { CONTACT_EMAIL, GITHUB_USER } from "../data/links";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
@@ -185,62 +186,18 @@ function BadgePlaceholder() {
   return <div className="badge-wrap badge-wrap--empty" aria-hidden="true"><span className="lanyard" /><span className="badge-slot"><span className="badge-slot-loop" /><span className="badge-slot-card" /></span></div>;
 }
 
-type EducationFolderFile = { title: string; meta: string; placeholder?: boolean };
-
-function EducationCloverParticles({ active }: { active: boolean }) {
-  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  return (
-    <svg className={`education-clover-particles${active ? " is-active" : ""}`} viewBox="-112 -112 224 224" aria-hidden="true" focusable="false">
-      <defs>
-        <pattern id={`education-clover-dots-${id}`} width="5" height="5" patternUnits="userSpaceOnUse">
-          <circle cx="1.4" cy="1.4" r=".9" fill="#fffdf8" fillOpacity=".72" />
-          <circle cx="3.8" cy="3.8" r=".65" fill="#62675d" fillOpacity=".26" />
-        </pattern>
-      </defs>
-      <g className="education-clover-bloom">
-        {PATHS.map((path, index) => (
-          <g key={path}>
-            <path d={path} fill={PETAL[index]} />
-            <path d={path} fill={`url(#education-clover-dots-${id})`} opacity=".8" />
-          </g>
-        ))}
-        {[
-          [-94, -92], [-82, -105], [-108, -78], [-68, -112],
-          [94, -92], [82, -105], [108, -78], [68, -112],
-          [-94, 92], [-82, 105], [-108, 78], [-68, 112],
-          [94, 92], [82, 105], [108, 78], [68, 112],
-        ].map(([cx, cy], index) => (
-          <circle key={`${cx}-${cy}`} className="education-clover-particle" cx={cx} cy={cy} r={index % 3 === 0 ? 2.2 : 1.5} style={{ animationDelay: `${(index % 4) * 55}ms` }} />
-        ))}
-      </g>
-    </svg>
-  );
-}
-
-function EducationFolder({ title, subtitle, files, index, onOpen }: { title: string; subtitle: string; files: readonly EducationFolderFile[]; index: number; onOpen: () => void }) {
+function EducationFolder({ folder, index, onOpen }: { folder: EducationFolderData; index: number; onOpen: () => void }) {
   const { language } = useLanguage();
-  const [isOpen, setIsOpen] = useState(false);
-  const filesId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const title = folder.title[language];
   return (
-    <div className={`folder-unit${isOpen ? " is-open" : ""}`}>
-      <EducationCloverParticles active={isOpen} />
-      <button className={`folder-btn${isOpen ? " open" : ""}`} type="button" aria-label={`${title} — ${isOpen ? (language === "zh" ? "收起教育档案" : "Close education folio") : (language === "zh" ? "展开教育档案" : "Open education folio")}`} aria-expanded={isOpen} aria-controls={`education-files-${filesId}`} data-cursor="folder" onClick={() => setIsOpen((value) => !value)}>
-        <span className="folder-back" />
-        <span className="folder-sheet second"><strong>{subtitle}</strong></span>
-        <span className="folder-sheet folder-letter"><strong>{title}</strong><span className="record-index">{String(index + 1).padStart(2, "0")}</span></span>
-        <span className="folder-front"><BrandMark variant="color" className="folder-mark" /></span>
+    <div className="folder-unit">
+      <button className="folder-btn" type="button" aria-haspopup="dialog" aria-label={language === "zh" ? `打开${title}教育档案` : `Open ${title} education archive`} data-cursor="folder" onClick={onOpen}>
+        <span className="folder-back" aria-hidden="true" />
+        <span className="folder-sheet second" aria-hidden="true" />
+        <span className="folder-sheet folder-letter" aria-hidden="true"><strong>{title}</strong><span className="record-index">{String(index + 1).padStart(2, "0")}</span></span>
+        <span className="folder-front" aria-hidden="true"><BrandMark variant="color" className="folder-mark" /></span>
+        <span className="folder-caption"><span>{folder.subtitle[language]}</span><span aria-hidden="true">↗</span></span>
       </button>
-      <div className="folder-file-fan" id={`education-files-${filesId}`} role="group" aria-label={language === "zh" ? `${title}档案卡片` : `${title} education files`} aria-hidden={!isOpen} inert={!isOpen}>
-        {files.map((file, fileIndex) => file.placeholder ? (
-          <span key={`blank-${fileIndex}`} className="folder-file folder-file--placeholder" aria-hidden="true"><i /><i /><i /></span>
-        ) : (
-          <button key={`${file.title}-${fileIndex}`} className="folder-file" type="button" data-cursor="file" tabIndex={isOpen ? 0 : -1} aria-label={`${file.title} — ${file.meta}`} onClick={onOpen}>
-            <span className="folder-file-number">{String(fileIndex + 1).padStart(2, "0")}</span>
-            <strong>{file.title}</strong>
-            <small>{file.meta}</small>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
@@ -983,7 +940,7 @@ interface IndexV9PageProps {
   allProjects: ReactNode;
   articles: readonly JournalArticle[];
   onProjectOpen: (entry: ArchiveEntry, origin?: ThemeZoomOrigin) => void;
-  onQuickReadOpen: (page: QuickReadPageId) => void;
+  onQuickReadOpen: (page: QuickReadPageId, educationFolder?: EducationFolderId) => void;
   onJournalOpen: (id: string, trigger: HTMLButtonElement) => void;
   onRoomOpen: () => void;
   onRoomPreload: () => void;
@@ -1384,30 +1341,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         <article id="education" className="record">
           <div className="section-heading reveal"><h2>{language === "zh" ? "教育" : "Education"}</h2><span className="line" /><IndexSectionAction kind="education" label={language === "zh" ? "打开教育档案" : "Open education archive"} onClick={() => onQuickReadOpen("education")} /></div>
           <div className="record-content record-rail folder-rail">
-            <EducationFolder
-              title={language === "zh" ? "同济大学" : "Tongji University"}
-              subtitle={language === "zh" ? "人工智能与数据设计" : "AI & Data Design"}
-              files={[
-                { title: language === "zh" ? "人工智能与数据设计" : "AI & Data Design", meta: language === "zh" ? "同济大学 · 设计创意学院研究生" : "Graduate study · Tongji College of Design and Innovation" },
-                { title: language === "zh" ? "工业设计" : "Industrial Design", meta: language === "zh" ? "本科主修" : "Undergraduate major" },
-                { title: language === "zh" ? "汉语言文学" : "Chinese Language & Literature", meta: language === "zh" ? "本科辅修" : "Undergraduate minor" },
-                { placeholder: true, title: "", meta: "" },
-              ]}
-              index={0}
-              onOpen={() => onQuickReadOpen("education")}
-            />
-            <EducationFolder
-              title="Gamma QGIS"
-              subtitle={language === "zh" ? "大学路 · 街道智能体" : "University Road · street agents"}
-              files={[
-                { title: language === "zh" ? "大学路" : "University Road", meta: language === "zh" ? "街道空间探索" : "Street-space exploration" },
-                { title: language === "zh" ? "街道智能体" : "Street agents", meta: language === "zh" ? "概念探索" : "Concept exploration" },
-                { placeholder: true, title: "", meta: "" },
-                { placeholder: true, title: "", meta: "" },
-              ]}
-              index={1}
-              onOpen={() => onQuickReadOpen("education")}
-            />
+            {educationFolders.map((folder, index) => (
+              <EducationFolder key={folder.id} folder={folder} index={index} onOpen={() => onQuickReadOpen("education", folder.id)} />
+            ))}
           </div>
         </article>
       </section>
