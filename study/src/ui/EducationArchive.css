@@ -103,3 +103,14 @@
 .education-archive__tabs button[aria-pressed="true"] { border-color:#dde3d8; border-radius:8px; background:#ffffffbd; }
 @media(max-width:680px) { .education-desk { padding:14px 10px 20px; gap:13px; }.education-desk__folder { width:145px; height:112px; }.education-desk__folder .paper-folder__label strong { font-size:10px; }.education-desk__folder .paper-folder__label small { font-size:8px; } }
 @media(prefers-reduced-motion:reduce) { .education-desk__folder .paper-folder__front { animation:none!important; } }
+
+/* On a phone the folder spills into a readable stack instead of squeezing two sheets. */
+@media(max-width:480px) {
+  .education-desk__files { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .education-desk__file-motion { height:118px; }
+  .education-file { padding:13px 15px; }
+  .education-file__top { margin-bottom:9px; }
+  .education-file strong { font-size:13px; }
+  .education-file small { font-size:10px; }
+  .education-file__lines { display:grid; gap:4px; padding-top:4px; }
+}

@@ -1,0 +1,112 @@
+// Run against a running Vite preview and a Chromium/Edge CDP page.
+// Example: STUDY_URL=http://127.0.0.1:5176/ STUDY_CDP_PORT=9227 node scripts/verify-index-mobile.mjs
+import assert from "node:assert/strict";
+
+const base = process.env.STUDY_URL || "http://127.0.0.1:5176/";
+const port = Number(process.env.STUDY_CDP_PORT || 9227);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+const target = targets.find((page) => page.type === "page" && page.url.startsWith(base));
+assert.ok(target, `No Chromium page for ${base} on debugging port ${port}`);
+const socket = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+let sequence = 0;
+const pending = new Map(), exceptions = [];
+socket.onmessage = (event) => {
+  const message = JSON.parse(event.data);
+  if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails.text);
+  if (!message.id || !pending.has(message.id)) return;
+  const job = pending.get(message.id); pending.delete(message.id);
+  message.error ? job.reject(new Error(message.error.message)) : job.resolve(message.result);
+};
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++sequence; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async (expression) => {
+  const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+  return result.result.value;
+};
+const waitFor = async (expression, limit = 12000) => {
+  const until = Date.now() + limit;
+  while (Date.now() < until) { if (await evaluate(expression)) return; await sleep(100); }
+  throw new Error(`Timed out: ${expression}`);
+};
+const touch = async (x, y, dx = 0, dy = 0) => {
+  await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+  if (dx || dy) {
+    for (let i = 1; i <= 8; i++) {
+      await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx * i / 8, y: y + dy * i / 8, id: 1 }] });
+      await sleep(25);
+    }
+  } else await sleep(70);
+  await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+};
+const center = (selector) => evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x:r.left+r.width/2, y:r.top+r.height/2 }; })()`);
+const scrollTo = async (selector) => {
+  await evaluate(`(() => { const root=document.querySelector('main.archive'), item=document.querySelector(${JSON.stringify(selector)}); root.scrollTo({top:root.scrollTop+item.getBoundingClientRect().top-root.getBoundingClientRect().top-110,behavior:'instant'}); })()`);
+  await sleep(250);
+};
+const tapSelector = async (selector) => { const point = await center(selector); assert.ok(point, `Missing ${selector}`); await touch(point.x, point.y); };
+const check = (name, condition) => { assert.ok(condition, name); console.log(`PASS ${name}`); };
+
+try {
+  await send("Page.enable"); await send("Runtime.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+  const url = new URL(base); url.searchParams.set("mobile-check", Date.now().toString()); url.hash = "#index";
+  await send("Page.navigate", { url: url.href });
+  await waitFor("Boolean(document.querySelector('main.archive'))");
+  await waitFor("!document.querySelector('.speech-loader:not(.speech-loader--hidden)')", 30000);
+  await sleep(250);
+
+  await scrollTo(".clover-stage");
+  const leaf = await evaluate(`(() => { const r=document.querySelectorAll('.petal-text')[3].getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);
+  await touch(leaf.x, leaf.y); await sleep(800);
+  check("leaf tap pins one preview", await evaluate(`document.querySelector('.hero-visual').classList.contains('is-pinned') && document.querySelector('[data-leaf="3"]').getAttribute('aria-pressed') === 'true'`));
+  check("preview has one colored contour without a dark filter", await evaluate(`document.querySelectorAll('.preview-shape path').length===1 && document.querySelector('.preview-shape').getAttribute('preserveAspectRatio')==='none' && getComputedStyle(document.querySelector('.preview-shape path')).filter==='none'`));
+  await tapSelector(".preview-explore"); await sleep(800);
+  check("preview reaches its Index section", await evaluate(`Math.abs(document.querySelector('#education').getBoundingClientRect().top - document.querySelector('.nav').getBoundingClientRect().bottom)<24`));
+
+  await scrollTo("#works");
+  const before = await evaluate(`document.querySelector('#track').scrollLeft`);
+  const railPoint = await evaluate(`(() => { const r=document.querySelector('#track').getBoundingClientRect(); return {x:r.left+r.width*.7,y:r.top+r.height*.4}; })()`);
+  await touch(railPoint.x, railPoint.y, -170, 0); await sleep(850);
+  check("a short horizontal swipe advances without opening a dialog", await evaluate(`document.querySelector('#track').scrollLeft !== ${before} && !document.querySelector('dialog[open]')`));
+  check("mobile project summaries are not clipped", await evaluate(`[...document.querySelectorAll('.work:not([inert]) .work-copy p')].every(p => p.scrollHeight<=p.clientHeight+1)`));
+  const lensButton = await evaluate(`(() => { const cards=[...document.querySelectorAll('.work:not([inert])')]; const card=cards.reduce((a,b)=>Math.abs(a.getBoundingClientRect().left+a.getBoundingClientRect().width/2-innerWidth/2)<Math.abs(b.getBoundingClientRect().left+b.getBoundingClientRect().width/2-innerWidth/2)?a:b); const r=card.querySelector('.work-lens-toggle').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);
+  await touch(lensButton.x, lensButton.y); await sleep(200);
+  check("touch lens becomes visible with the selected artwork", await evaluate(`(() => { const p=document.querySelector('.photo[data-lens-open]'), l=p?.querySelector('.lens'); return Boolean(l && getComputedStyle(l).display!=='none' && getComputedStyle(l).backgroundImage!=='none'); })()`));
+  const lensPoint = await center(".photo[data-lens-open]"); await touch(lensPoint.x, lensPoint.y, 30, 20); await sleep(150);
+  check("moving the lens does not open a project", await evaluate(`!document.querySelector('dialog[open]') && location.hash==='#index'`));
+  await touch(lensButton.x, lensButton.y); await sleep(200);
+
+  await scrollTo("#journal");
+  const scrollBefore = await evaluate(`document.querySelector('main.archive').scrollTop`);
+  await tapSelector(".note:nth-child(2)"); await sleep(1100);
+  check("first paper tap unfolds and centers the selected note", await evaluate(`(() => { const n=document.querySelector('.note.unfolded'), r=document.querySelector('.journal-grid').getBoundingClientRect(); if(!n)return false; const b=n.getBoundingClientRect(); return location.hash==='#index' && b.left>=r.left-1 && b.right<=r.right+1; })()`));
+  await tapSelector(".note.unfolded"); await waitFor("Boolean(document.querySelector('.journal-reader__back'))");
+  check("second paper tap opens the reader", await evaluate(`location.hash.startsWith('#index/journal/')`));
+  await evaluate(`document.querySelector('.journal-reader__back').click()`); await sleep(500);
+  check("reader return restores the Index position", await evaluate(`Math.abs(document.querySelector('main.archive').scrollTop-${scrollBefore})<=16`));
+
+  await evaluate(`document.querySelector('main.archive').scrollTo({top:0,behavior:'instant'})`); await sleep(500);
+  check("sticker pocket remains reachable at the top", await evaluate(`document.querySelector('.v9-sticker-pocket').dataset.position !== 'hidden'`));
+  await tapSelector(".v9-sticker-pocket__toggle"); await sleep(300);
+  check("sticker pocket opens", await evaluate(`document.querySelector('.v9-sticker-pocket__toggle').getAttribute('aria-expanded')==='true'`));
+  const beforeDismiss = await evaluate(`document.querySelector('main.archive').scrollTop`);
+  await tapSelector(".nav-links a:nth-child(2)"); await sleep(600);
+  check("dismissing the sticker wall does not activate the control underneath", await evaluate(`document.querySelector('.v9-sticker-pocket__toggle').getAttribute('aria-expanded')==='false' && Math.abs(document.querySelector('main.archive').scrollTop-${beforeDismiss})<=1`));
+  await tapSelector(".nav-links a:nth-child(2)"); await sleep(800);
+  check("the background control works on a deliberate second tap", await evaluate(`Math.abs(document.querySelector('#journal').getBoundingClientRect().top - document.querySelector('.nav').getBoundingClientRect().bottom)<24`));
+  await evaluate(`(() => {const r=document.querySelector('main.archive'); r.scrollTo({top:r.scrollHeight,behavior:'instant'});})()`); await sleep(400);
+  check("footer return has a 44px touch target and is unobstructed", await evaluate(`(() => {const b=document.querySelector('.footer-back-top'),r=b.getBoundingClientRect(); return r.width>=44 && r.height>=44 && document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b;})()`));
+  await tapSelector(".footer-back-top"); await sleep(1500);
+  check("footer return reaches the Index top", await evaluate(`document.querySelector('main.archive').scrollTop<=1`));
+  check("no uncaught page exceptions", exceptions.length === 0);
+} finally {
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false }).catch(() => {});
+  await send("Emulation.clearDeviceMetricsOverride").catch(() => {});
+  socket.close();
+}

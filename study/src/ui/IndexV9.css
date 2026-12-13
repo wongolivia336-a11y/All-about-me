@@ -743,3 +743,59 @@
 
 /* Only show contact destinations that have actually been supplied. */
 .archive--v9 .hero-contact .archive__social-link--pending { display:none; }
+
+
+/* Touch intent: a light paper surface, deliberate controls and no extra contour shadow. */
+.archive--v9 .hero-visual.is-pinned .preview-shape path { filter:none; }
+.archive--v9 .clover-touch-hint svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.25; stroke-linecap:round; stroke-linejoin:round; }
+.archive--v9 .preview-explore { position:relative; z-index:2; display:inline-flex; align-items:center; gap:5px; min-height:44px; padding:0 3px; color:#687a68; font:11px/1.3 var(--sans); }
+.archive--v9 .preview-explore svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s ease; }
+.archive--v9 .preview-explore:hover svg,.archive--v9 .preview-explore:focus-visible svg { transform:translateX(3px); }
+.archive--v9 .work-lens-toggle { display:none; }
+.archive--v9 .note-read-cue { display:none; }
+@media(pointer:coarse) {
+  .archive--v9 .works-track { touch-action:pan-y pinch-zoom; }
+  .archive--v9 .work-lens-toggle { position:absolute; z-index:5; top:8px; right:8px; display:grid; place-items:center; width:44px; height:44px; padding:11px; color:#617468; border:0; background:transparent; }
+  .archive--v9 .work-lens-toggle svg { width:22px; height:22px; padding:3px; overflow:visible; fill:#fffefbe8; stroke:currentColor; stroke-width:1.35; stroke-linecap:round; border-radius:50%; background:#fffefbe8; box-shadow:0 2px 8px #313c301c; }
+  .archive--v9 .work-lens-toggle[aria-pressed="true"] svg { background:#e3eadf; }
+  .archive--v9 .work .photo[data-lens-open] { touch-action:none; cursor:crosshair; }
+  .archive--v9 .work .photo[data-lens-open] .lens { display:block; opacity:1; transform:translate(-50%,-50%) scale(1)!important; }
+  .archive--v9 .note.unfolded .note-read-cue { display:block; margin-top:auto; color:#657760; font:10px/1.3 var(--sans); }
+}
+@media(prefers-reduced-motion:reduce) { .archive--v9 .preview-explore svg { transition:none; } }
+
+@media(max-width:680px) and (pointer:coarse) {
+  .v9-sticker-pocket:not([data-expanded="true"]) .v9-sticker-pocket__toggle { transition:transform .25s ease, opacity .2s ease, width .38s cubic-bezier(.2,.75,.25,1); }
+  .v9-sticker-pocket[data-position="left"]:not([data-expanded="true"]) .v9-sticker-pocket__toggle { transform:translateX(calc(35px - 50vw)); }
+  .v9-sticker-pocket[data-position="right"]:not([data-expanded="true"]) .v9-sticker-pocket__toggle { transform:translateX(calc(50vw - 35px)); }
+  .v9-sticker-pocket[data-position="hidden"]:not([data-expanded="true"]) .v9-sticker-pocket__toggle { opacity:0; pointer-events:none; }
+}
+@media(prefers-reduced-motion:reduce) { .v9-sticker-pocket .v9-sticker-pocket__toggle { transition:none!important; } }
+
+@media(max-width:460px) {
+  .archive--v9 .nav { height:96px; }
+  .archive--v9 .nav-inner { grid-template-rows:44px 40px; gap:0 8px; padding:6px 0; }
+  .archive--v9 .nav-logo { min-height:44px; }
+  .archive--v9 .nav-room { min-width:44px; min-height:44px; justify-content:center; padding:0; }
+  .archive--v9 .nav-links a { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; }
+}
+@media(max-width:460px) and (prefers-reduced-motion:no-preference) {
+  .archive--v9 .manifest-sticky { top:96px; height:calc(100svh - 96px); }
+}
+
+@media(pointer:coarse) {
+  /* The rail fade was painting a white band across the currently unfolded sheet. */
+  .archive--v9 .journal-grid:after { content:none!important; }
+}
+@media(max-width:460px) {
+  .archive--v9 .hero-visual .preview-shape { inset:-26px -8px -62px; width:calc(100% + 16px); height:calc(100% + 88px); }
+}
+@media(max-width:680px) {
+  .archive--v9 .work .work-copy { grid-template-columns:minmax(0,1fr) 44px; }
+  .archive--v9 .work .work-copy p { display:block; overflow:visible; -webkit-line-clamp:unset; }
+  .archive--v9 .work .work-copy .round { width:44px; height:44px; }
+  .archive--v9 .track-controls .quick-link { display:inline-flex; align-items:center; min-height:44px; }
+}
+@media(max-width:680px) {
+  .archive--v9 .footer-back-top { width:44px; height:44px; flex:none; }
+}

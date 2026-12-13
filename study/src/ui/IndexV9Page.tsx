@@ -91,16 +91,15 @@ function WorkCard({ entry, index, onOpen, onImage, isLoopClone = false }: {
   const displayCover = indexWorkCover(entry);
   const photoRef = useRef<HTMLButtonElement | null>(null);
   const lensRef = useRef<HTMLSpanElement | null>(null);
-  const moveLens = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const [lensOpen, setLensOpen] = useState(false);
+  const positionLens = (x: number, y: number, raised: boolean) => {
     const photo = photoRef.current;
     const lens = lensRef.current;
-    if (!photo || !lens || !entry.cover || event.pointerType !== "mouse") return;
+    if (!photo || !lens || !entry.cover) return;
     const bounds = photo.getBoundingClientRect();
-    const x = event.clientX - bounds.left;
-    const y = event.clientY - bounds.top;
     const image = photo.querySelector("img");
     photo.style.setProperty("--x", `${x}px`);
-    photo.style.setProperty("--y", `${y}px`);
+    photo.style.setProperty("--y", `${raised ? Math.max(64, y - 58) : y}px`);
     if (!image) return;
     const scale = Math.max(bounds.width / (image.naturalWidth || bounds.width), bounds.height / (image.naturalHeight || bounds.height));
     const width = (image.naturalWidth || bounds.width) * scale;
@@ -109,14 +108,20 @@ function WorkCard({ entry, index, onOpen, onImage, isLoopClone = false }: {
     lens.style.backgroundSize = `${width * 1.65}px ${height * 1.65}px`;
     lens.style.backgroundPosition = `${64 - (x + (width - bounds.width) / 2) * 1.65}px ${64 - (y + (height - bounds.height) / 2) * 1.65}px`;
   };
+  const moveLens = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType !== "mouse" && !lensOpen) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    positionLens(event.clientX - bounds.left, event.clientY - bounds.top, event.pointerType !== "mouse");
+  };
   return (
     <article className="work" data-v9-work={entry.id} aria-hidden={isLoopClone || undefined} inert={isLoopClone}>
       <div className="work-plane">
-        <button ref={photoRef} className="photo" type="button" data-image={index} data-cursor="zoom" aria-label={`${title} — ${language === "zh" ? "放大封面" : "Zoom cover"}`} onClick={() => entry.cover && onImage(entry)} onPointerMove={moveLens}>
+        <button ref={photoRef} className="photo" type="button" data-image={index} data-cursor="zoom" data-lens-open={lensOpen || undefined} aria-label={`${title} — ${language === "zh" ? "放大封面" : "Zoom cover"}`} onClick={() => { if (!lensOpen && entry.cover) onImage(entry); }} onPointerDown={(event) => { if (lensOpen && event.pointerType !== "mouse") { event.currentTarget.setPointerCapture(event.pointerId); moveLens(event); } }} onPointerMove={moveLens}>
           {displayCover ? <img src={displayCover} alt="" loading="lazy" decoding="async" /> : <span className="photo-fallback"><BrandMark variant="color" /><small>{theme.label}</small></span>}
           <span className="dots" aria-hidden="true" />
           {entry.cover && <span ref={lensRef} className="lens" aria-hidden="true" />}
         </button>
+        {entry.cover && <button className="work-lens-toggle" type="button" aria-pressed={lensOpen} aria-label={language === "zh" ? (lensOpen ? "关闭局部放大" : "局部放大封面") : (lensOpen ? "Close detail lens" : "Magnify cover details")} onClick={() => { if (!lensOpen && photoRef.current) { const bounds = photoRef.current.getBoundingClientRect(); positionLens(bounds.width / 2, bounds.height / 2, false); } setLensOpen((open) => !open); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 4 4M8 10.5h5M10.5 8v5" /></svg></button>}
         <div className="work-copy">
           <span className="num">{String(index + 1).padStart(2, "0")}</span>
           <h3>{title}</h3>
@@ -233,20 +238,22 @@ function ImageDialog({ entry, onClose }: { entry: ArchiveEntry; onClose: () => v
   );
 }
 
-function JournalNote({ article, index, onOpen }: { article: JournalArticle; index: number; onOpen: (id: string, trigger: HTMLButtonElement) => void }) {
+function JournalNote({ article, index, previewed, onPreview, onOpen }: { article: JournalArticle; index: number; previewed: boolean; onPreview: (id: string) => void; onOpen: (id: string, trigger: HTMLButtonElement) => void }) {
   const { language, copy } = useLanguage();
   const noteRef = useRef<HTMLButtonElement | null>(null);
+  const pointerTypeRef = useRef("mouse");
   const title = article.title[language];
   const summary = article.summary[language];
   const picture = article.blocks?.find((block) => block.type === "image");
   const image = picture?.type === "image" ? picture.src : `/visuals/four-hearts-v9/paper-${index % 5}.png`;
   const topics = article.topics[language].slice(0, 2).join(" · ");
+  const action = previewed ? (language === "zh" ? "再次轻点阅读全文" : "Tap again to read") : (language === "zh" ? "轻点展开预览" : "Tap to unfold preview");
   return (
-    <button ref={noteRef} className={`note reveal${index % 4 === 1 ? " grid" : ""}${index % 4 === 3 ? " fold" : ""}`} type="button" data-cursor="paper" data-note={index} aria-label={`${title} — ${copy.journalPaperOpen}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") event.currentTarget.classList.remove("paper-returning"); }} onPointerLeave={(event) => { if (event.pointerType === "mouse" && !event.currentTarget.matches(":focus-visible")) event.currentTarget.classList.add("paper-returning"); }} onFocus={(event) => event.currentTarget.classList.remove("paper-returning")} onBlur={(event) => { if (!event.currentTarget.matches(":hover")) event.currentTarget.classList.add("paper-returning"); }} onClick={(event) => onOpen(article.id, event.currentTarget)}>
+    <button ref={noteRef} className={`note reveal${previewed ? " unfolded" : ""}${index % 4 === 1 ? " grid" : ""}${index % 4 === 3 ? " fold" : ""}`} type="button" data-cursor="paper" data-note={index} aria-expanded={previewed} aria-label={`${title} — ${previewed || pointerTypeRef.current !== "mouse" ? action : copy.journalPaperOpen}`} onPointerDown={(event) => { pointerTypeRef.current = event.pointerType; }} onPointerEnter={(event) => { if (event.pointerType === "mouse") event.currentTarget.classList.remove("paper-returning"); }} onPointerLeave={(event) => { if (event.pointerType === "mouse" && !event.currentTarget.matches(":focus-visible")) event.currentTarget.classList.add("paper-returning"); }} onFocus={(event) => event.currentTarget.classList.remove("paper-returning")} onBlur={(event) => { if (!previewed && !event.currentTarget.matches(":hover")) event.currentTarget.classList.add("paper-returning"); }} onClick={(event) => { if (event.detail !== 0 && pointerTypeRef.current !== "mouse" && !previewed) { event.currentTarget.classList.remove("paper-returning"); onPreview(article.id); const rail = event.currentTarget.closest<HTMLElement>(".journal-grid"); if (rail) { const item = event.currentTarget.getBoundingClientRect(), bounds = rail.getBoundingClientRect(); rail.scrollTo({ left: rail.scrollLeft + item.left + item.width / 2 - bounds.left - bounds.width / 2, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); } } else onOpen(article.id, event.currentTarget); }}>
       <span className={`paper-wad paper-wad--${index % 5}`} aria-hidden="true"><span className="paper-frame paper-frame--one" /><span className="paper-frame paper-frame--two" /><span className="paper-frame paper-frame--three" /><span className="paper-frame paper-frame--four" /></span>
       <span className="pic"><img className="paper-photo" src={image} alt="" loading="lazy" decoding="async" /></span>
       <strong>{title}</strong><small className="note-meta">{article.dateLabel?.[language] ?? article.date ?? topics}</small><span className="foldcorner" aria-hidden="true" />
-      <span className="unfold-content" aria-hidden="true"><strong>{title}</strong>{picture?.type === "image" && !picture.src.includes("/four-hearts-v9/paper-") && <img src={image} alt="" />}<span className="note-lines" /><small>{summary}</small></span>
+      <span className="unfold-content" aria-hidden="true"><strong>{title}</strong>{picture?.type === "image" && !picture.src.includes("/four-hearts-v9/paper-") && <img src={image} alt="" />}<span className="note-lines" /><small>{summary}</small><span className="note-read-cue">{language === "zh" ? "轻点阅读" : "Tap to read"} <span aria-hidden="true">→</span></span></span>
     </button>
   );
 }
@@ -263,7 +270,7 @@ function ImageAwareBadge({ buttonRef, onOpen }: { buttonRef: (element: HTMLButto
               <span className="badge-topline"><span>FOUR HEARTS</span><span>01</span></span>
               <strong>BioAZ</strong><small>{language === "zh" ? "AI 产品与 Agent 工作流设计" : "AI product and agent workflow design"}</small>
               <img className="badge-art" src="/visuals/quick-read/experience/bioaz-workflow.png" alt="" loading="lazy" decoding="async" />
-              <span className="badge-footer"><span>OLIVIA WONG</span><span>↗</span></span>
+              <span className="badge-footer"><span>OLIVIA WONG</span><span>↗︎</span></span>
             </span>
           </span>
         </span>
@@ -279,7 +286,7 @@ function EducationFolder({ folder, onOpen }: { folder: EducationFolderData; onOp
     <div className="folder-unit">
       <button className="folder-btn" type="button" aria-haspopup="dialog" aria-label={language === "zh" ? `打开${title}教育档案` : `Open ${title} education archive`} data-cursor="folder" onClick={onOpen}>
         <PaperFolder folder={folder} language={language} />
-        <span className="folder-caption"><span>{language === "zh" ? "打开文件夹" : "Open folder"}</span><span aria-hidden="true">↗</span></span>
+        <span className="folder-caption"><span>{language === "zh" ? "打开文件夹" : "Open folder"}</span><span aria-hidden="true">↗︎</span></span>
       </button>
     </div>
   );
@@ -290,9 +297,10 @@ interface CloverLabProps {
   active: boolean;
   featuredEntries: readonly ArchiveEntry[];
   articles: readonly JournalArticle[];
+  onNavigate: (id: string) => void;
 }
 
-function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
+function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabProps) {
   const { language } = useLanguage();
   const moduleLabels = language === "zh" ? ["作品", "手记", "实习", "教育"] as const : MODULES;
   const reduced = useReducedMotion();
@@ -306,7 +314,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [spinning, setSpinning] = useState(false);
-  const stateRef = useRef({ active: 0, pinned: false, hovered: false, spinning: false, angle: 135, spin: 0, target: null as number | null, lastWheel: 0, drag: null as null | { x: number; y: number; last: number; moved: boolean } });
+  const stateRef = useRef({ active: 0, pinned: false, hovered: false, spinning: false, angle: 135, spin: 0, target: null as number | null, lastWheel: 0, drag: null as null | { id: number; x: number; y: number; last: number; lastTime: number; moved: boolean } });
   const firstEntry = featuredEntries[0];
   const firstProject = firstEntry ? projectText(firstEntry, language) : null;
   const firstArticle = articles.find((article) => article.status === "published") ?? articles[0];
@@ -342,9 +350,10 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
     let lightColor = [167, 179, 154];
     let seed = 842;
     const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-    const windDots = Array.from({ length: 1500 }, () => ({ u: rand(), v: (rand() * 2 - 1) * Math.pow(rand(), .30), size: .45 + rand() * 1.55, phase: rand() * Math.PI * 2, alpha: .12 + rand() * .63 }));
+    // Keep the same quiet trail on touch screens while avoiding desktop-scale canvas work.
+    const windDots = Array.from({ length: fine ? 1500 : 480 }, () => ({ u: rand(), v: (rand() * 2 - 1) * Math.pow(rand(), .30), size: .45 + rand() * 1.55, phase: rand() * Math.PI * 2, alpha: .12 + rand() * .63 }));
     const resize = () => {
-      const rect = lab.getBoundingClientRect(); width = rect.width; height = rect.height; dpr = Math.min(2, window.devicePixelRatio || 1);
+      const rect = lab.getBoundingClientRect(); width = rect.width; height = rect.height; dpr = Math.min(fine ? 2 : 1.5, window.devicePixelRatio || 1);
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); context.setTransform(dpr, 0, 0, dpr, 0, 0); lightReady = false;
     };
     resize();
@@ -354,6 +363,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
     let frame = 0, inView = true;
     const schedule = () => { if (inView && !frame) frame = requestAnimationFrame(tick); };
     let hoverTimerId: number | null = null;
+    let suppressLeafClickUntil = 0;
     const paint = (index: number) => {
       stateRef.current.active = index;
       setActiveLeaf(index);
@@ -394,7 +404,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
       if (!leaf) return;
       const index = Number(leaf.getAttribute("data-leaf"));
       const s = stateRef.current;
-      if (s.drag?.moved) return;
+      if (s.drag?.moved || performance.now() < suppressLeafClickUntil) return;
       if (s.pinned && s.active === index) { s.pinned = false; state(); }
       else focusLeaf(index, true);
     };
@@ -432,21 +442,31 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
       if (hoverTimerId !== null) clearTimeout(hoverTimerId);
       hoverTimerId = window.setTimeout(() => { if (!stage.matches(":hover")) { stateRef.current.hovered = false; state(); } }, 150);
     };
-    const onPointerDown = (event: PointerEvent) => { if (event.pointerType !== "mouse") stateRef.current.drag = { x: event.clientX, y: event.clientY, last: event.clientX, moved: false }; };
+    const onPointerDown = (event: PointerEvent) => { if (event.isPrimary && event.pointerType !== "mouse") stateRef.current.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, last: event.clientX, lastTime: performance.now(), moved: false }; };
     const onPointerMove = (event: PointerEvent) => {
       const s = stateRef.current, drag = s.drag;
-      if (!drag || event.pointerType === "mouse") return;
+      if (!drag || drag.id !== event.pointerId || event.pointerType === "mouse") return;
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       if (!drag.moved && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) { drag.moved = true; stage.setPointerCapture(event.pointerId); s.pinned = false; s.hovered = true; s.target = null; s.spinning = true; }
-      if (drag.moved) { if (!reduced) { s.angle += (event.clientX - drag.last) * .85; s.spin = (event.clientX - drag.last) * 20; paint(closestLeaf()); } drag.last = event.clientX; state(); }
+      if (drag.moved) {
+        const now = performance.now(), elapsed = Math.max(8, now - drag.lastTime), delta = event.clientX - drag.last;
+        if (!reduced) { s.angle += delta * .85; s.spin = CLAMP(s.spin * .45 + delta * .85 / elapsed * 1000 * .55, -650, 650); paint(closestLeaf()); }
+        drag.last = event.clientX; drag.lastTime = now; state();
+      }
     };
     const onPointerUp = (event: PointerEvent) => {
       const s = stateRef.current, drag = s.drag;
-      if (!drag) return;
-      if (drag.moved) { if (reduced) focusLeaf((s.active + (event.clientX - drag.x > 0 ? 1 : 3)) % 4); s.lastWheel = performance.now(); window.setTimeout(() => { s.drag = null; }, 50); }
-      else s.drag = null;
+      if (!drag || drag.id !== event.pointerId) return;
+      if (drag.moved) { if (reduced) focusLeaf((s.active + (event.clientX - drag.x > 0 ? 1 : 3)) % 4); s.lastWheel = performance.now(); suppressLeafClickUntil = performance.now() + 400; }
+      s.drag = null;
     };
-    const onPointerCancel = () => { stateRef.current.drag = null; stateRef.current.hovered = false; state(); };
+    const onPointerCancel = (event: PointerEvent) => {
+      const s = stateRef.current;
+      if (!s.drag || s.drag.id !== event.pointerId) return;
+      const moved = s.drag.moved;
+      s.drag = null; s.hovered = false;
+      if (moved) focusLeaf(closestLeaf()); else state();
+    };
     const updateLab = (dt: number, now: number) => {
       const s = stateRef.current;
       if (s.target !== null && !reduced) {
@@ -550,7 +570,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
   return (
     <div id="lab" ref={labRef} className={`hero-visual${hovered || spinning || pinned ? " is-preview" : ""}${pinned ? " is-pinned" : ""}`} data-scheme="AB">
       <canvas ref={windRef} id="wind-light" aria-hidden="true" />
-      <div className="clover-touch-hint" aria-hidden="true"><span>↙</span>{language === "zh" ? "轻点一片叶子" : "tap a leaf"}</div>
+      <div className="clover-touch-hint" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M15 4 5 14m0-7v7h7" /></svg>{language === "zh" ? "轻点一片叶子" : "tap a leaf"}</div>
       <div ref={stageRef} className="clover-stage" tabIndex={0} role="group" aria-label={language === "zh" ? "四叶草：滚轮或方向键旋转，回车固定或取消固定，Esc 取消固定" : "Four Hearts: scroll or use arrow keys to turn; Enter pins or unpins, Escape unpins"} data-cursor="clover">
         <span className="beam" aria-hidden="true" />
         <svg className="hero-clover clover-svg" viewBox="-110 -110 220 220" role="img" aria-label="Four Hearts">
@@ -576,15 +596,16 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
         </svg>
       </div>
       <div ref={previewRef} className="preview" data-pinned={pinned ? "true" : undefined}>
-        <svg className="preview-shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 17C20 8 31 9 40 12C49 5 60 7 66 13C77 8 90 13 91 24C101 31 96 42 91 48C101 59 94 70 84 72C83 85 71 91 60 85C50 94 38 90 34 82C21 87 10 79 13 67C2 61 4 49 10 43C3 34 5 23 12 17Z" /></svg>
+        <svg className="preview-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#fffefa" stroke={PETAL[activeLeaf]} d="M12 17C20 8 31 9 40 12C49 5 60 7 66 13C77 8 90 13 91 24C101 31 96 42 91 48C101 59 94 70 84 72C83 85 71 91 60 85C50 94 38 90 34 82C21 87 10 79 13 67C2 61 4 49 10 43C3 34 5 23 12 17Z" /></svg>
 
         <h2 id="pname">{moduleLabels[activeLeaf]}</h2><p id="pdesc">{activeLeaf < 2 ? moduleText : module.description}</p>
-        <svg className="doodle" viewBox="0 0 72 44" aria-hidden="true"><path d={DOODLES[activeLeaf]} /></svg>
+        <svg className="doodle" viewBox="0 0 72 44" aria-hidden="true"><path fill="none" stroke={PETAL[activeLeaf]} d={DOODLES[activeLeaf]} /></svg>
         <div className="placeholder">
           {module.image ? <img src={module.image} alt="" loading="lazy" decoding="async" /> : <svg viewBox="0 0 200 90" aria-hidden="true"><path d="M0 67 Q40 20 80 57 T160 35 T220 54" fill="none" stroke="currentColor" strokeWidth="1.3" /><circle cx="148" cy="34" r="14" fill="none" stroke="currentColor" strokeWidth="1" /></svg>}
           <span>{module.title}</span>
         </div>
         <div id="preview-tags" className="preview-tags">{module.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}</div>
+        <button className="preview-explore" type="button" onClick={() => onNavigate(["works", "journal", "experience", "education"][activeLeaf])}>{language === "zh" ? `看看${moduleLabels[activeLeaf]}` : `Explore ${moduleLabels[activeLeaf]}`}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-5 5 5-5 5" /></svg></button>
         <span className="curl" aria-hidden="true" />
       </div>
     </div>
@@ -990,6 +1011,47 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   const previousCount = useRef(collected.length);
   const [arrival, setArrival] = useState(0);
   const [topSticker, setTopSticker] = useState<string | null>(null);
+  const [pocketPosition, setPocketPosition] = useState<"center" | "left" | "right" | "hidden">("center");
+  const outsideClickGuard = useRef<{ target: Node; until: number } | null>(null);
+  useEffect(() => {
+    const guardClick = (event: MouseEvent) => {
+      const guard = outsideClickGuard.current, target = event.target;
+      outsideClickGuard.current = null;
+      if (!guard || performance.now() > guard.until || !(target instanceof Node)) return;
+      const sameTarget = target === guard.target || (target instanceof Element && target.contains(guard.target)) || (guard.target instanceof Element && guard.target.contains(target));
+      if (sameTarget) { event.preventDefault(); event.stopImmediatePropagation(); }
+    };
+    document.addEventListener("click", guardClick, true);
+    return () => document.removeEventListener("click", guardClick, true);
+  }, []);
+  useEffect(() => {
+    const root = rootRef.current;
+    const toggle = toggleRef.current;
+    const mobile = window.matchMedia("(max-width: 680px) and (pointer: coarse)");
+    if (!root || !toggle) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!mobile.matches || wallOpen || focused) { setPocketPosition("center"); return; }
+      const y = toggle.getBoundingClientRect().top;
+      const targets = Array.from(root.querySelectorAll<HTMLElement>("button, a[href], [role=button], p, h1, h2, h3, .footer-signature"))
+        .filter((node) => !pocketRef.current?.contains(node) && !node.closest("[inert], [aria-hidden='true']"))
+        .map((node) => ({ node, rect: node.getBoundingClientRect() }))
+        .filter(({ node, rect }) => rect.width > 0 && rect.height > 0 && rect.bottom > y - 6 && rect.top < y + 52 && getComputedStyle(node).visibility !== "hidden")
+        .map(({ rect }) => rect);
+      const width = window.visualViewport?.width ?? window.innerWidth;
+      const candidates = [["center", width / 2], ["right", width - 35], ["left", 35]] as const;
+      const available = candidates.find(([, x]) => !targets.some((rect) => rect.right > x - 27 && rect.left < x + 27));
+      setPocketPosition(available?.[0] ?? "hidden");
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    root.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.visualViewport?.addEventListener("resize", schedule);
+    if (mobile.addEventListener) mobile.addEventListener("change", schedule); else mobile.addListener(schedule);
+    schedule();
+    return () => { root.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); window.visualViewport?.removeEventListener("resize", schedule); if (mobile.removeEventListener) mobile.removeEventListener("change", schedule); else mobile.removeListener(schedule); cancelAnimationFrame(frame); };
+  }, [rootRef, toggleRef, wallOpen, focused]);
   useEffect(() => {
     if (collected.length > previousCount.current) setArrival((value) => value + 1);
     previousCount.current = collected.length;
@@ -1017,6 +1079,10 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   useEffect(() => {
     const outside = (event: PointerEvent) => {
       if (pocketRef.current?.contains(event.target as Node)) return;
+      if (wallOpen && event.target instanceof Node) {
+        outsideClickGuard.current = { target: event.target, until: performance.now() + 500 };
+        event.preventDefault(); event.stopPropagation();
+      }
       setWallOpen(false);
       setHovered(false);
     };
@@ -1052,6 +1118,7 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
       className="v9-sticker-pocket"
       data-expanded={expanded ? "true" : undefined}
       data-wall-open={wallOpen ? "true" : undefined}
+      data-position={pocketPosition}
       onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
       onPointerLeave={() => setHovered(false)}
       onFocusCapture={(event) => setFocused(event.target instanceof Element && event.target.matches(":focus-visible"))}
@@ -1071,7 +1138,7 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
           })}
         </div> : <p className="v9-sticker-pocket__empty">{language === "zh" ? "继续向下浏览，贴纸会一枚枚收进来。" : "Keep scrolling and the stickers will find their way in."}</p>}
       </section>
-      <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-expanded={wallOpen} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `${wallOpen ? "关闭" : "打开"}贴纸墙，已收集 ${collected.length} / ${total}` : `${wallOpen ? "Close" : "Open"} sticker wall, ${collected.length} of ${total} collected`} title={language === "zh" ? "贴纸墙" : "Sticker wall"} onClick={() => setWallOpen((value) => !value)}>
+      <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-hidden={pocketPosition === "hidden" || undefined} tabIndex={pocketPosition === "hidden" ? -1 : undefined} aria-expanded={wallOpen} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `${wallOpen ? "关闭" : "打开"}贴纸墙，已收集 ${collected.length} / ${total}` : `${wallOpen ? "Close" : "Open"} sticker wall, ${collected.length} of ${total} collected`} title={language === "zh" ? "贴纸墙" : "Sticker wall"} onClick={() => setWallOpen((value) => !value)}>
         <span className="v9-sticker-pocket__mark" aria-hidden="true"><svg key={arrival} className={arrival ? "v9-sticker-pocket__arrival" : undefined} viewBox="-100 -100 200 200"><use href="#clover" x="-100" y="-100" width="200" height="200" /></svg></span>
         <span className="v9-sticker-pocket__label">{language === "zh" ? "贴纸" : "Stickers"}</span>
         <span className="v9-sticker-pocket__count" aria-hidden="true">{collected.length} / {total}</span>
@@ -1234,7 +1301,7 @@ function SiteCursor({ rootRef, active }: { rootRef: RootRef; active: boolean }) 
         if (!wasVisible) { currentX = x; currentY = y; }
         if (!frame) frame = requestAnimationFrame(tick);
       } else { cancelAnimationFrame(frame); frame = 0; }
-      glyph.textContent = ({ zoom: "⊕", paper: "⌑", file: "↓", folder: "⌑", portal: "↗", field: "·", clover: "✤", link: "↗", nav: "✳", brush: "✧", drag: "↔", badge: "↶" } as Record<string, string>)[next] ?? "";
+      glyph.textContent = ({ zoom: "⊕", paper: "⌑", file: "↓", folder: "⌑", portal: "↗︎", field: "·", clover: "✤", link: "↗︎", nav: "✳", brush: "✧", drag: "↔", badge: "↶" } as Record<string, string>)[next] ?? "";
     };
     const leave = () => { cursor.classList.remove("show"); cancelAnimationFrame(frame); frame = 0; };
     const tick = () => {
@@ -1318,6 +1385,16 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       ]
     : projects.map((entry, index) => ({ entry, index, key: entry.id }));
   const journalList = articles;
+  const [previewArticle, setPreviewArticle] = useState<string | null>(null);
+  useEffect(() => {
+    if (!active || !previewArticle) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || event.target.closest(".journal-grid .note")) return;
+      setPreviewArticle(null);
+    };
+    document.addEventListener("pointerdown", dismiss, true);
+    return () => document.removeEventListener("pointerdown", dismiss, true);
+  }, [active, previewArticle]);
   const setExperienceBadgeRef = useCallback((element: HTMLButtonElement | null) => { badgeRefs.current[0] = element; }, []);
   const closeSectionDialog = (kind: "works" | "journal") => {
     setSectionDialog(null);
@@ -1537,7 +1614,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     const track = trackRef.current;
     if (!track || !active) return;
     let drag: null | { id: number; x: number; y: number; start: number; last: number; time: number; velocity: number; moved: boolean } = null;
-    let suppress = false, animation = 0, settleTimer = 0, lastWidth = 0;
+    let suppress = false, suppressTimer = 0, animation = 0, settleTimer = 0, lastWidth = 0;
     const renderArc = () => {
       const width = track.clientWidth;
       const beforeResize = Array.from(track.querySelectorAll<HTMLElement>(".work"));
@@ -1578,9 +1655,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     };
     const release = (event: PointerEvent) => {
       if (!drag || drag.id !== event.pointerId) return;
-      const current = drag; drag = null; track.classList.remove("is-dragging");
+      const current = drag; drag = null;
       if (current.moved) {
-        suppress = true; window.setTimeout(() => { suppress = false; }, 160);
+        suppress = true; window.clearTimeout(suppressTimer); suppressTimer = window.setTimeout(() => { suppress = false; }, 400);
         const cards = Array.from(track.querySelectorAll<HTMLElement>(".work")), projected = track.scrollLeft + CLAMP(current.velocity, -1700, 1700) * .20;
         const target = cards.reduce((best, card, i) => Math.abs(card.offsetLeft - cards[0].offsetLeft - projected) < Math.abs(cards[best].offsetLeft - cards[0].offsetLeft - projected) ? i : best, 0);
         const origin = cards.reduce((best, card, i) => Math.abs(card.offsetLeft - cards[0].offsetLeft - current.start) < Math.abs(cards[best].offsetLeft - cards[0].offsetLeft - current.start) ? i : best, 0);
@@ -1588,8 +1665,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         if (destination === origin && Math.abs(travel) > track.clientWidth * .105) destination = CLAMP(origin + Math.sign(travel), 0, cards.length - 1);
         glideRail(destination, CLAMP(current.velocity, -1500, 1500));
       }
+      track.classList.remove("is-dragging");
     };
-    const down = (event: PointerEvent) => { if (!window.matchMedia("(pointer:fine) and (hover:hover)").matches || event.pointerType !== "mouse" || event.button !== 0) return; if (glideFrameRef.current) cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-coasting"); drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: track.scrollLeft, last: event.clientX, time: performance.now(), velocity: 0, moved: false }; };
+    const down = (event: PointerEvent) => { if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0) || (event.target instanceof Element && event.target.closest(".work-lens-toggle, .photo[data-lens-open]"))) return; if (glideFrameRef.current) cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-coasting"); drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: track.scrollLeft, last: event.clientX, time: performance.now(), velocity: 0, moved: false }; };
     const move = (event: PointerEvent) => {
       if (!drag || drag.id !== event.pointerId) return;
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
@@ -1597,13 +1675,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       if (!drag.moved) return;
       const now = performance.now(), dt = Math.max(.008, (now - drag.time) / 1000); drag.velocity = drag.velocity * .6 + (drag.last - event.clientX) / dt * .4; drag.last = event.clientX; drag.time = now; track.scrollLeft = drag.start - dx; event.preventDefault();
     };
-    const click = (event: MouseEvent) => { if (suppress) { event.preventDefault(); event.stopImmediatePropagation(); } };
+    const cancel = (event: PointerEvent) => { if (!drag || drag.id !== event.pointerId) return; drag = null; track.classList.remove("is-dragging"); };
+    const click = (event: MouseEvent) => { if (suppress) { suppress = false; window.clearTimeout(suppressTimer); event.preventDefault(); event.stopImmediatePropagation(); } };
     const wheel = (event: WheelEvent) => { cancelAnimationFrame(animation); if (window.matchMedia("(pointer:fine) and (hover:hover)").matches && event.shiftKey && !event.ctrlKey && !event.metaKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) { event.preventDefault(); track.scrollLeft += event.deltaY; } };
     const keydown = (event: KeyboardEvent) => { if (event.target !== track || !["ArrowLeft", "ArrowRight"].includes(event.key)) return; event.preventDefault(); scrollCard(event.key === "ArrowRight" ? 1 : -1); };
     const preventNativeDrag = (event: DragEvent) => event.preventDefault();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(renderArc);
     observer?.observe(track); window.addEventListener("resize", renderArc); track.addEventListener("scroll", onScroll, { passive: true }); track.addEventListener("keydown", keydown);
-    track.addEventListener("pointerdown", down); track.addEventListener("pointermove", move); track.addEventListener("pointerup", release); track.addEventListener("pointercancel", release); window.addEventListener("pointerup", release); track.addEventListener("click", click, true); track.addEventListener("wheel", wheel, { passive: false }); track.addEventListener("dragstart", preventNativeDrag);
+    track.addEventListener("pointerdown", down); track.addEventListener("pointermove", move); track.addEventListener("pointerup", release); track.addEventListener("pointercancel", cancel); window.addEventListener("pointerup", release); track.addEventListener("click", click, true); track.addEventListener("wheel", wheel, { passive: false }); track.addEventListener("dragstart", preventNativeDrag);
     renderArc();
     if (projects.length > 1) {
       const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
@@ -1621,7 +1700,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           trackPositionRef.current = { signature: projectSignature, index };
         }
       }
-      observer?.disconnect(); window.removeEventListener("resize", renderArc); track.removeEventListener("scroll", onScroll); track.removeEventListener("keydown", keydown); track.removeEventListener("pointerdown", down); track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", release); track.removeEventListener("pointercancel", release); window.removeEventListener("pointerup", release); track.removeEventListener("click", click, true); track.removeEventListener("wheel", wheel); track.removeEventListener("dragstart", preventNativeDrag); window.clearTimeout(settleTimer); cancelAnimationFrame(animation); cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-dragging", "is-coasting");
+      observer?.disconnect(); window.removeEventListener("resize", renderArc); track.removeEventListener("scroll", onScroll); track.removeEventListener("keydown", keydown); track.removeEventListener("pointerdown", down); track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", release); track.removeEventListener("pointercancel", cancel); window.removeEventListener("pointerup", release); track.removeEventListener("click", click, true); track.removeEventListener("wheel", wheel); track.removeEventListener("dragstart", preventNativeDrag); window.clearTimeout(settleTimer); window.clearTimeout(suppressTimer); cancelAnimationFrame(animation); cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-dragging", "is-coasting");
     };
   }, [active, reduced, projects.length, projectSignature]);
 
@@ -1667,7 +1746,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
             <a className="nav-logo" href="#index" aria-label="Four Hearts" data-cursor="clover" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
           </div>
           <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} data-cursor="nav" aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
-          <div className="nav-right"><LanguageSwitch mode="toggle" className={`v9-language${chapter !== "index" ? " is-away" : ""}${languageHintDismissed ? " has-switched" : ""}`} onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} disabled={roomTransition} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗</b></span></button></div>
+          <div className="nav-right"><LanguageSwitch mode="toggle" className={`v9-language${chapter !== "index" ? " is-away" : ""}${languageHintDismissed ? " has-switched" : ""}`} onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} disabled={roomTransition} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗︎</b></span></button></div>
         </div>
       </header>
       <section id="index" className="wrap hero">
@@ -1677,14 +1756,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           <p className="intro">
             <span className="roleline">{language === "zh" ? "AI 产品与交互设计" : "AI Product & Interaction Design"}</span>
             {language === "zh" ? (
-              <>你好，我是 Olivia。好奇心常把我带去设计以外：一封侨批、一条街，或 AI 怎样参与工作。后来我把这些问题带回设计里，做成 <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗</a>，也把暂时想不通的部分记进 <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗</a>。代码放在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>。</>
+              <>你好，我是 Olivia。好奇心常把我带去设计以外：一封侨批、一条街，或 AI 怎样参与工作。后来我把这些问题带回设计里，做成 <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗︎</a>，也把暂时想不通的部分记进 <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗︎</a>。代码放在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>。</>
             ) : (
-              <>Hi, I’m Olivia. Curiosity takes me beyond design—to a qiaopi letter, a city street, or how AI might fit into work. I bring those questions back into design: some become <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗</a>; the parts I haven’t figured out yet go in my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a>.</>
+              <>Hi, I’m Olivia. Curiosity takes me beyond design—to a qiaopi letter, a city street, or how AI might fit into work. I bring those questions back into design: some become <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗︎</a>; the parts I haven’t figured out yet go in my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗︎</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>.</>
             )}
           </p>
           <div className="hero-contact" data-cursor="link"><ContactLinks compact /></div>
         </div>
-        <CloverLab active={active} featuredEntries={featuredEntries} articles={articles} />
+        <CloverLab active={active} featuredEntries={featuredEntries} articles={articles} onNavigate={onNavigate} />
         <span className="hero-index">{language === "zh" ? "纸张 / 像素 / 玩心" : "PAPER / PIXEL / PLAY"}</span>
       </section>
       <section id="works" className="wrap section">
@@ -1694,14 +1773,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           {carouselSlides.map(({ entry, index, key }) => <WorkCard key={key} entry={entry} index={index} isLoopClone={key.startsWith("loop-")} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
           {!projects.length && <p className="track-hint">{copy.noPublicCover}</p>}
         </div>
-        <div className="track-controls"><span className="track-hint"><i>↔</i><span>{language === "zh" ? "拖动浏览作品" : "Drag to explore projects"}</span><button type="button" className="quick-link" data-cursor="link" onClick={() => onQuickReadOpen("work")}>{language === "zh" ? "快速阅读 ↗" : "Quick Read ↗"}</button></span><div className="bars" aria-hidden="true">{projects.map((entry, index) => <i key={entry.id} className={index === 0 ? "on" : ""} />)}</div></div>
+        <div className="track-controls"><span className="track-hint"><i>↔</i><span>{language === "zh" ? "拖动浏览作品" : "Drag to explore projects"}</span><button type="button" className="quick-link" data-cursor="link" onClick={() => onQuickReadOpen("work")}>{language === "zh" ? "快速阅读 ↗︎" : "Quick Read ↗︎"}</button></span><div className="bars" aria-hidden="true">{projects.map((entry, index) => <i key={entry.id} className={index === 0 ? "on" : ""} />)}</div></div>
       </section>
       <span className="wind-mark m1" aria-hidden="true">✳</span>
       <section id="journal" className="wrap section">
-        <span className="wind-mark m2" aria-hidden="true">↗</span>
+        <span className="wind-mark m2" aria-hidden="true">↗︎</span>
         <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span><IndexSectionAction kind="journal" buttonRef={journalActionRef} label={language === "zh" ? "打开手记目录" : "Open Journal index"} onClick={() => setSectionDialog("journal")} /></div>
         <div ref={journalRef} className="journal-grid" role="region" aria-roledescription={language === "zh" ? "横向浏览" : "horizontal card scroller"} aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
-          {journalList.map((article, index) => <JournalNote key={article.id} article={article} index={index} onOpen={onJournalOpen} />)}
+          {journalList.map((article, index) => <JournalNote key={article.id} article={article} index={index} previewed={previewArticle === article.id} onPreview={setPreviewArticle} onOpen={onJournalOpen} />)}
         </div>
       </section>
       <section className="wrap section records">
@@ -1733,7 +1812,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <IndexDialog open={sectionDialog === "works"} eyebrow={language === "zh" ? "作品 / 目录" : "WORKS / INDEX"} title={language === "zh" ? "项目目录" : "Project index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => closeSectionDialog("works")}><div onClickCapture={(event) => { if (!(event.target instanceof Element)) return; const target = event.target.closest<HTMLElement>("[data-project-entry]"); if (target) directoryReturnRef.current = { kind: "works", target }; if (event.target.closest("button, a")) setSectionDialog(null); }}>{allProjects}</div></IndexDialog>
       <IndexDialog open={sectionDialog === "journal"} eyebrow={language === "zh" ? "手记 / 目录" : "JOURNAL / INDEX"} title={language === "zh" ? "手记目录" : "Journal index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => closeSectionDialog("journal")}>
         <ol className="v9-journal-index">
-          {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { directoryReturnRef.current = { kind: "journal", target: event.currentTarget }; setSectionDialog(null); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗</span></button></li>)}
+          {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { directoryReturnRef.current = { kind: "journal", target: event.currentTarget }; setSectionDialog(null); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗︎</span></button></li>)}
         </ol>
       </IndexDialog>
       {roomTransition && <RoomEntryTransition origin={roomOrigin} label={copy.enterRoom} onStart={onRoomOpen} onFinish={() => setRoomTransition(false)} />}
