@@ -22,6 +22,7 @@ function useBadgeMotion(reducedMotion: boolean) {
   const motion = useRef({ angle: 0, velocity: 0, pull: 0, pullVelocity: 0, frame: 0 });
   const pointer = useRef({ id: -1, x: 0, y: 0, lastX: 0, lastY: 0, lastTime: 0, moved: false });
   const suppressClick = useRef(false);
+  const suppressTimer = useRef<number | null>(null);
 
   const paint = useCallback(() => {
     const node = hangerRef.current;
@@ -54,6 +55,7 @@ function useBadgeMotion(reducedMotion: boolean) {
   useEffect(() => () => {
     if (motion.current.frame) cancelAnimationFrame(motion.current.frame);
     motion.current.frame = 0;
+    if (suppressTimer.current !== null) window.clearTimeout(suppressTimer.current);
   }, []);
   useEffect(() => {
     if (!reducedMotion) return;
@@ -101,7 +103,8 @@ function useBadgeMotion(reducedMotion: boolean) {
     pointer.current.id = -1;
     if (moved) {
       suppressClick.current = true;
-      window.setTimeout(() => { suppressClick.current = false; }, 0);
+      if (suppressTimer.current !== null) window.clearTimeout(suppressTimer.current);
+      suppressTimer.current = window.setTimeout(() => { suppressClick.current = false; suppressTimer.current = null; }, 400);
       settle();
     }
     try { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* Capture may be released by the browser. */ }
@@ -110,6 +113,8 @@ function useBadgeMotion(reducedMotion: boolean) {
   const onClickCapture = (event: MouseEvent<HTMLButtonElement>) => {
     if (!suppressClick.current) return;
     event.preventDefault(); event.stopPropagation(); suppressClick.current = false;
+    if (suppressTimer.current !== null) window.clearTimeout(suppressTimer.current);
+    suppressTimer.current = null;
   };
 
   const nudge = (direction: number) => {
@@ -167,7 +172,7 @@ function BadgeCard({ cardRef, item, index, selected, flipped, reducedMotion, lan
               <span className="quick-read-page__badge-back-role">{item.role}</span>
               <span className="quick-read-page__badge-back-copy">{item.description}</span>
               {item.placeholder && <span className="quick-read-page__badge-back-status">{zh ? "等待补充真实经历" : "AWAITING REAL DETAILS"}</span>}
-              <span className="quick-read-page__badge-back-hint">{zh ? "按 Esc 返回正面" : "PRESS ESC TO RETURN"}</span>
+              <span className="quick-read-page__badge-back-hint">{zh ? "点按返回正面" : "SELECT TO TURN BACK"}</span>
             </span>
           </span>
         </button>
