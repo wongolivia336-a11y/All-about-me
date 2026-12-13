@@ -1012,6 +1012,18 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   const [arrival, setArrival] = useState(0);
   const [topSticker, setTopSticker] = useState<string | null>(null);
   const [pocketPosition, setPocketPosition] = useState<"center" | "left" | "right" | "hidden">("center");
+  const outsideClickGuard = useRef<{ target: Node; until: number } | null>(null);
+  useEffect(() => {
+    const guardClick = (event: MouseEvent) => {
+      const guard = outsideClickGuard.current, target = event.target;
+      outsideClickGuard.current = null;
+      if (!guard || performance.now() > guard.until || !(target instanceof Node)) return;
+      const sameTarget = target === guard.target || (target instanceof Element && target.contains(guard.target)) || (guard.target instanceof Element && guard.target.contains(target));
+      if (sameTarget) { event.preventDefault(); event.stopImmediatePropagation(); }
+    };
+    document.addEventListener("click", guardClick, true);
+    return () => document.removeEventListener("click", guardClick, true);
+  }, []);
   useEffect(() => {
     const root = rootRef.current;
     const toggle = toggleRef.current;
@@ -1022,10 +1034,11 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
       frame = 0;
       if (!mobile.matches || wallOpen || focused) { setPocketPosition("center"); return; }
       const y = toggle.getBoundingClientRect().top;
-      const targets = Array.from(root.querySelectorAll<HTMLElement>("button, a[href], [role=button], .footer-signature"))
+      const targets = Array.from(root.querySelectorAll<HTMLElement>("button, a[href], [role=button], p, h1, h2, h3, .footer-signature"))
         .filter((node) => !pocketRef.current?.contains(node) && !node.closest("[inert], [aria-hidden='true']"))
-        .map((node) => node.getBoundingClientRect())
-        .filter((rect) => rect.width > 0 && rect.height > 0 && rect.bottom > y - 6 && rect.top < y + 52);
+        .map((node) => ({ node, rect: node.getBoundingClientRect() }))
+        .filter(({ node, rect }) => rect.width > 0 && rect.height > 0 && rect.bottom > y - 6 && rect.top < y + 52 && getComputedStyle(node).visibility !== "hidden")
+        .map(({ rect }) => rect);
       const width = window.visualViewport?.width ?? window.innerWidth;
       const candidates = [["center", width / 2], ["right", width - 35], ["left", 35]] as const;
       const available = candidates.find(([, x]) => !targets.some((rect) => rect.right > x - 27 && rect.left < x + 27));
@@ -1066,6 +1079,10 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   useEffect(() => {
     const outside = (event: PointerEvent) => {
       if (pocketRef.current?.contains(event.target as Node)) return;
+      if (wallOpen && event.target instanceof Node) {
+        outsideClickGuard.current = { target: event.target, until: performance.now() + 500 };
+        event.preventDefault(); event.stopPropagation();
+      }
       setWallOpen(false);
       setHovered(false);
     };

@@ -90,6 +90,16 @@ try {
   check("second paper tap opens the reader", await evaluate(`location.hash.startsWith('#index/journal/')`));
   await evaluate(`document.querySelector('.journal-reader__back').click()`); await sleep(500);
   check("reader return restores the Index position", await evaluate(`Math.abs(document.querySelector('main.archive').scrollTop-${scrollBefore})<=16`));
+
+  await evaluate(`document.querySelector('main.archive').scrollTo({top:0,behavior:'instant'})`); await sleep(500);
+  check("sticker pocket remains reachable at the top", await evaluate(`document.querySelector('.v9-sticker-pocket').dataset.position !== 'hidden'`));
+  await tapSelector(".v9-sticker-pocket__toggle"); await sleep(300);
+  check("sticker pocket opens", await evaluate(`document.querySelector('.v9-sticker-pocket__toggle').getAttribute('aria-expanded')==='true'`));
+  const beforeDismiss = await evaluate(`document.querySelector('main.archive').scrollTop`);
+  await tapSelector(".nav-links a:nth-child(2)"); await sleep(600);
+  check("dismissing the sticker wall does not activate the control underneath", await evaluate(`document.querySelector('.v9-sticker-pocket__toggle').getAttribute('aria-expanded')==='false' && Math.abs(document.querySelector('main.archive').scrollTop-${beforeDismiss})<=1`));
+  await tapSelector(".nav-links a:nth-child(2)"); await sleep(800);
+  check("the background control works on a deliberate second tap", await evaluate(`Math.abs(document.querySelector('#journal').getBoundingClientRect().top - document.querySelector('.nav').getBoundingClientRect().bottom)<24`));
   check("no uncaught page exceptions", exceptions.length === 0);
 } finally {
   await send("Emulation.setTouchEmulationEnabled", { enabled: false }).catch(() => {});
