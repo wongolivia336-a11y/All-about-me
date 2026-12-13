@@ -796,3 +796,6 @@
   .archive--v9 .work .work-copy .round { width:44px; height:44px; }
   .archive--v9 .track-controls .quick-link { display:inline-flex; align-items:center; min-height:44px; }
 }
+@media(max-width:680px) {
+  .archive--v9 .footer-back-top { width:44px; height:44px; flex:none; }
+}

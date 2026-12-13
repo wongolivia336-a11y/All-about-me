@@ -100,6 +100,10 @@ try {
   check("dismissing the sticker wall does not activate the control underneath", await evaluate(`document.querySelector('.v9-sticker-pocket__toggle').getAttribute('aria-expanded')==='false' && Math.abs(document.querySelector('main.archive').scrollTop-${beforeDismiss})<=1`));
   await tapSelector(".nav-links a:nth-child(2)"); await sleep(800);
   check("the background control works on a deliberate second tap", await evaluate(`Math.abs(document.querySelector('#journal').getBoundingClientRect().top - document.querySelector('.nav').getBoundingClientRect().bottom)<24`));
+  await evaluate(`(() => {const r=document.querySelector('main.archive'); r.scrollTo({top:r.scrollHeight,behavior:'instant'});})()`); await sleep(400);
+  check("footer return has a 44px touch target and is unobstructed", await evaluate(`(() => {const b=document.querySelector('.footer-back-top'),r=b.getBoundingClientRect(); return r.width>=44 && r.height>=44 && document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b;})()`));
+  await tapSelector(".footer-back-top"); await sleep(1500);
+  check("footer return reaches the Index top", await evaluate(`document.querySelector('main.archive').scrollTop<=1`));
   check("no uncaught page exceptions", exceptions.length === 0);
 } finally {
   await send("Emulation.setTouchEmulationEnabled", { enabled: false }).catch(() => {});
