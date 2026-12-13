@@ -347,6 +347,9 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
     const fine = window.matchMedia("(pointer:fine) and (hover:hover)").matches;
     const angles = [-135, -45, 135, 45];
     let width = 0, height = 0, dpr = 1, lightStrength = 0, lightX = 0, lightY = 0, lightReady = false;
+    // Keep the canvas texture boundary clear of the card, including at fractional device scales.
+    const windBleed = 32;
+    canvas.style.setProperty("--wind-bleed", `${windBleed}px`);
     let lightColor = [167, 179, 154];
     let seed = 842;
     const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -354,7 +357,9 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
     const windDots = Array.from({ length: fine ? 1500 : 480 }, () => ({ u: rand(), v: (rand() * 2 - 1) * Math.pow(rand(), .30), size: .45 + rand() * 1.55, phase: rand() * Math.PI * 2, alpha: .12 + rand() * .63 }));
     const resize = () => {
       const rect = lab.getBoundingClientRect(); width = rect.width; height = rect.height; dpr = Math.min(fine ? 2 : 1.5, window.devicePixelRatio || 1);
-      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); context.setTransform(dpr, 0, 0, dpr, 0, 0); lightReady = false;
+      canvas.width = Math.ceil((width + windBleed * 2) * dpr); canvas.height = Math.ceil(height * dpr);
+      const scaleX = canvas.width / (width + windBleed * 2), scaleY = height ? canvas.height / height : dpr;
+      context.setTransform(scaleX, 0, 0, scaleY, windBleed * scaleX, 0); lightReady = false;
     };
     resize();
     const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { resize(); schedule(); });
@@ -487,7 +492,7 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
       const s = stateRef.current;
       const goal = s.pinned ? .58 : (s.hovered || s.spinning ? 1 : 0);
       lightStrength += (goal - lightStrength) * (1 - Math.exp(-9 * dt));
-      context.clearRect(0, 0, width, height);
+      context.clearRect(-windBleed, 0, width + windBleed * 2, height);
       if (lightStrength < .005) return;
       const bounds = lab.getBoundingClientRect();
       const leaf = rotor.querySelector<SVGGraphicsElement>(`[data-leaf="${s.active}"]`);
@@ -522,6 +527,15 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
         context.fillStyle = `rgba(${color},${dot.alpha * lightStrength * fade * (s.pinned ? .67 : 1)})`;
         context.beginPath(); context.ellipse(x, y, dot.size * (1 + force * .65), dot.size * .75, Math.atan2(dy, dx), 0, Math.PI * 2); context.fill();
       }
+      // Fade the extra pixels to transparent before the backing surface is composited.
+      context.globalCompositeOperation = "destination-out";
+      const leftFade = context.createLinearGradient(-windBleed, 0, 0, 0);
+      leftFade.addColorStop(0, "rgba(0,0,0,1)"); leftFade.addColorStop(1, "rgba(0,0,0,0)");
+      context.fillStyle = leftFade; context.fillRect(-windBleed, 0, windBleed, height);
+      const rightFade = context.createLinearGradient(width, 0, width + windBleed, 0);
+      rightFade.addColorStop(0, "rgba(0,0,0,0)"); rightFade.addColorStop(1, "rgba(0,0,0,1)");
+      context.fillStyle = rightFade; context.fillRect(width, 0, windBleed, height);
+      context.clearRect(-windBleed, 0, 1, height); context.clearRect(width + windBleed - 1, 0, 1, height);
       lab.style.setProperty("--bloom", lightStrength.toFixed(3)); context.restore();
     };
     const tick = (now: number) => {
@@ -562,7 +576,7 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
       stage.removeEventListener("pointerup", onPointerUp); stage.removeEventListener("pointercancel", onPointerCancel);
       preview?.removeEventListener("pointerenter", onPreviewEnter); preview?.removeEventListener("pointerleave", onPreviewLeave);
       resizeObserver?.disconnect(); visibilityObserver?.disconnect(); if (hoverTimerId !== null) clearTimeout(hoverTimerId); cancelAnimationFrame(frame);
-      context.clearRect(0, 0, width, height); lab.classList.remove("is-preview", "is-pinned");
+      context.clearRect(-windBleed, 0, width + windBleed * 2, height); lab.classList.remove("is-preview", "is-pinned");
     };
   }, [active, reduced, modules.length]);
 
