@@ -63,12 +63,13 @@ export function IndexFooterClover({ label, children }: { label: string; children
       className={`v9-footer-clover${turning ? " is-turning" : ""}`}
       type="button"
       data-cursor="clover"
+      style={{ "--footer-turn": `${(spark % 4) * 90}deg` } as CSSProperties}
       aria-label={label}
       title={label}
       onClick={turn}
     >
-      {children}
-      {spark > 0 && <span key={spark} className="v9-footer-clover__sparks" aria-hidden="true"><i /><i /><i /><i /></span>}
+      <span key={`art-${spark}`} className="v9-footer-clover__art">{children}</span>
+      {spark > 0 && <span key={`sparks-${spark}`} className="v9-footer-clover__sparks" aria-hidden="true"><i /><i /><i /><i /></span>}
     </button>
   );
 }

@@ -714,3 +714,32 @@
 
 /* Keep the project position indicator clear of the fixed sticker orb. */
 .archive--v9 .track-controls .bars { padding-right:0; }
+
+/* Keep the tablet card captions below the artwork and readable. */
+@media(min-width:681px) and (max-width:850px) {
+  .archive--v9 .works-track .work-plane { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:minmax(0,1fr) auto!important; }
+  .archive--v9 .works-track .work .photo { min-height:0!important; height:100%; }
+}
+
+/* A quiet invitation belongs beside the touch wheel, and disappears when it opens. */
+.archive--v9 .clover-touch-hint { display:none; }
+@media(max-width:600px) {
+  .archive--v9 .clover-touch-hint { position:absolute; z-index:2; top:31%; right:9%; display:flex; align-items:center; gap:5px; color:#7d8975; font:12px/1.3 "Segoe Print","Bradley Hand","KaiTi","STKaiti",cursive; transform:rotate(-4deg); pointer-events:none; transition:opacity .25s ease; }
+  .archive--v9 .clover-touch-hint span { font-family:Georgia,serif; font-size:16px; }
+  .archive--v9 .hero-visual.is-preview .clover-touch-hint,
+  .archive--v9 .hero-visual.is-pinned .clover-touch-hint { opacity:0; }
+}
+@media(prefers-reduced-motion:reduce) { .archive--v9 .clover-touch-hint { transition:none; } }
+
+/* Give the real journal titles a little more room before truncation. */
+.archive--v9 .journal-grid .note { height:260px; }
+.archive--v9 .journal-grid .note > strong { display:-webkit-box!important; min-height:2.7em; overflow:hidden; white-space:normal; overflow-wrap:anywhere; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+
+.archive--v9 .v9-footer-clover__art { display:grid; place-items:center; line-height:0; }
+
+@media(prefers-reduced-motion:reduce) {
+  .archive--v9 .v9-footer-clover .footer-clover-art { transform:rotate(var(--footer-turn,0deg))!important; transition:none!important; }
+}
+
+/* Only show contact destinations that have actually been supplied. */
+.archive--v9 .hero-contact .archive__social-link--pending { display:none; }

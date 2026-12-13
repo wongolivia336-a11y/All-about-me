@@ -517,7 +517,10 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
       else { cancelAnimationFrame(frame); frame = 0; }
     }, { root: lab.closest("main") });
     visibilityObserver?.observe(lab);
-    paint(0); state();
+    // A detail overlay pauses this component; resume the leaf the visitor chose.
+    stateRef.current.hovered = false;
+    stateRef.current.drag = null;
+    paint(stateRef.current.active); state();
     const leaves = Array.from(rotor.querySelectorAll<SVGElement>("[data-leaf]"));
     leaves.forEach((leaf) => { leaf.addEventListener("pointerenter", onLeafEnter); leaf.addEventListener("click", onLeafClick); });
     stage.addEventListener("wheel", onWheel, { passive: false });
@@ -547,6 +550,7 @@ function CloverLab({ active, featuredEntries, articles }: CloverLabProps) {
   return (
     <div id="lab" ref={labRef} className={`hero-visual${hovered || spinning || pinned ? " is-preview" : ""}${pinned ? " is-pinned" : ""}`} data-scheme="AB">
       <canvas ref={windRef} id="wind-light" aria-hidden="true" />
+      <div className="clover-touch-hint" aria-hidden="true"><span>↙</span>{language === "zh" ? "轻点一片叶子" : "tap a leaf"}</div>
       <div ref={stageRef} className="clover-stage" tabIndex={0} role="group" aria-label={language === "zh" ? "四叶草：滚轮或方向键旋转，回车固定或取消固定，Esc 取消固定" : "Four Hearts: scroll or use arrow keys to turn; Enter pins or unpins, Escape unpins"} data-cursor="clover">
         <span className="beam" aria-hidden="true" />
         <svg className="hero-clover clover-svg" viewBox="-110 -110 220 220" role="img" aria-label="Four Hearts">
@@ -640,7 +644,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     let sw = 0, sh = 0, dpr = 1, px = -100, py = -100, lastFrameTime = performance.now(), lastScrollAt = -1e5, frame = 0, disposed = false;
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(draw); };
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; ready: boolean };
+    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; settled: null | { at: number; target: 0 | 1 }; ready: boolean };
     const makeCanvas = () => document.createElement("canvas");
     const stickerObjects: Prepared[] = [];
     const prepare = (object: Prepared) => {
@@ -664,7 +668,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       const anchor = root.querySelector<HTMLElement>(spec.selector);
       if (!anchor) continue;
       const image = new Image(), backImage = new Image();
-      const object: Prepared = { ...spec, anchor, image, backImage, nativeW: 0, nativeH: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, peel: 0, ready: false };
+      const object: Prepared = { ...spec, anchor, image, backImage, nativeW: 0, nativeH: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, peel: 0, settled: null, ready: false };
       image.onload = () => { object.nativeW = image.naturalWidth; object.nativeH = image.naturalHeight; schedule(); };
       backImage.onload = schedule;
       image.src = `/visuals/four-hearts-v9/${spec.name}.png`;
@@ -772,7 +776,22 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         const peelProgress = SAT((scrollLine - anchorScrollY - sequenceOffset) / (rootHeight * .40));
         // The top sticker must be completely restored at scrollTop 0, even on short viewports.
         const heroTopProgress = SAT((rootScroll - Math.max(0, anchorScrollY - rootHeight * .18)) / (rootHeight * .32));
-        const targetProgress = object.zone.startsWith("cine") && !reduced ? SAT((progress - .009 - object.order * .013) / .095) : object.zone === "heroTop" ? heroTopProgress : peelProgress;
+        const scrollProgress = object.zone.startsWith("cine") && !reduced ? SAT((progress - .009 - object.order * .013) / .095) : object.zone === "heroTop" ? heroTopProgress : peelProgress;
+        // Finish a paused peel, and keep that finish through tiny scroll adjustments.
+        let targetProgress = scrollProgress;
+        if (!reducedMotion.matches) {
+          const settled = object.settled;
+          const hold = settled && (settled.target === 1 ? scrollProgress >= settled.at - .08 : scrollProgress <= settled.at + .08);
+          if (hold) targetProgress = settled.target;
+          else {
+            object.settled = null;
+            if (time - lastScrollAt > 220) {
+              const target: 0 | 1 = scrollProgress >= .5 ? 1 : 0;
+              object.settled = { at: scrollProgress, target };
+              targetProgress = target;
+            }
+          }
+        }
         if ((targetProgress <= 0 && y > sh + height * 1.6) || (targetProgress >= 1 && y < -height * 1.6)) object.peel = targetProgress;
         else {
           object.peel += (targetProgress - object.peel) * (1 - Math.exp(-14 * dt));
@@ -839,7 +858,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     const scroll = () => {
       lastScrollAt = performance.now();
       if (hoverResumeTimer !== null) window.clearTimeout(hoverResumeTimer);
-      hoverResumeTimer = window.setTimeout(() => { hoverResumeTimer = null; schedule(); }, 190);
+      hoverResumeTimer = window.setTimeout(() => { hoverResumeTimer = null; schedule(); }, 240);
       schedule();
     };
     root.addEventListener("scroll", scroll, { passive: true }); root.addEventListener("pointermove", pointer); root.addEventListener("pointerleave", pointerLeave);
@@ -1265,11 +1284,16 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     setLanguageWipe(null);
   }, [languageWipe, reduced, setLanguage]);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const trackPositionRef = useRef<{ signature: string; index: number } | null>(null);
   const glideFrameRef = useRef(0);
   const journalRef = useRef<HTMLDivElement | null>(null);
   const badgeRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [imageEntry, setImageEntry] = useState<ArchiveEntry | null>(null);
   const [sectionDialog, setSectionDialog] = useState<"works" | "journal" | null>(null);
+  const directoryReturnRef = useRef<{ kind: "works" | "journal"; target: HTMLElement } | null>(null);
+  const directoryFocusRef = useRef<HTMLElement | null>(null);
+  const worksActionRef = useRef<HTMLButtonElement | null>(null);
+  const journalActionRef = useRef<HTMLButtonElement | null>(null);
   const [roomTransition, setRoomTransition] = useState(false);
   const [roomOrigin, setRoomOrigin] = useState({ x: 0, y: 0 });
   const [chapter, setChapter] = useState("index");
@@ -1285,6 +1309,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     languageFinishTimerRef.current = window.setTimeout(() => { setLanguageWipe(null); languageFinishTimerRef.current = null; }, 1250);
   }, [languageWipe, reduced, setLanguage]);
   const projects = featuredEntries.length ? featuredEntries : allProjectEntries.slice(0, 3);
+  const projectSignature = projects.map((entry) => entry.id).join("|");
   const carouselSlides = projects.length > 1
     ? [
         { entry: projects[projects.length - 1]!, index: projects.length - 1, key: `loop-before-${projects[projects.length - 1]!.id}` },
@@ -1294,6 +1319,29 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     : projects.map((entry, index) => ({ entry, index, key: entry.id }));
   const journalList = articles;
   const setExperienceBadgeRef = useCallback((element: HTMLButtonElement | null) => { badgeRefs.current[0] = element; }, []);
+  const closeSectionDialog = (kind: "works" | "journal") => {
+    setSectionDialog(null);
+    if (!active || directoryReturnRef.current) return;
+    const target = kind === "works" ? worksActionRef.current : journalActionRef.current;
+    requestAnimationFrame(() => {
+      if (target?.isConnected && !target.closest("[inert]")) target.focus({ preventScroll: true });
+    });
+  };
+
+  useEffect(() => {
+    if (!active || !directoryReturnRef.current) return;
+    const { kind, target } = directoryReturnRef.current;
+    directoryReturnRef.current = null;
+    directoryFocusRef.current = target;
+    setSectionDialog(kind);
+  }, [active]);
+  useEffect(() => {
+    if (!sectionDialog || !directoryFocusRef.current) return;
+    const target = directoryFocusRef.current;
+    directoryFocusRef.current = null;
+    const frame = requestAnimationFrame(() => { if (target.isConnected) target.focus({ preventScroll: true }); });
+    return () => cancelAnimationFrame(frame);
+  }, [sectionDialog]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -1559,11 +1607,23 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     renderArc();
     if (projects.length > 1) {
       const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-      track.scrollLeft = cards[1].offsetLeft - cards[0].offsetLeft;
+      const saved = trackPositionRef.current;
+      const index = saved?.signature === projectSignature ? CLAMP(saved.index, 1, cards.length - 2) : 1;
+      track.scrollLeft = cards[index].offsetLeft - cards[0].offsetLeft;
       renderArc();
     }
-    return () => { observer?.disconnect(); window.removeEventListener("resize", renderArc); track.removeEventListener("scroll", onScroll); track.removeEventListener("keydown", keydown); track.removeEventListener("pointerdown", down); track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", release); track.removeEventListener("pointercancel", release); window.removeEventListener("pointerup", release); track.removeEventListener("click", click, true); track.removeEventListener("wheel", wheel); track.removeEventListener("dragstart", preventNativeDrag); window.clearTimeout(settleTimer); cancelAnimationFrame(animation); cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-dragging", "is-coasting"); };
-  }, [active, reduced, projects.length]);
+    return () => {
+      if (projects.length > 1) {
+        const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
+        if (cards.length > 2) {
+          const selected = getSlideIndex(track, cards);
+          const index = selected === 0 ? projects.length : selected === cards.length - 1 ? 1 : selected;
+          trackPositionRef.current = { signature: projectSignature, index };
+        }
+      }
+      observer?.disconnect(); window.removeEventListener("resize", renderArc); track.removeEventListener("scroll", onScroll); track.removeEventListener("keydown", keydown); track.removeEventListener("pointerdown", down); track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", release); track.removeEventListener("pointercancel", release); window.removeEventListener("pointerup", release); track.removeEventListener("click", click, true); track.removeEventListener("wheel", wheel); track.removeEventListener("dragstart", preventNativeDrag); window.clearTimeout(settleTimer); cancelAnimationFrame(animation); cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-dragging", "is-coasting");
+    };
+  }, [active, reduced, projects.length, projectSignature]);
 
   return (
     <div className="v9-page">
@@ -1629,7 +1689,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </section>
       <section id="works" className="wrap section">
         <span id="selected-works" className="section-anchor" aria-hidden="true" />
-        <div className="section-heading reveal"><h2>{language === "zh" ? "精选作品" : "Selected Works"}</h2><span className="line" /><IndexSectionAction kind="works" label={language === "zh" ? "打开作品目录" : "Open project index"} onClick={() => setSectionDialog("works")} /></div>
+        <div className="section-heading reveal"><h2>{language === "zh" ? "精选作品" : "Selected Works"}</h2><span className="line" /><IndexSectionAction kind="works" buttonRef={worksActionRef} label={language === "zh" ? "打开作品目录" : "Open project index"} onClick={() => setSectionDialog("works")} /></div>
         <div id="track" ref={trackRef} className="works-track" data-cursor="drag" role="region" aria-roledescription={language === "zh" ? "轮播" : "carousel"} aria-label={copy.selectedWorks} tabIndex={0}>
           {carouselSlides.map(({ entry, index, key }) => <WorkCard key={key} entry={entry} index={index} isLoopClone={key.startsWith("loop-")} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
           {!projects.length && <p className="track-hint">{copy.noPublicCover}</p>}
@@ -1639,7 +1699,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <span className="wind-mark m1" aria-hidden="true">✳</span>
       <section id="journal" className="wrap section">
         <span className="wind-mark m2" aria-hidden="true">↗</span>
-        <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span><IndexSectionAction kind="journal" label={language === "zh" ? "打开手记目录" : "Open Journal index"} onClick={() => setSectionDialog("journal")} /></div>
+        <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span><IndexSectionAction kind="journal" buttonRef={journalActionRef} label={language === "zh" ? "打开手记目录" : "Open Journal index"} onClick={() => setSectionDialog("journal")} /></div>
         <div ref={journalRef} className="journal-grid" role="region" aria-roledescription={language === "zh" ? "横向浏览" : "horizontal card scroller"} aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
           {journalList.map((article, index) => <JournalNote key={article.id} article={article} index={index} onOpen={onJournalOpen} />)}
         </div>
@@ -1670,10 +1730,10 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <StickerCanvas rootRef={rootRef} active={active} />
       <SiteCursor rootRef={rootRef} active={active} />
       {imageEntry && <ImageDialog entry={imageEntry} onClose={onImageClose} />}
-      <IndexDialog open={sectionDialog === "works"} eyebrow={language === "zh" ? "作品 / 目录" : "WORKS / INDEX"} title={language === "zh" ? "项目目录" : "Project index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => setSectionDialog(null)}><div onClickCapture={(event) => { if (event.target instanceof Element && event.target.closest("button, a")) setSectionDialog(null); }}>{allProjects}</div></IndexDialog>
-      <IndexDialog open={sectionDialog === "journal"} eyebrow={language === "zh" ? "手记 / 目录" : "JOURNAL / INDEX"} title={language === "zh" ? "手记目录" : "Journal index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => setSectionDialog(null)}>
+      <IndexDialog open={sectionDialog === "works"} eyebrow={language === "zh" ? "作品 / 目录" : "WORKS / INDEX"} title={language === "zh" ? "项目目录" : "Project index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => closeSectionDialog("works")}><div onClickCapture={(event) => { if (!(event.target instanceof Element)) return; const target = event.target.closest<HTMLElement>("[data-project-entry]"); if (target) directoryReturnRef.current = { kind: "works", target }; if (event.target.closest("button, a")) setSectionDialog(null); }}>{allProjects}</div></IndexDialog>
+      <IndexDialog open={sectionDialog === "journal"} eyebrow={language === "zh" ? "手记 / 目录" : "JOURNAL / INDEX"} title={language === "zh" ? "手记目录" : "Journal index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => closeSectionDialog("journal")}>
         <ol className="v9-journal-index">
-          {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { setSectionDialog(null); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗</span></button></li>)}
+          {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { directoryReturnRef.current = { kind: "journal", target: event.currentTarget }; setSectionDialog(null); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗</span></button></li>)}
         </ol>
       </IndexDialog>
       {roomTransition && <RoomEntryTransition origin={roomOrigin} label={copy.enterRoom} onStart={onRoomOpen} onFinish={() => setRoomTransition(false)} />}
