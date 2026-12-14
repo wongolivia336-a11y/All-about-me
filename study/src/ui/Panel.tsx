@@ -26,13 +26,14 @@ export function Panel({ children, className = "" }: { children?: ReactNode; clas
     <>
     {mobile && <div className="panel-backdrop" aria-hidden="true" onClick={() => focus(null)} />}
     <aside className={["panel", className].filter(Boolean).join(" ")} key={focused} role="dialog" aria-modal={mobile || undefined} aria-label={section.title} onKeyDown={onKeyDown}>
-      <button ref={closeRef} type="button" className="panel__close" onClick={() => focus(null)} aria-label={copy.closePanel}>
-        ✕
-      </button>
-
-      <p className="panel__kicker">{section.kicker}</p>
-      <h2 className="panel__title">{section.title}</h2>
-      <p className="panel__body">{section.body}</p>
+      <div className="panel__heading">
+        <button ref={closeRef} type="button" className="panel__close" onClick={() => focus(null)} aria-label={copy.closePanel}>
+          ✕
+        </button>
+        <p className="panel__kicker">{section.kicker}</p>
+        <h2 className="panel__title">{section.title}</h2>
+        <p className="panel__body">{section.body}</p>
+      </div>
 
       {children}
 

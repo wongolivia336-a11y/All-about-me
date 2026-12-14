@@ -1288,7 +1288,7 @@ body {
     left: 0;
     width: 100%;
     max-height: min(70dvh, calc(100dvh - 76px - env(safe-area-inset-top)));
-    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    padding: 24px 18px max(24px, env(safe-area-inset-bottom));
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     transform: none;
@@ -1296,13 +1296,22 @@ body {
     animation: none;
   }
 
-  .panel__close {
+  .panel__heading {
     position: sticky;
     z-index: 2;
-    top: 0;
-    right: auto;
-    float: right;
-    margin: -6px -6px 0 10px;
+    top: -24px;
+    margin: -24px -18px 0;
+    padding: 24px 66px 14px 18px;
+    border-bottom: 1px solid var(--line);
+    background: #f5f3ed;
+  }
+
+  .app--evening .panel__heading { background: #272329; }
+
+  .panel__heading .panel__close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
   }
 
   .index__list button {

@@ -78,13 +78,16 @@ try {
       const body = card.querySelector('.research-project__body');
       panel.scrollTop = panel.scrollHeight;
       const close = panel.querySelector('.panel__close').getBoundingClientRect();
+      const description = panel.querySelector('.panel__body').getBoundingClientRect();
       return { card: card.clientWidth, body: body.clientWidth, modal: panel.getAttribute('aria-modal'),
         close: { top: close.top, bottom: close.bottom, width: close.width, height: close.height },
+        headingClear: close.left >= description.right || close.bottom <= description.top,
         cameraEnabled: window.__studyCameraControls?.enabled };
     })()`);
     assert.ok(result.body > result.card * 0.8, `No-cover research text is squeezed at ${width}px`);
     assert.equal(result.modal, "true");
     assert.equal(result.cameraEnabled, false);
+    assert.equal(result.headingClear, true, `Close control covers the heading at ${width}px`);
     assert.ok(result.close.top >= 0 && result.close.bottom <= 844 && result.close.width >= 44 && result.close.height >= 44);
     await tap(".panel__close");
     assert.equal(await evaluate(`!!document.querySelector('.panel')`), false);
