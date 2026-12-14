@@ -1,3 +1,4 @@
+import { DESK_FACE } from "../brand/deskFace";
 import { useLanguage } from "../i18n";
 
 // A two-pass ink print. Only the CRT and the paper label respond to the pointer.
@@ -46,7 +47,9 @@ export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<H
             <rect className="desk-print__glass" width="115" height="79" rx="12" fill="#35443c" />
             <path d="M6 34Q5 8 13 8L45 7" stroke="#a8b397" strokeWidth="2" />
             <g className="desk-print__face" fill="#eaf3d8" stroke="none">
-              <path d="M38 21h6v11h-6zm34 0h6v11h-6zm-16-5h4v18h-4zm-4 18h8v4h-8zm-18 9h5v5h-5zm5 5h7v4h-7zm7 4h23v4H46zm23-4h7v4h-7zm7-5h5v5h-5z" />
+              {DESK_FACE.map((row, y) => [...row].map((pixel, x) =>
+                pixel === "#" && <rect key={x + "-" + y} x={29 + x * 3.6} y={15 + y * 3.6} width="3.9" height="3.9" />
+              ))}
             </g>
           </g>
           <path d="m236 208 63 8m-4-11 4 1" strokeWidth="5" />

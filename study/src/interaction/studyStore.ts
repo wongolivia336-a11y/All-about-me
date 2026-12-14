@@ -16,6 +16,8 @@ import {
 interface StudyState {
   /** which object the camera is pushed into, if any */
   focused: HotspotId | null;
+  /** the room's object index is open and should hold the camera still */
+  roomDirectoryOpen: boolean;
   /** ambient time of day; this never follows a local task-light action */
   isNight: boolean;
   /** physical switch state; never inferred from a brightness adjustment */
@@ -40,6 +42,7 @@ interface StudyState {
 
 let state: StudyState = {
   focused: null,
+  roomDirectoryOpen: false,
   isNight: initialNightMode(),
   lampPower: false,
   lampPowerRevision: 0,
@@ -75,6 +78,9 @@ function initialNightMode() {
 }
 
 export const focus = (id: HotspotId | null) => setState({ focused: id });
+export const setRoomDirectoryOpen = (open: boolean) => {
+  if (state.roomDirectoryOpen !== open) setState({ roomDirectoryOpen: open });
+};
 export const setNightMode = (isNight: boolean) => {
   if (state.isNight !== isNight) setState({ isNight });
 };
@@ -153,7 +159,13 @@ export function useFocusedRoom() {
 export function useCameraRoomState() {
   const focused = useStudyValue(() => state.focused);
   const lampInteracting = useStudyValue(() => state.lampInteracting);
-  return { focused, lampInteracting };
+  const roomDirectoryOpen = useStudyValue(() => state.roomDirectoryOpen);
+  return { focused, lampInteracting, roomDirectoryOpen };
+}
+
+export function useRoomDirectory() {
+  const open = useStudyValue(() => state.roomDirectoryOpen);
+  return { open, setOpen: setRoomDirectoryOpen };
 }
 
 export function usePostFXLighting() {

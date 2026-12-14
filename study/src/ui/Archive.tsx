@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import {
-  library,
+  visibleEntries,
+  featuredEntries,
+  allProjectEntries,
   type ArchiveEntry,
   type ThemeId,
 } from "../data/library";
@@ -36,16 +38,6 @@ interface ArchiveProps {
   onRoomPreload?: () => void;
   roomEntryRef?: RefObject<HTMLButtonElement | null>;
 }
-const visibleEntries = library.filter(
-  (entry) => entry.status === "published" || entry.status === "prototype",
-);
-
-const featuredEntries = visibleEntries
-  .filter((entry) => entry.featured)
-  .sort((a, b) => (a.featuredOrder ?? 99) - (b.featuredOrder ?? 99));
-const allProjectEntries = visibleEntries
-  .filter((entry) => entry.portfolioOrder !== undefined)
-  .sort((a, b) => (a.portfolioOrder ?? 99) - (b.portfolioOrder ?? 99));
 
 function ProjectCard({
   entry,
@@ -179,7 +171,7 @@ function ProjectIndexItem({
   );
 }
 
-function ProjectDetail({
+export function ProjectDetail({
   entry,
   detailRef,
   onBack,

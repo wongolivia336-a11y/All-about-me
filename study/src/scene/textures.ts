@@ -28,7 +28,8 @@ function canvas(w: number, h: number) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  return { c, ctx: c.getContext("2d")! };
+  // The normal and roughness passes immediately read these pixels back on the CPU.
+  return { c, ctx: c.getContext("2d", { willReadFrequently: true })! };
 }
 
 function toTexture(c: HTMLCanvasElement, repeat: [number, number], srgb: boolean) {

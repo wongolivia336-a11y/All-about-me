@@ -5,14 +5,14 @@ export function useRoomDialog(activeKey: string | null, modal: boolean, onClose:
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!modal || !activeKey) return;
+    if (!activeKey) return;
     const previous = document.activeElement;
     const frame = window.requestAnimationFrame(() => closeRef.current?.focus({ preventScroll: true }));
     return () => {
       window.cancelAnimationFrame(frame);
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };
-  }, [activeKey, modal]);
+  }, [activeKey]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {

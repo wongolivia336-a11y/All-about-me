@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 import type { ComponentRef } from "react";
 import { CameraControls } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
+import { Vector3 } from "three";
+import { useCompactRoom } from "../interaction/useCompactRoom";
+import type { HotspotId } from "../data/hotspots";
 import { HOME_CAM, HOME_TARGET, hotspotById } from "../data/hotspots";
 import { useCameraRoomState } from "../interaction/studyStore";
 
@@ -24,9 +27,14 @@ const pullBackFor = (aspect: number) =>
  */
 export function CameraRig() {
   const controls = useRef<ComponentRef<typeof CameraControls>>(null);
-  const { focused, lampInteracting } = useCameraRoomState();
+  const { focused, lampInteracting, roomDirectoryOpen } = useCameraRoomState();
   const aspect = useThree((s) => s.size.width / s.size.height);
-  const narrow = useThree((s) => s.size.width <= 720);
+  const compact = useCompactRoom();
+  const previousFocus = useRef<HotspotId | null>(null);
+  const previousAspect = useRef(aspect);
+  const initialized = useRef(false);
+  const restoring = useRef(false);
+  const overview = useRef<{ position: Vector3; target: Vector3; aspect: number } | null>(null);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -36,6 +44,61 @@ export function CameraRig() {
   }, []);
 
   useEffect(() => {
+    const camera = controls.current;
+    if (!camera) return;
+    const stopRestoring = () => { restoring.current = false; };
+    camera.addEventListener("rest", stopRestoring);
+    camera.addEventListener("controlstart", stopRestoring);
+    return () => {
+      camera.removeEventListener("rest", stopRestoring);
+      camera.removeEventListener("controlstart", stopRestoring);
+    };
+  }, []);
+
+  useEffect(() => {
+    const camera = controls.current;
+    if (!camera) return;
+    const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wasFocused = previousFocus.current !== null;
+    const resized = initialized.current && Math.abs(previousAspect.current - aspect) > 0.0001;
+    const oldAspect = previousAspect.current;
+    previousAspect.current = aspect;
+
+    if (focused && !wasFocused) {
+      // Reopening during the return animation should retain the original view.
+      if (!restoring.current || !overview.current) {
+        overview.current = {
+          position: camera.getPosition(new Vector3(), false),
+          target: camera.getTarget(new Vector3(), false),
+          aspect: oldAspect,
+        };
+      }
+      restoring.current = false;
+    }
+
+    if (!focused && wasFocused && overview.current) {
+      const { position, target, aspect: savedAspect } = overview.current;
+      const fit = pullBackFor(aspect) / pullBackFor(savedAspect);
+      const adapted = position.clone().sub(target).multiplyScalar(fit).add(target);
+      previousFocus.current = null;
+      restoring.current = animate;
+      camera.setLookAt(adapted.x, adapted.y, adapted.z, target.x, target.y, target.z, animate);
+      return;
+    }
+
+    if (!focused && !wasFocused && resized) {
+      // Preserve the visitor's orbit when a phone rotates instead of jumping home.
+      const target = camera.getTarget(new Vector3());
+      const position = camera.getPosition(new Vector3()).sub(target)
+        .multiplyScalar(pullBackFor(aspect) / pullBackFor(oldAspect)).add(target);
+      if (restoring.current) overview.current = { position: position.clone(), target: target.clone(), aspect };
+      camera.setLookAt(position.x, position.y, position.z, target.x, target.y, target.z, animate);
+      return;
+    }
+
+    const firstFrame = !initialized.current;
+    previousFocus.current = focused;
+    initialized.current = true;
     const spot = focused ? hotspotById(focused) : null;
     let [tx, ty, tz] = spot ? spot.target : HOME_TARGET;
 
@@ -49,10 +112,10 @@ export function CameraRig() {
       // Portrait screens need a more oblique overview to show the left window
       // and the reading corner together. Blend into it across tablet widths.
       const portrait = Math.min(Math.max((0.85 - aspect) / 0.39, 0), 1);
-      tx += -0.25 * portrait;
-      tz += 0.6 * portrait;
+      tx += 0.36 * portrait;
+      tz += 0.04 * portrait;
       cx += (7.9 - cx) * portrait;
-      cy += (3.1 - cy) * portrait;
+      cy += (4.25 - cy) * portrait;
       cz += (8.1 - cz) * portrait;
     } else if (spot.id === "laptop") {
       // On wide screens the laptop fills the reading view; on a portrait
@@ -63,15 +126,15 @@ export function CameraRig() {
       cz = tz + (cz - tz) * fit;
     }
 
-    controls.current?.setLookAt(cx, cy, cz, tx, ty, tz, true);
+    camera.setLookAt(cx, cy, cz, tx, ty, tz, !firstFrame && animate);
   }, [focused, aspect]);
 
   return (
     <CameraControls
       ref={controls}
       makeDefault
-      smoothTime={0.45}
-      enabled={!lampInteracting && !(narrow && focused && focused !== "laptop" && focused !== "lamp")}
+      smoothTime={0.26}
+      enabled={!lampInteracting && !roomDirectoryOpen && !(compact && focused && focused !== "laptop" && focused !== "lamp")}
       minDistance={0.32}
       maxDistance={aspect < 0.7 ? 12 : 9.5}
       minPolarAngle={0.25}

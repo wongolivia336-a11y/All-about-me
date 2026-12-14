@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useMemo } from "react";
+import { useCompactRoom } from "../interaction/useCompactRoom";
+import { type ReactNode, Suspense, useEffect, useMemo } from "react";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { CanvasTexture, LinearFilter } from "three";
 import { CameraRig } from "./CameraRig";
@@ -19,15 +20,17 @@ import { sceneDebug } from "./debug";
 
 interface RoomProps {
   isNight: boolean;
+  children?: ReactNode;
 }
 
-export function Room({ isNight }: RoomProps) {
+export function Room({ isNight, children }: RoomProps) {
+  const compact = useCompactRoom();
   return (
     <Suspense fallback={null}>
       <Studio isNight={isNight} />
       <group name="architecture" userData={{ debugBounds: true }}>
         <ChiselRoomModel />
-        <WetFloorReflection />
+        {!compact && <WetFloorReflection />}
         <ShellWindow isNight={isNight} />
       </group>
       <group name="furnishings" userData={{ debugBounds: true }}>
@@ -41,6 +44,8 @@ export function Room({ isNight }: RoomProps) {
         <ReadingChair />
       </group>
       <CameraRig />
+      {/* Readiness depends on the actual models, not the empty Suspense fallback. */}
+      {children}
       {sceneDebug.postFXEnabled && <PostFX />}
       <SceneDebug />
     </Suspense>

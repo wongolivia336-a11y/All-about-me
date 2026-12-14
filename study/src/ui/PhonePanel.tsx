@@ -1,21 +1,14 @@
 import { useState, type CSSProperties } from "react";
 import { phoneApps } from "../data/links";
-import { focus } from "../interaction/studyStore";
 import { phoneAppText, useLanguage } from "../i18n";
+import { RoomSheet } from "./Panel";
 
 export function PhonePanel() {
   const { language, copy } = useLanguage();
   const [flippedId, setFlippedId] = useState<string | null>(null);
 
   return (
-    <aside className="panel phone-panel" aria-labelledby="phone-panel-title">
-      <button className="panel__close" type="button" onClick={() => focus(null)} aria-label={copy.closePanel}>
-        ✕
-      </button>
-
-      <p className="panel__kicker">{copy.phoneKicker}</p>
-      <h2 className="panel__title" id="phone-panel-title">{copy.phoneTitle}</h2>
-      <p className="panel__body">{copy.phoneBody}</p>
+    <RoomSheet className="phone-panel" kicker={copy.phoneKicker} title={copy.phoneTitle} description={copy.phoneBody}>
 
       <div className="phone-panel__cards">
         {phoneApps.map((app) => {
@@ -55,6 +48,6 @@ export function PhonePanel() {
       </div>
 
       <p className="panel__note">{copy.phoneSources}</p>
-    </aside>
+    </RoomSheet>
   );
 }
