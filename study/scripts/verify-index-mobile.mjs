@@ -61,6 +61,24 @@ try {
   await waitFor("!document.querySelector('.speech-loader:not(.speech-loader--hidden)')", 30000);
   await sleep(250);
 
+  check("the identity is below the sticky navigation", await evaluate("document.querySelector('.desk-hello').getBoundingClientRect().top > document.querySelector('.nav').getBoundingClientRect().bottom"));
+  await tapSelector(".desk-cv");
+  await waitFor("!!document.querySelector('dialog[open] .desk-resume')");
+  await tapSelector("dialog[open] .v9-index-dialog__close");
+  await waitFor("!document.querySelector('dialog[open]')");
+  await tapSelector(".desk-actions a");
+  await waitFor("Math.abs(document.querySelector('#works').getBoundingClientRect().top - document.querySelector('.nav').getBoundingClientRect().bottom) < 2");
+  const workOffset = await evaluate("document.querySelector('main.archive').scrollTop");
+  const fileId = await evaluate("document.querySelector('.work').dataset.v9Work");
+  await tapSelector(".work .photo");
+  await waitFor("!!document.querySelector('.archive__project-detail')");
+  check("the cover opens its own project route", await evaluate("location.hash.endsWith('/" + fileId + "')"));
+  await sleep(300);
+  await tapSelector(".archive__project-detail .archive__back");
+  await waitFor("location.hash === '#index' && !document.querySelector('.archive__project-detail')");
+  await sleep(300);
+  check("project returns to the correct scroll position", Math.abs(await evaluate("document.querySelector('main.archive').scrollTop") - workOffset) < 4);
+
   await scrollTo(".clover-stage");
   const leaf = await evaluate(`(() => { const r=document.querySelectorAll('.petal-text')[3].getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);
   await touch(leaf.x, leaf.y); await sleep(800);
