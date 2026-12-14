@@ -62,6 +62,13 @@ try {
   await sleep(250);
 
   check("the identity is below the sticky navigation", await evaluate("document.querySelector('.desk-hello').getBoundingClientRect().top > document.querySelector('.nav').getBoundingClientRect().bottom"));
+  check("the particle bleed does not widen the Index", await evaluate("document.querySelector('main.archive').scrollWidth === document.querySelector('main.archive').clientWidth"));
+  await tapSelector(".desk-explore");
+  await waitFor("document.querySelectorAll('.hero-clover [data-leaf]')[1].getAttribute('aria-pressed') === 'true'");
+  await sleep(950);
+  check("Explore brings the wheel and its next destination into view", await evaluate("document.querySelector('.clover-stage').getBoundingClientRect().top >= document.querySelector('.nav').getBoundingClientRect().bottom && document.querySelector('.preview-explore').getBoundingClientRect().bottom <= innerHeight"));
+  await tapSelector(".nav-logo");
+  await waitFor("document.querySelector('main.archive').scrollTop <= 1");
   await tapSelector(".desk-cv");
   await waitFor("!!document.querySelector('dialog[open] .desk-resume')");
   await tapSelector("dialog[open] .v9-index-dialog__close");
@@ -121,6 +128,27 @@ try {
   check("moving the lens does not open a project", await evaluate(`!document.querySelector('dialog[open]') && location.hash==='#index'`));
   await touch(lensButton.x, lensButton.y); await sleep(200);
 
+  await tapSelector(".print-pager button:first-child"); await sleep(700);
+  await tapSelector(".print-pager button:last-child"); await sleep(850);
+  check("the reel can move directly from the first print to the last", await evaluate("document.querySelector('.print-pager button:last-child').ariaCurrent === 'true' && Math.abs(document.querySelector('#track').getBoundingClientRect().left - document.querySelector('#track .work:last-child').getBoundingClientRect().left) < 2"));
+
+  await scrollTo("#experience");
+  const badge = ".fh-lanyard-index .fh-lanyard__open";
+  const start = await center(badge);
+  await touch(start.x, start.y, 53, 17); await sleep(550);
+  check("tugging the badge does not open the reader", await evaluate("location.hash === '#index'"));
+  await tapSelector(".fh-lanyard__turn"); await sleep(700);
+  check("the badge turns over in place", await evaluate("document.querySelector('.fh-lanyard__pivot').dataset.back === 'true'"));
+  const badgeOffset = await evaluate("document.querySelector('main.archive').scrollTop");
+  await tapSelector(badge);
+  await waitFor("!!document.querySelector('.fh-lanyard-reader')");
+  await sleep(400);
+  await tapSelector(".quick-read-page__back");
+  await waitFor("location.hash === '#index' && !document.querySelector('.quick-read-page')");
+  // A native fragment scroll used to start *after* the dialog had closed.
+  await sleep(900);
+  check("badge return keeps the same place and focus", Math.abs(await evaluate("document.querySelector('main.archive').scrollTop") - badgeOffset) < 3 && await evaluate("document.activeElement.matches('.fh-lanyard__open')"));
+
   await scrollTo("#journal");
   const scrollBefore = await evaluate(`document.querySelector('main.archive').scrollTop`);
   await tapSelector(".note:nth-child(2)"); await sleep(1100);
@@ -139,7 +167,12 @@ try {
   check("dismissing the sticker wall does not activate the control underneath", await evaluate(`document.querySelector('.v9-sticker-pocket__toggle').getAttribute('aria-expanded')==='false' && Math.abs(document.querySelector('main.archive').scrollTop-${beforeDismiss})<=1`));
   await tapSelector(".nav-links a:nth-child(2)"); await sleep(800);
   check("the background control works on a deliberate second tap", await evaluate(`Math.abs(document.querySelector('#journal').getBoundingClientRect().top - document.querySelector('.nav').getBoundingClientRect().bottom)<24`));
-  await evaluate(`(() => {const r=document.querySelector('main.archive'); r.scrollTo({top:r.scrollHeight,behavior:'instant'});})()`); await sleep(400);
+  await scrollTo("#manifesto");
+  await tapSelector(".cine-dot:nth-child(7)");
+  await waitFor("document.querySelector('.manifest-sticky').dataset.shot === '6'");
+  check("the final story step is reachable beside the sticker pocket", await evaluate("document.querySelector('.cine-dot:last-child').getAttribute('aria-current') === 'step'"));
+  await sleep(400);
+  await tapSelector(".cine-skip"); await sleep(1100);
   check("footer return has a 44px touch target and is unobstructed", await evaluate(`(() => {const b=document.querySelector('.footer-back-top'),r=b.getBoundingClientRect(); return r.width>=44 && r.height>=44 && document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b;})()`));
   await tapSelector(".footer-back-top"); await sleep(1500);
   check("footer return reaches the Index top", await evaluate(`document.querySelector('main.archive').scrollTop<=1`));

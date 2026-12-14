@@ -52,7 +52,7 @@ export function RoomRevealSurface({ children, progress, interactive, sceneReady,
         clipPath: progress < 1 ? "circle(" + (progress * 144) + "vmax at " + lightOrigin + ")" : undefined,
         "--room-origin": lightOrigin,
         pointerEvents: interactive || waiting ? "auto" : "none",
-        "--room-light-strength": light * 0.5,
+        "--room-light-strength": light * 0.88,
         "--room-light-scale": 0.72 + progress * 0.28,
       } as CSSProperties}
     >

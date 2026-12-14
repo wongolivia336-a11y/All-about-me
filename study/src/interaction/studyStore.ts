@@ -51,7 +51,7 @@ let state: StudyState = {
   lampInteracting: false,
   musicPlaying: false,
   musicUnavailable: false,
-  tactileMuted: false,
+  tactileMuted: (() => { try { return window.localStorage.getItem("four-hearts-quiet") === "1"; } catch { return false; } })(),
   volume: 0.6,
 };
 const listeners = new Set<() => void>();
@@ -125,7 +125,13 @@ export const setMusicPlaying = (playing: boolean) =>
 export const reportMusicUnavailable = () =>
   setState({ musicPlaying: false, musicUnavailable: true });
 
-export const setTactileMuted = (tactileMuted: boolean) => setState({ tactileMuted });
+export const setTactileMuted = (tactileMuted: boolean) => {
+  setState({ tactileMuted });
+  try { window.localStorage.setItem("four-hearts-quiet", tactileMuted ? "1" : "0"); } catch { /* This visit only. */ }
+};
+export function useTactilePreference() {
+  return { muted: useStudyValue(() => state.tactileMuted), setMuted: setTactileMuted };
+}
 export const currentTactileMuted = () => state.tactileMuted;
 
 export const setVolume = (volume: number) =>
