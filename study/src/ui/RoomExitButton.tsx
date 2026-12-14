@@ -21,7 +21,7 @@ export const RoomExitButton = forwardRef<HTMLButtonElement, RoomExitButtonProps>
       aria-label={copy.returnToIndex}
       title={copy.returnToIndex}
     >
-      ← {language === "zh" ? "首页" : "Index"}
+      <span className="room-back-arrow" aria-hidden="true">←</span> {language === "zh" ? "首页" : "Index"}
     </button>
   );
 });

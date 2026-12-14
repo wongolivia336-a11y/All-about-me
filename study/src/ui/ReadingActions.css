@@ -1,0 +1,88 @@
+/* One pencil mark for local navigation, the return action and language. */
+.v9-detail-layer {
+  --read-green: #a8b397;
+  --read-red: #d9b2b6;
+  --read-blue: #b1bed1;
+  --read-yellow: #e8d29e;
+  --read-accent: var(--read-green);
+}
+.v9-detail-layer .journal-reader { --read-accent: var(--read-red); }
+.v9-detail-layer .archive__project-detail { --read-accent: var(--detail-accent); }
+.v9-detail-layer :is(.quick-read-page[data-page="experience"], .quick-read-page__steps [data-step="experience"]) { --read-accent: var(--read-blue); }
+.v9-detail-layer :is(.quick-read-page[data-page="education"], .quick-read-page__steps [data-step="education"]) { --read-accent: var(--read-yellow); }
+.v9-detail-layer .quick-read-page__steps [data-step="work"] { --read-accent: var(--read-green); }
+
+.v9-detail-layer .language-switch {
+  gap: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.v9-detail-layer .language-switch button {
+  min-width: 44px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.v9-detail-layer :is(.quick-read-page__header, .archive__project-toolbar, .archive__project-detail .archive__project-links, .journal-reader__toolbar, .journal-reader__footer) :is(button, a) {
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: #53605a;
+  transform: none;
+  transition: color .18s ease;
+}
+.v9-detail-layer :is(.quick-read-page__header, .archive__project-toolbar, .archive__project-detail .archive__project-links, .journal-reader__toolbar, .journal-reader__footer) :is(button, a)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: calc(50% + 3px) 5px auto;
+  height: 7px;
+  background: var(--read-accent);
+  clip-path: polygon(2% 24%, 34% 12%, 91% 4%, 98% 9%, 100% 74%, 89% 70%, 94% 81%, 45% 86%, 0% 100%);
+  opacity: var(--mark-strength, 0);
+  transform: scaleX(var(--mark-scale, 0));
+  transform-origin: var(--mark-origin, left);
+  transition: transform .32s cubic-bezier(.22,.72,.28,1), opacity .18s ease;
+}
+.v9-detail-layer :is(.archive__back, .journal-reader__back, .quick-read-page__back) { --mark-origin: right; }
+.v9-detail-layer :is(.quick-read-page__header, .archive__project-toolbar, .archive__project-detail .archive__project-links, .journal-reader__toolbar, .journal-reader__footer) :is(button, a):is([aria-current], [aria-pressed="true"], :active, :focus-visible) {
+  color: #222c23;
+  --mark-scale: 1;
+  --mark-strength: .8;
+}
+.v9-detail-layer :is(.archive__back, .quick-read-page__back, .journal-reader__back, .archive__project-links a) > :is(svg, span[aria-hidden]) {
+  transition: transform .28s cubic-bezier(.2,.8,.24,1);
+  transform: none;
+}
+.v9-detail-layer :is(.quick-read-page__header, .archive__project-toolbar, .journal-reader__toolbar, .journal-reader__footer) button:active::after { transition-duration: .08s; }
+@media (hover: hover) and (pointer: fine) {
+  .v9-detail-layer :is(.quick-read-page__header, .archive__project-toolbar, .archive__project-detail .archive__project-links, .journal-reader__toolbar, .journal-reader__footer) :is(button, a):hover {
+    color: #202923;
+    --mark-strength: .64;
+    --mark-scale: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .v9-detail-layer :is(.archive__back, .quick-read-page__back, .journal-reader__back):hover > :is(svg, span[aria-hidden]) { transform: translateX(-3px); }
+  .v9-detail-layer .archive__project-links a:hover span[aria-hidden] { transform: translate(2px, -2px); }
+}
+.v9-detail-layer :is(.archive__project-links a, .archive__back, .language-switch button):focus-visible {
+  outline: 2px solid #526758;
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v9-detail-layer :is(.quick-read-page__header, .archive__project-toolbar, .archive__project-detail .archive__project-links, .journal-reader__toolbar, .journal-reader__footer) :is(button, a)::after { transition: none; }
+}
+@media (forced-colors: active) {
+  .v9-detail-layer :is(.language-switch button[aria-pressed="true"], .quick-read-page__steps button[aria-current]) { text-decoration: underline; }
+}

@@ -18,6 +18,7 @@ import { QuickReadPage } from "./QuickReadPage";
 import { JournalSection } from "./journal/JournalSection";
 import { JournalReader, type JournalOrigin } from "./journal/JournalReader";
 import { IndexV9Page } from "./IndexV9Page";
+import "./ReadingActions.css";
 
 interface ArchiveProps {
   active: boolean;

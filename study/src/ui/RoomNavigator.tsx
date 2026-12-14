@@ -1,5 +1,7 @@
+import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { HEART_PETAL } from "../data/heartPalette";
+import { roomInk } from "./roomInk";
 import { MacFiles } from "./MacFiles";
-import { useEffect, useId, useRef } from "react";
 import { hotspots, type HotspotId } from "../data/hotspots";
 import { HEART_PATH } from "../brand/heartPath";
 import { hotspotText, useLanguage } from "../i18n";
@@ -55,12 +57,12 @@ export function RoomNavigator() {
       {focused === "laptop" && <MacFiles />}
       {focused === "laptop" && (
         <button className="room-guide__pull-back" type="button" ref={backRef} onClick={() => focus(null)}>
-          ← {isZh ? "回到房间" : "Back to room"}
+          <span className="room-back-arrow" aria-hidden="true">←</span> {isZh ? "回到房间" : "Back to room"}
         </button>
       )}
       <button ref={triggerRef} type="button" className="room-guide__trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
         <svg className="room-guide__mark" viewBox="-155 -155 310 310" aria-hidden="true">
-          {[0, 90, 180, 270].map((angle) => <path key={angle} d={HEART_PATH} transform={`rotate(${angle})`} />)}
+          {[0, 90, 180, 270].map((angle, index) => <path key={angle} style={{ "--petal": HEART_PETAL[index] } as CSSProperties} d={HEART_PATH} transform={`rotate(${angle})`} />)}
         </svg>
         {isZh ? "房间索引" : "Room index"}
         <span className="room-guide__arrow" aria-hidden="true">↗</span>
@@ -80,7 +82,7 @@ export function RoomNavigator() {
             {places.map((item) => {
               const localized = hotspotText(item.id, language, item);
               return (
-                <button key={item.id} type="button" data-room-target={item.id} onClick={() => visit(item.id)}>
+                <button key={item.id} type="button" data-room-target={item.id} style={roomInk(item.id)} onClick={() => visit(item.id)}>
                   <span>{isZh ? chineseObjects[item.id] ?? localized.label : localized.label}</span>
                   <span aria-hidden="true">↗</span>
                 </button>

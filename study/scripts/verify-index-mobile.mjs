@@ -61,6 +61,21 @@ try {
   await waitFor("!document.querySelector('.speech-loader:not(.speech-loader--hidden)')", 30000);
   await sleep(250);
 
+  // Check the original gap between phone and tablet layouts, and both sides of the new wrap.
+  for (const width of [320, 601, 640, 641, 741, 390]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 1, mobile: true });
+    await evaluate("document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))");
+    const tabsFit = await evaluate(`(() => {
+      const tabs = document.querySelector(".nav-links");
+      const row = tabs.getBoundingClientRect();
+      return tabs.scrollWidth <= tabs.clientWidth && [...tabs.querySelectorAll("a")].every(tab => {
+        const r = tab.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.right - 2, r.top + r.height / 2);
+        return r.left >= row.left - 1 && r.right <= row.right + 1 && tab.contains(hit);
+      });
+    })()`);
+    check(`navigation fits and all tabs are reachable at ${width}px`, tabsFit);
+  }
   check("the identity is below the sticky navigation", await evaluate("document.querySelector('.desk-hello').getBoundingClientRect().top > document.querySelector('.nav').getBoundingClientRect().bottom"));
   check("the particle bleed does not widen the Index", await evaluate("document.querySelector('main.archive').scrollWidth === document.querySelector('main.archive').clientWidth"));
   await tapSelector(".desk-explore");
@@ -75,6 +90,8 @@ try {
   await waitFor("!document.querySelector('dialog[open]')");
   await tapSelector(".desk-actions a");
   await waitFor("Math.abs(document.querySelector('#works').getBoundingClientRect().top - document.querySelector('.nav').getBoundingClientRect().bottom) < 2");
+  await waitFor("document.querySelector('.nav-links [aria-current]')?.hash === '#works'");
+  check("the first section inks only its own leaf", await evaluate("document.querySelectorAll('.nav-mark [data-printed]').length === 1 && !!document.querySelector('.nav-mark [data-petal=works][data-printed]')"));
   const workOffset = await evaluate("document.querySelector('main.archive').scrollTop");
   const fileId = await evaluate("document.querySelector('.work').dataset.v9Work");
   await tapSelector(".work .photo");
@@ -176,6 +193,7 @@ try {
   check("footer return has a 44px touch target and is unobstructed", await evaluate(`(() => {const b=document.querySelector('.footer-back-top'),r=b.getBoundingClientRect(); return r.width>=44 && r.height>=44 && document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b;})()`));
   await tapSelector(".footer-back-top"); await sleep(1500);
   check("footer return reaches the Index top", await evaluate(`document.querySelector('main.archive').scrollTop<=1`));
+  check("returning to the top clears the chapter ink", await evaluate("!document.querySelector('.nav-mark [data-printed], .nav-links [aria-current]')"));
   check("no uncaught page exceptions", exceptions.length === 0);
 } finally {
   await send("Emulation.setTouchEmulationEnabled", { enabled: false }).catch(() => {});
