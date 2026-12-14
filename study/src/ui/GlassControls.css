@@ -1,0 +1,67 @@
+.glass-controls {
+  position: absolute;
+  z-index: 13;
+  inset: 0;
+  color: #282e26;
+  pointer-events: none;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  --glass-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.glass-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  color: inherit;
+  background: none;
+  font: 550 13px/1.2 var(--font-sans, system-ui, sans-serif);
+  cursor: pointer;
+  pointer-events: auto;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.glass-controls svg { width: 17px; height: 17px; fill: currentColor; shape-rendering: crispEdges; }
+.glass-controls__strip, .glass-controls .glass-controls__clear {
+  position: absolute;
+  bottom: var(--glass-bottom);
+  background: #fbfaf3;
+  border: 1px solid #363a31;
+  box-shadow: 1px 2px 0 #30332b;
+  border-radius: 6px;
+  pointer-events: auto;
+}
+.glass-controls__strip {
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: stretch;
+  width: min(350px, 100% - 304px);
+  text-align: center;
+}
+.glass-controls__strip button { padding: 0; border-radius: 4px; }
+.glass-controls__title { align-self: center; padding: 6px 0 7px; text-wrap: balance; }
+.glass-controls__title strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 630;
+  line-height: 1.28;
+}
+.glass-controls__title span {
+  margin-right: 9px;
+  font: 500 11px/1 var(--font-mono, monospace);
+  color: #4b657b;
+}
+.glass-controls__title small { display: block; margin-top: 3px; color: #50564a; font-size: 12px; line-height: 1.3; }
+.glass-controls .glass-controls__clear { right: max(16px,env(safe-area-inset-right)); gap: 8px; padding: 0 14px; }
+.glass-controls button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 3px #272924; }
+@media (hover:hover) {
+  .glass-controls button:hover { color: #fffef5; background: #32362d; }
+}
+.glass-controls button:active { color: #fffef5; background: #1b201a; }
+@media (max-width: 559px), (max-width: 700px) and (min-height: 560px) {
+  .glass-controls__strip {
+    bottom: calc(var(--glass-bottom) + 58px);
+    width: min(350px, 100% - 32px);
+  }
+}

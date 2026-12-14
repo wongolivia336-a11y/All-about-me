@@ -7,7 +7,7 @@ const [sage, rose, blue, ochre] = HEART_PETAL;
 const objectInk: Record<HotspotId, string> = {
   laptop: sage, phone: sage, portfolio: sage,
   shelf: rose, board: rose, sketchbook: rose,
-  camera: blue, materials: blue, whiteboard: blue,
+  window: blue, camera: blue, materials: blue, whiteboard: blue,
   marshall: ochre, posters: ochre, domi: ochre, lamp: ochre,
 };
 

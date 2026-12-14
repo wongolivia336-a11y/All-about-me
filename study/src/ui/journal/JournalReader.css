@@ -1,0 +1,32 @@
+.journal-reader__body[data-original="zh"] {
+  font-family: var(--font-sans), "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.95;
+  line-break: strict;
+}
+
+.journal-reader__body[data-original] p {
+  white-space: pre-line;
+}
+
+.journal-reader__body[data-original] > h2 {
+  font-size: 1.22em;
+  line-height: 1.45;
+  font-weight: 550;
+  letter-spacing: .02em;
+}
+
+.journal-reader__body[data-original] > h2:first-child {
+  margin-top: 0;
+}
+
+.journal-reader__body[data-original] cite,
+.journal-reader__body .journal-reader__cue {
+  color: #626c60;
+  font: 400 .86em/1.7 var(--font-sans);
+}
+
+.journal-reader__body .journal-reader__cue {
+  margin: 3em 0;
+  text-align: center;
+  letter-spacing: .08em;
+}

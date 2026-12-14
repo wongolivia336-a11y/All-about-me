@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { JournalArticle, JournalBlock, LocalizedText } from "../../data/journal";
+import type { JournalArticle, JournalBlock } from "../../data/journal";
+import type { JournalBody } from "../../data/journalContent";
+import "./JournalReader.css";
 import { useLanguage } from "../../i18n";
 import { LanguageSwitch } from "../LanguageSwitch";
 
@@ -10,6 +12,7 @@ export interface JournalOrigin {
 }
 
 type BodyPart =
+  | { type: "quote"; text: string; attribution: string }
   | { type: "paragraph"; text: string }
   | { type: "heading"; level: 2 | 3; text: string };
 
@@ -19,6 +22,11 @@ function parseBody(source: string): BodyPart[] {
     .map((part) => part.trim())
     .filter(Boolean)
     .map((text) => {
+      if (text.startsWith("> ")) {
+        const lines = text.replace(/^> /gm, "").split(/\r?\n/);
+        const attribution = lines.at(-1)?.startsWith("——") ? lines.pop() ?? "" : "";
+        return { type: "quote" as const, text: lines.join("\n"), attribution };
+      }
       const match = text.match(/^(#{2,3})\s+(.+)$/);
       return match
         ? { type: "heading" as const, level: match[1].length as 2 | 3, text: match[2].trim() }
@@ -82,7 +90,16 @@ function renderBodyPart(part: BodyPart, index: number) {
       ? <h2 key={index}>{linkedText}</h2>
       : <h3 key={index}>{linkedText}</h3>;
   }
-  return <p key={index}>{linkedText}</p>;
+  if (part.type === "quote") {
+    return (
+      <blockquote key={index}>
+        <p>{linkedText}</p>
+        {part.attribution && <cite>{part.attribution}</cite>}
+      </blockquote>
+    );
+  }
+  const cue = part.text.startsWith("【调频声】");
+  return <p className={cue ? "journal-reader__cue" : undefined} key={index}>{linkedText}</p>;
 }
 
 export function JournalReader({
@@ -102,10 +119,12 @@ export function JournalReader({
   const [entered, setEntered] = useState(false);
   const [resolvedBody, setResolvedBody] = useState<{
     id: string;
-    value: LocalizedText | null;
+    value: JournalBody | null;
     failed: boolean;
   }>({ id: article.id, value: article.body ?? null, failed: false });
   const body = resolvedBody.id === article.id ? resolvedBody.value : article.body ?? null;
+  const bodyLanguage = article.originalLanguage ?? language;
+  const prose = body?.[bodyLanguage];
   const bodyFailed = resolvedBody.id === article.id && resolvedBody.failed;
 
   useEffect(() => {
@@ -184,38 +203,37 @@ export function JournalReader({
       </header>
       <article className="journal-reader__paper" aria-labelledby="journal-reader-title">
         <div className="journal-reader__content">
-          {!sourceOnly && <p className="journal-reader__eyebrow">
+          <p className="journal-reader__eyebrow">
             {article.topics[language].map((topic) => <span key={topic}>{topic}</span>)}
-          </p>}
+          </p>
           <h1 id="journal-reader-title" ref={titleRef} tabIndex={-1}>{article.title[language]}</h1>
-          {!sourceOnly && (article.date || article.dateLabel?.[language]) && (
+          {(article.date || article.dateLabel?.[language]) && (
             <div className="journal-reader__meta">
               {article.date
                 ? <time dateTime={article.date}>{article.dateLabel?.[language] ?? article.date}</time>
                 : <span>{article.dateLabel?.[language]}</span>}
             </div>
           )}
-          {!sourceOnly && <p className="journal-reader__summary" id="journal-reader-summary">{article.summary[language]}</p>}
-          <div className="journal-reader__body" aria-describedby={sourceOnly ? undefined : "journal-reader-summary"}>
-            {sourceOnly ? (
-              <div className="journal-reader__source">
-                {article.sourceUrl ? (
-                  <a className="journal-reader__source-link" href={article.sourceUrl} target="_blank" rel="noreferrer">
-                    {copy.journalOpenOriginal}<span aria-hidden="true"> ↗</span>
-                  </a>
-                ) : <p>{copy.journalArticlePending}</p>}
-              </div>
-            ) : body?.[language] ? (
-              parseBody(body[language]).map(renderBodyPart)
-            ) : (
-              article.blocks ? (
-                article.blocks.map((block, index) => renderBlock(block, index, language))
-              ) : bodyFailed ? (
-                <p role="alert">{copy.journalArticleLoadError}</p>
-              ) : (
-                <p role="status" aria-live="polite">{copy.journalArticleLoading}</p>
-              )
+          <p className="journal-reader__summary" id="journal-reader-summary">{article.summary[language]}</p>
+          <div
+            className="journal-reader__body"
+            lang={prose ? bodyLanguage : language}
+            data-original={article.originalLanguage}
+            aria-describedby="journal-reader-summary"
+          >
+            {!sourceOnly && (
+              prose ? parseBody(prose).map(renderBodyPart)
+              : article.blocks ? article.blocks.map((block, index) => renderBlock(block, index, language))
+              : bodyFailed ? <p role="alert">{copy.journalArticleLoadError}</p>
+              : <p role="status" aria-live="polite">{copy.journalArticleLoading}</p>
             )}
+            {article.sourceUrl ? (
+              <div className="journal-reader__source">
+                <a className="journal-reader__source-link" href={article.sourceUrl} target="_blank" rel="noreferrer">
+                  {copy.journalOpenOriginal}<span aria-hidden="true"> ↗</span>
+                </a>
+              </div>
+            ) : sourceOnly && <p>{copy.journalArticlePending}</p>}
           </div>
           {!sourceOnly && <footer className="journal-reader__footer">
             <button className="journal-reader__back" type="button" onClick={onBack}>

@@ -1415,6 +1415,10 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const onImageClose = useCallback(() => setImageEntry(null), []);
   const projects = featuredEntries.length ? featuredEntries : allProjectEntries.slice(0, 3);
   const journalList = articles;
+  const journalReadingLabel = (article: JournalArticle) => {
+    if (article.status === "source") return language === "zh" ? "全文在微信" : "Via WeChat";
+    return language === "en" && article.originalLanguage === "zh" ? "In Chinese" : "";
+  };
   const [previewArticle, setPreviewArticle] = useState<string | null>(null);
   useEffect(() => {
     if (!active || !previewArticle) return;
@@ -1647,7 +1651,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         <span className="wind-mark m2" aria-hidden="true">↗︎</span>
         <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i><InkLine kind="journal" /></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span><IndexSectionAction kind="journal" buttonRef={journalActionRef} label={language === "zh" ? "打开手记目录" : "Open Journal index"} onClick={() => openDirectory("journal", journalActionRef.current)} /></div>
         <div ref={journalRef} className="journal-grid" role="region" aria-roledescription={language === "zh" ? "横向浏览" : "horizontal card scroller"} aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
-          {journalList.map((article, index) => <JournalNote key={article.id} article={article} index={index} previewed={previewArticle === article.id} onPreview={setPreviewArticle} onOpen={onJournalOpen} />)}
+          {journalList.map((article, index) => <JournalNote key={article.id} article={article} readingLabel={journalReadingLabel(article)} index={index} previewed={previewArticle === article.id} onPreview={setPreviewArticle} onOpen={onJournalOpen} />)}
         </div>
       </section>
       <section className="wrap section records">
@@ -1680,7 +1684,24 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <IndexDialog open={active && sectionDialog === "journal"} eyebrow={language === "zh" ? "手记" : "JOURNAL"}
         title={language === "zh" ? "手记目录" : "Journal index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={closeSectionDialog}>
         <ol className="v9-journal-index">
-          {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗︎</span></button></li>)}
+          {journalList.map((article, index) => {
+            const label = journalReadingLabel(article);
+            return (
+              <li key={article.id}>
+                <button type="button" data-cursor="link" onClick={event => {
+                  event.currentTarget.focus({ preventScroll: true });
+                  onJournalOpen(article.id, event.currentTarget);
+                }}>
+                  <span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="v9-journal-index__text">
+                    <strong>{article.title[language]}</strong>
+                    <small>{label && <span className="v9-journal-index__edition">{label} · </span>}{article.summary[language]}</small>
+                  </span>
+                  <span className="v9-journal-index__arrow" aria-hidden="true">↗︎</span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
       </IndexDialog>
     </div>

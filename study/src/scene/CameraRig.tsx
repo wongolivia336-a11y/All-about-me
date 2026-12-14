@@ -28,7 +28,8 @@ const pullBackFor = (aspect: number) =>
 export function CameraRig() {
   const controls = useRef<ComponentRef<typeof CameraControls>>(null);
   const { focused, lampInteracting, roomDirectoryOpen } = useCameraRoomState();
-  const aspect = useThree((s) => s.size.width / s.size.height);
+  const { width, height } = useThree((s) => s.size);
+  const aspect = width / height;
   const compact = useCompactRoom();
   const previousFocus = useRef<HotspotId | null>(null);
   const previousAspect = useRef(aspect);
@@ -117,6 +118,19 @@ export function CameraRig() {
       cx += (7.9 - cx) * portrait;
       cy += (4.25 - cy) * portrait;
       cz += (8.1 - cz) * portrait;
+    } else if (spot.id === "window") {
+      // Keep the physical sill and both panes accessible in portrait.
+      const stacked = width < 560 || (width <= 700 && height >= 560);
+      const base = stacked ? 142 : 88;
+      const top = 72;
+      const fit = Math.max(1, .72 / Math.max(aspect, .28), .74 * height / Math.max(height - base - top, 120));
+      // Centre the opening in the usable space between the HUD and the caption.
+      const shift = (base - top) / 2 * 2.11 * fit / height;
+      cy -= shift;
+      ty -= shift;
+      cx = tx + (cx - tx) * fit;
+      cy = ty + (cy - ty) * fit;
+      cz = tz + (cz - tz) * fit;
     } else if (spot.id === "laptop") {
       // On wide screens the laptop fills the reading view; on a portrait
       // phone, pull back just enough to keep the physical screen in frame.
@@ -127,20 +141,20 @@ export function CameraRig() {
     }
 
     camera.setLookAt(cx, cy, cz, tx, ty, tz, !firstFrame && animate);
-  }, [focused, aspect]);
+  }, [focused, aspect, width, height]);
 
   return (
     <CameraControls
       ref={controls}
       makeDefault
       smoothTime={0.26}
-      enabled={!lampInteracting && !roomDirectoryOpen && !(compact && focused && focused !== "laptop" && focused !== "lamp")}
+      enabled={focused !== "window" && !lampInteracting && !roomDirectoryOpen && !(compact && focused && focused !== "laptop" && focused !== "lamp")}
       minDistance={0.32}
       maxDistance={aspect < 0.7 ? 12 : 9.5}
       minPolarAngle={0.25}
       maxPolarAngle={Math.PI / 2.08}
       minAzimuthAngle={-Math.PI / 2.4}
-      maxAzimuthAngle={Math.PI / 2.4}
+      maxAzimuthAngle={focused === "window" ? Math.PI / 2 : Math.PI / 2.4}
     />
   );
 }

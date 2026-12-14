@@ -1,7 +1,9 @@
-import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { HEART_PETAL } from "../data/heartPalette";
 import { roomInk } from "./roomInk";
 import { MacFiles } from "./MacFiles";
+import { RoomObjectIcon } from "./RoomObjectIcon";
+import { tactileFeedback } from "../interaction/tactile";
 import { hotspots, type HotspotId } from "../data/hotspots";
 import { HEART_PATH } from "../brand/heartPath";
 import { hotspotText, useLanguage } from "../i18n";
@@ -10,12 +12,30 @@ import { useRoomDialog } from "./useRoomDialog";
 import "./RoomNavigator.css";
 
 // The lamp already has dedicated, accessible controls in the Room HUD.
-const places = hotspots.filter((item) => item.id !== "lamp");
+// Keep the window as the last, full-width item.
+const places = hotspots.filter((item): item is typeof item & {id: Exclude<HotspotId, "lamp">} => item.id !== "lamp");
 const chineseObjects: Partial<Record<HotspotId, string>> = {
   laptop: "麦金塔", phone: "手机", portfolio: "作品集", shelf: "书架",
   camera: "相机", board: "软木板", sketchbook: "速写本", materials: "材料",
-  whiteboard: "白板", marshall: "音箱", posters: "海报墙", domi: "多米",
+  whiteboard: "白板", marshall: "音箱", posters: "海报墙", domi: "多米", window: "窗户",
 };
+
+// Leave normal Tab traversal intact. The final window spans a whole row.
+function moveAcrossDesk(event: KeyboardEvent<HTMLDivElement>) {
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+  if (!(event.target instanceof HTMLButtonElement)) return;
+  const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
+  const columns = getComputedStyle(event.currentTarget).gridTemplateColumns.split(" ").length;
+  const index = buttons.indexOf(event.target);
+  const last = buttons.length - 1;
+  const next: Record<string, number> = {
+    Home: 0, End: last,
+    ArrowLeft: index - 1, ArrowRight: index + 1,
+    ArrowUp: index - columns, ArrowDown: Math.min(last, index + columns),
+  };
+  event.preventDefault();
+  buttons[next[event.key]]?.focus();
+}
 
 /** A quiet, keyboard-accessible way to find the actual objects in the room. */
 export function RoomNavigator() {
@@ -33,7 +53,7 @@ export function RoomNavigator() {
   useEffect(() => () => setRoomDirectoryOpen(false), []);
   useEffect(() => {
     if (focused && open) setOpen(false);
-    if (focused === "laptop") {
+    if (focused === "laptop" || focused === "window") {
       backRef.current?.focus({ preventScroll: true });
       returnToTrigger.current = true;
     }
@@ -50,12 +70,13 @@ export function RoomNavigator() {
     returnToTrigger.current = true;
     setOpen(false);
     focus(id);
+    tactileFeedback("tick");
   };
 
   return (
     <div className="room-guide" data-focused={Boolean(focused)}>
       {focused === "laptop" && <MacFiles />}
-      {focused === "laptop" && (
+      {(focused === "laptop" || focused === "window") && (
         <button className="room-guide__pull-back" type="button" ref={backRef} onClick={() => focus(null)}>
           <span className="room-back-arrow" aria-hidden="true">←</span> {isZh ? "回到房间" : "Back to room"}
         </button>
@@ -71,20 +92,26 @@ export function RoomNavigator() {
         <div className="room-guide__scrim" aria-hidden="true" onClick={() => setOpen(false)} />
         <section className="room-guide__sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
           <div className="room-guide__header">
-            <div>
-              <p>FOUR HEARTS / ROOM</p>
-              <h2 id={titleId}>{isZh ? "去房间里看看" : "Look around the room"}</h2>
-            </div>
-            <button ref={closeRef} type="button" className="room-guide__close" aria-label={isZh ? "关闭房间索引" : "Close room index"} onClick={() => setOpen(false)}>×</button>
+            <button ref={closeRef} type="button" className="room-guide__close" aria-label={isZh ? "关闭房间索引" : "Close room index"} onClick={() => setOpen(false)}>
+              <svg width="18" height="18" viewBox="0 0 9 9" shapeRendering="crispEdges" fill="currentColor" aria-hidden="true">
+                <path fillRule="evenodd" d="M0 0H9V9H0ZM1 1H8V8H1Z"/>
+                <path d="M2 2h1v1H2zM6 2h1v1H6zM3 3h1v1H3zM5 3h1v1H5zM4 4h1v1H4zM3 5h1v1H3zM5 5h1v1H5zM2 6h1v1H2zM6 6h1v1H6z"/>
+              </svg>
+            </button>
+            <h2 id={titleId}>{isZh ? "房间索引" : "Room index"}</h2>
           </div>
-          <p className="room-guide__hint">{isZh ? "选一件物品，走近看看。" : "Choose an object to move closer."}</p>
-          <div className="room-guide__objects">
+          <p className="room-guide__hint">
+            <span>{places.length}{isZh ? " 件物品" : " items"}</span>
+            {isZh ? "选一件，走近看看。" : "Choose an object to move closer."}
+          </p>
+          <div className="room-guide__objects" onKeyDown={moveAcrossDesk}>
             {places.map((item) => {
               const localized = hotspotText(item.id, language, item);
               return (
                 <button key={item.id} type="button" data-room-target={item.id} style={roomInk(item.id)} onClick={() => visit(item.id)}>
-                  <span>{isZh ? chineseObjects[item.id] ?? localized.label : localized.label}</span>
-                  <span aria-hidden="true">↗</span>
+                  <RoomObjectIcon id={item.id} />
+                  <span className="room-guide__name">{isZh ? chineseObjects[item.id] ?? localized.label : localized.label}</span>
+                  {item.id === "window" && <span className="room-guide__glass">glassaha ↗</span>}
                 </button>
               );
             })}

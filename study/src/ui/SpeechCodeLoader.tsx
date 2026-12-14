@@ -49,8 +49,9 @@ export function SpeechCodeLoader({ active, progress = null, error = null, onRetr
   }, [presented]);
 
   useEffect(() => {
+    engineRef.current?.setLoading(active && !error);
     engineRef.current?.setProgress(progress);
-  }, [progress]);
+  }, [active, error, presented, progress]);
 
   return (
     <section className={["speech-loader", !presented && "speech-loader--hidden", leaving && "speech-loader--leaving"].filter(Boolean).join(" ")} aria-hidden={!presented} aria-label={language === "zh" ? "网站正在载入" : "Website is loading"}>

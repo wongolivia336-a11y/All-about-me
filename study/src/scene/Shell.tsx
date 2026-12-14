@@ -9,6 +9,7 @@ import {
 } from "./layout";
 import { palette } from "./theme";
 import { disposeSurfaceMaps, makeFabric, makePlaster, makeWood } from "./textures";
+import { GlassWindow } from "./GlassWindow";
 import { makeChiselWindowTexture } from "./chiselArtDirection";
 interface ShellProps {
   isNight: boolean;
@@ -178,6 +179,7 @@ function Window({ isNight }: ShellProps) {
   const halfWidth = WINDOW_OPENING.width / 2;
   return (
     <group>
+      <GlassWindow />
       {/* exterior sky: intentionally simple, but spatially behind the wall */}
       <mesh position={[glassX - 0.012, bottom + WINDOW_OPENING.height / 2, z]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[WINDOW_OPENING.width, WINDOW_OPENING.height]} />
@@ -208,7 +210,7 @@ function Window({ isNight }: ShellProps) {
         { p: [frameX, top, z], s: [frameDepth, frameWidth, WINDOW_OPENING.width + frameWidth * 2] },
         { p: [frameX, bottom + WINDOW_OPENING.height / 2, z - halfWidth], s: [frameDepth, WINDOW_OPENING.height, frameWidth] },
         { p: [frameX, bottom + WINDOW_OPENING.height / 2, z + halfWidth], s: [frameDepth, WINDOW_OPENING.height, frameWidth] },
-        { p: [frameX, bottom + WINDOW_OPENING.height / 2, z], s: [frameDepth * 0.75, WINDOW_OPENING.height - frameWidth * 2, 0.028] },
+        { p: [frameX, bottom + WINDOW_OPENING.height / 2, z], s: [frameDepth * 0.75, WINDOW_OPENING.height - frameWidth + 0.003, 0.028] },
       ].map((bar, index) => (
         <mesh
           key={index}
