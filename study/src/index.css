@@ -644,6 +644,7 @@ body {
   .reading-panel__tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reading-panel__books { grid-template-columns: 1fr; max-height: 38vh; }
   .research-project { grid-template-columns: 66px minmax(0, 1fr); gap: 10px; padding: 8px; }
+  .research-project.research-project--no-cover { grid-template-columns: minmax(0, 1fr); }
   .research-project__cover { width: 66px; min-height: 86px; }
   .room-flip__stage { min-height: 265px; }
 }
@@ -1271,16 +1272,37 @@ body {
 }
 
 @media (max-width: 720px) {
+  .panel-backdrop {
+    position: absolute;
+    z-index: 13;
+    inset: 0;
+    background: rgb(24 28 25 / 12%);
+    touch-action: none;
+  }
+
   .panel {
+    z-index: 14;
     top: auto;
     bottom: 0;
     right: 0;
     left: 0;
     width: 100%;
-    max-height: 58vh;
+    max-height: min(70dvh, calc(100dvh - 76px - env(safe-area-inset-top)));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     transform: none;
     border-radius: var(--radius) var(--radius) 0 0;
     animation: none;
+  }
+
+  .panel__close {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    right: auto;
+    float: right;
+    margin: -6px -6px 0 10px;
   }
 
   .index__list button {

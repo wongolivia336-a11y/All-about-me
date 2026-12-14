@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
-import { CanvasTexture, Group, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, type Object3D, type Texture } from "three";
+import { CanvasTexture, Color, Group, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, type Object3D, type Texture } from "three";
 import { Hotspot } from "../interaction/Hotspot";
 import { readingCategories } from "../data/reading";
 import { layout } from "./layout";
@@ -112,7 +112,7 @@ function makeBookSpineTexture(title: string, color: string) {
   ctx.fillRect(13, 0, 2, 512);
   ctx.fillStyle = "rgba(35,28,22,.12)";
   ctx.fillRect(114, 0, 2, 512);
-  ctx.fillStyle = "rgba(247,239,220,.92)";
+  ctx.fillStyle = "rgba(43,47,43,.84)";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = "600 29px 'Songti SC', 'Noto Serif CJK SC', serif";
@@ -130,13 +130,15 @@ function makeBookSpineTexture(title: string, color: string) {
 function applyBookSpines(shelf: Object3D): Texture[] {
   const textures: Texture[] = [];
   readingCategories.forEach((category, row) => {
+    // A little warm grey keeps the clover inks grounded in the wood and lighting.
+    const bookColor = new Color(category.color).lerp(new Color("#777970"), 0.24);
     for (let index = 0; index < 12; index++) {
       const book = shelf.getObjectByName(`SHELF_book_${String(row).padStart(2, "0")}_${String(index).padStart(2, "0")}`);
       if (!(book instanceof Mesh)) continue;
       const materials = Array.isArray(book.material) ? book.material : [book.material];
       materials.forEach((material) => {
         if (material instanceof MeshStandardMaterial) {
-          material.color.set(category.color);
+          material.color.copy(bookColor);
           material.roughness = 0.86;
           material.metalness = 0;
         }
@@ -144,7 +146,7 @@ function applyBookSpines(shelf: Object3D): Texture[] {
 
       const title = category.books[index]?.spineLabel;
       if (!title) continue;
-      const map = makeBookSpineTexture(title, category.color);
+      const map = makeBookSpineTexture(title, `#${bookColor.getHexString()}`);
       textures.push(map);
       const label = new Mesh(
         new PlaneGeometry(0.052, 0.19),

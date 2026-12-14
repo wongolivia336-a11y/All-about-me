@@ -1,3 +1,4 @@
+import { HEART_PETAL } from "../data/heartPalette";
 import {
   useCallback,
   useEffect,
@@ -33,7 +34,7 @@ const PATHS = [
   "M-3 3C-10 24-26 91-63 87C-91 85-99 48-80 30C-103 4-72-16-3 3Z",
   "M3 3C24 10 91 26 87 63C85 91 48 99 30 80C4 103-16 72 3 3Z",
 ] as const;
-const PETAL = ["#A8B397", "#D9B2B6", "#B1BED1", "#E8D29E"] as const;
+const PETAL = HEART_PETAL;
 const MODULES = ["Works", "Journal", "Experience", "Education"] as const;
 const DOODLES = [
   "M5 30Q20 4 32 25T65 8",
