@@ -75,6 +75,13 @@ try {
   await tap(".mac-files-open");
   await until("!!document.querySelector('.mac-files[open]')");
   assert.equal(await evaluate("document.querySelectorAll('[data-mac-file]').length === document.querySelectorAll('.laptop-os__shortcut').length"), true);
+  await tap(".mac-files__views button:last-child");
+  await until("!!document.querySelector('.mac-files__live')");
+  assert.ok(await evaluate(`Array.from(document.querySelectorAll(".mac-files__live"))
+    .every(a => a.hostname.endsWith(".vercel.app") && a.target === "_blank" && a.relList.contains("noopener"))`));
+  assert.ok(await evaluate("document.querySelectorAll('.mac-files__live').length >= document.querySelectorAll('.laptop-os__shortcut .laptop-os__web-mark').length"));
+  await tap(".mac-files__views button:first-child");
+  console.log("PASS Mac live previews and files are independently reachable");
   await tap("[data-mac-file]");
   await until("!!document.querySelector('.mac-files .archive__back')");
   await tap(".mac-files .archive__back");
@@ -103,6 +110,23 @@ try {
   await tap(".panel__close");
   await until("document.activeElement === document.querySelector('.room-guide__trigger')");
   console.log("PASS Room directory, keyboard, camera lock and focus return");
+
+  await tap(".room-guide__trigger");
+  await until("!!document.querySelector('[data-room-target=window]')");
+  await evaluate("document.querySelector('[data-room-target=window]').scrollIntoView({block:'nearest',behavior:'instant'})");
+  await tap("[data-room-target=window]");
+  await until("!!document.querySelector('.glass-controls') && !window.__studyCameraControls.enabled");
+  const caption = await evaluate("document.querySelector('.glass-controls__title').textContent");
+  await tap("[data-glass=next]");
+  assert.notEqual(await evaluate("document.querySelector('.glass-controls__title').textContent"), caption);
+  await tap("[data-glass=clear]");
+  assert.equal(await evaluate("document.querySelector('[data-glass=clear]').dataset.clear"), "true");
+  await key("ArrowLeft", 37);
+  await until("document.querySelector('[data-glass=clear]').dataset.clear === 'false'");
+  assert.equal(await evaluate("document.querySelector('.glass-controls__title').textContent"), caption);
+  await tap(".room-guide__pull-back");
+  await until("document.activeElement === document.querySelector('.room-guide__trigger') && window.__studyCameraControls.enabled");
+  console.log("PASS glassaha scene selection, keyboard, camera lock and return");
 
   for (const [width, height] of [[320, 568], [360, 800], [390, 844], [430, 932]]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });

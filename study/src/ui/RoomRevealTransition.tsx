@@ -47,6 +47,7 @@ function RoomWaitingLight({ waiting, sceneReady, loadProgress, failure, onCancel
     return () => { print.destroy(); engine.current = null; };
   }, [waiting]);
   useEffect(() => {
+    engine.current?.setLoading(!failure && !sceneReady);
     engine.current?.setProgress(failure || sceneReady ? 1 : loadProgress);
   }, [failure, sceneReady, loadProgress, waiting]);
 

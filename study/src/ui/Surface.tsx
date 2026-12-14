@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useFocusedRoom } from "../interaction/studyStore";
 import { CinemaPanel } from "./CinemaPanel";
+import { GlassControls } from "./GlassControls";
 import { MusicPanel } from "./MusicPanel";
 import { Panel } from "./Panel";
 import { PhonePanel } from "./PhonePanel";
@@ -30,6 +31,8 @@ export function Surface() {
       return <Suspense fallback={null}><RoomPageFlip kind="sketchbook" /></Suspense>;
     case "whiteboard":
       return <Suspense fallback={null}><ResearchPanel /></Suspense>;
+    case "window":
+      return <GlassControls />;
     case "laptop":
       // Laptop UI lives on the physical display in the 3D scene.
       return null;

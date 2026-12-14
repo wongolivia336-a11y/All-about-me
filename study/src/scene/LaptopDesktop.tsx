@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { allProjectEntries, type ArchiveEntry } from "../data/library";
+import type { ArchiveEntry } from "../data/library";
+import { projects, siteCount } from "../data/macSites";
 import { GITHUB_USER } from "../data/links";
 import { projectText, type Language } from "../i18n";
 import { DESK_FACE } from "../brand/deskFace";
@@ -12,19 +13,16 @@ const NOTE_KEY = "four-hearts-desktop-note";
 const SKIN_KEY = "four-hearts-desktop-skin";
 const ICON_POSITION_KEY = "four-hearts-desktop-icon-positions";
 
-type Project = {
-  entry: ArchiveEntry;
-  website?: string;
-  github?: string;
-};
-type WebsiteProject = Project & { website: string };
+type WebsiteProject = { entry: ArchiveEntry; website: string };
 
-const projects: Project[] = allProjectEntries
-  .map((entry) => ({
-    entry,
-    website: entry.links.find((link) => /^https:\/\//.test(link.url) && !/github\.com/i.test(link.url))?.url,
-    github: entry.links.find((link) => /github\.com/i.test(link.url))?.url,
-  }));
+function WebMark() {
+  return (
+    <svg viewBox="0 0 15 15" className="laptop-os__web-mark" aria-hidden="true" shapeRendering="crispEdges">
+      <path fill="currentColor" d="M5 1h5v1h2v1h1v2h1v5h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2Z" />
+      <path fill="var(--os-paper)" d="M4 3h2v1H5v1H3V4h1Zm5 0h2v1h1v1h-2V4H9ZM7 2h1v1h1v2H6V3h1ZM2 6h2v3H2Zm3 0h5v3H5Zm6 0h2v3h-2ZM3 10h2v1h1v1H4v-1H3Zm3 0h3v2H8v1H7v-1H6Zm4 0h2v1h-1v1H9v-1h1Z" />
+    </svg>
+  );
+}
 
 // The four extra files fill the blank column to the right of the original
 // 3 × 4 desktop. Prefer an empty slot if a visitor dragged an icon there.
@@ -172,21 +170,6 @@ function WebsiteFrame({ project, mode, revision, language }: {
   );
 }
 
-function ProjectPlaceholder({ project, language }: { project: Project; language: Language }) {
-  const zh = language === "zh";
-  const localized = projectText(project.entry, language);
-  return (
-    <div className="laptop-os__project-placeholder">
-      <span className="laptop-os__eyebrow">FOUR HEARTS PROJECT FILE / {String(project.entry.portfolioOrder ?? 0).padStart(2, "0")}</span>
-      <span className="laptop-os__placeholder-mark" aria-hidden="true">✳</span>
-      <h3>{localized.title}</h3>
-      <p>{localized.summary}</p>
-      {project.github && <a href={project.github} target="_blank" rel="noopener noreferrer">{zh ? "打开 GitHub 项目 ↗" : "Open project on GitHub ↗"}</a>}
-      <small>{zh ? "独立网页入口暂未添加；这里先收好项目说明和源码入口。" : "A standalone site is not listed yet. The project notes and source link are here for now."}</small>
-    </div>
-  );
-}
-
 export function LaptopDesktop({ language }: { language: Language }) {
   const zh = language === "zh";
   const [skin, setSkin] = useState<Skin>(() => {
@@ -196,6 +179,7 @@ export function LaptopDesktop({ language }: { language: Language }) {
   const [note, setNote] = useState(() => readStored(NOTE_KEY, "Make things that feel alive.\n\nA little studio inside a little room."));
   const [windows, setWindows] = useState<WindowState[]>([]);
   const [startOpen, setStartOpen] = useState(false);
+  const [liveOnly, setLiveOnly] = useState(false);
   const [finderQuery, setFinderQuery] = useState("");
   const [webMode, setWebMode] = useState<"desktop" | "fluid">("desktop");
   const [clock, setClock] = useState(() => new Date());
@@ -232,7 +216,8 @@ export function LaptopDesktop({ language }: { language: Language }) {
     setStartOpen(false);
   };
 
-  const openApp = (app: AppKind, projectId?: string) => {
+  const openApp = (app: AppKind, projectId?: string, showSites = false) => {
+    if (app === "finder") { setFinderQuery(""); setLiveOnly(showSites); }
     const project = selectedProject(projectId);
     const id = app === "browser" && project ? `browser-${projectId}` : app;
     if (app === "browser" && !project) return;
@@ -242,7 +227,7 @@ export function LaptopDesktop({ language }: { language: Language }) {
         return items.map((item) => item.id === id ? { ...item, minimized: false, z } : item);
       }
       const offset = items.length % 3;
-      const titles = { finder: "Projects", notes: "Studio Notes", settings: "Control Panel", about: "About FOUR HEARTS", browser: project ? projectText(project.entry, language).title : "Web" };
+      const titles = { finder: zh ? "作品" : "Projects", notes: "Studio Notes", settings: "Control Panel", about: "About FOUR HEARTS", browser: project ? projectText(project.entry, language).title : "Web" };
       return [...items, {
         id, app, projectId,
         title: titles[app],
@@ -252,7 +237,7 @@ export function LaptopDesktop({ language }: { language: Language }) {
         height: app === "browser" ? 251 : 230,
         z, minimized: false,
         maximized: app === "browser",
-        tab: "web", revision: 0,
+        tab: project?.website ? "web" : "info", revision: 0,
       }];
     });
     setStartOpen(false);
@@ -349,10 +334,18 @@ export function LaptopDesktop({ language }: { language: Language }) {
     event.stopPropagation();
   };
 
-  const projectList = projects.filter(({ entry }) => {
-    const localized = projectText(entry, language);
-    return `${localized.title} ${localized.summary} ${localized.tags.join(" ")}`.toLowerCase().includes(finderQuery.toLowerCase());
+  const finderRows = projects.flatMap(({ entry, sites, website }) => {
+    const text = projectText(entry, language);
+    const rows = liveOnly
+      ? sites.map(({ url, index }, order) => ({
+        title: order ? text.title + " · " + text.links[index] : text.title, url, caption: new URL(url).hostname,
+      }))
+      : [{ title: text.title, url: null, caption: website ? (zh ? "在线预览" : "Live preview") : (zh ? "项目档案" : "Project file") }];
+    return rows.filter(({ title, caption }) => [title, caption, text.summary, ...text.tags]
+      .join(" ").toLowerCase().includes(finderQuery.trim().toLowerCase()))
+      .map(row => ({ ...row, entry }));
   });
+
 
   return (
     <div
@@ -374,16 +367,15 @@ export function LaptopDesktop({ language }: { language: Language }) {
       <div className="laptop-os__wallpaper" aria-hidden="true">
         <HappyMacMark />
       </div>
-      <a
-        className="laptop-os__github-link"
-        href={`https://github.com/${GITHUB_USER}`}
-        target="_blank"
-        rel="noreferrer"
-        title={`github.com/${GITHUB_USER}`}
-        aria-label={zh ? `在新标签页打开 ${GITHUB_USER} 的 GitHub 主页` : `Open GitHub profile ${GITHUB_USER} in a new tab`}
+      <button
+        type="button"
+        className="laptop-os__live-link"
+        onClick={() => openApp("finder", undefined, true)}
+        title={zh ? "带地球标记的作品可以在线体验" : "Projects with a globe have live previews"}
       >
-        GitHub <span aria-hidden="true">↗</span>
-      </a>
+        <WebMark />
+        {zh ? "在线预览" : "Live sites"} · {siteCount}
+      </button>
       <header className="laptop-os__menubar">
         <button type="button" className="laptop-os__brand" onClick={handleBrandClick} aria-expanded={startOpen} title={zh ? "快速点四下，听听机器的问候" : "Tap four times for a little hello"}>✿ <strong>FOUR HEARTS</strong></button>
         <button type="button" onClick={() => openApp("finder")}>{zh ? "文件" : "File"}</button>
@@ -393,7 +385,9 @@ export function LaptopDesktop({ language }: { language: Language }) {
       </header>
 
       <div className="laptop-os__shortcuts">
-        {projects.map(({ entry }, index) => {
+        {projects.map(({ entry, website }, index) => {
+          const title = projectText(entry, language).title;
+          const action = website ? (zh ? "在线预览" : "Live preview") : (zh ? "项目档案" : "Project file");
           const position = iconPositions[entry.id] ?? defaultIconPosition(index);
           return <button
             key={entry.id}
@@ -409,10 +403,12 @@ export function LaptopDesktop({ language }: { language: Language }) {
               if (suppressIconClick.current) { suppressIconClick.current = false; event.preventDefault(); return; }
               openApp("browser", entry.id);
             }}
-            title={zh ? `${projectText(entry, language).title} · 拖动图标，点击打开` : `${projectText(entry, language).title} · Drag to move, click to open`}
+            aria-label={title + " · " + action}
+            title={title + " · " + action + (zh ? " · 拖动图标可换位置" : " · Drag to move")}
           >
+            {website && <WebMark />}
             <img className="laptop-os__project-icon" src={entry.desktopIcon} alt="" aria-hidden="true" draggable={false} />
-            <span>{projectText(entry, language).title}</span>
+            <span>{title}</span>
           </button>;
         })}
       </div>
@@ -455,44 +451,71 @@ export function LaptopDesktop({ language }: { language: Language }) {
             </div>
 
             {item.app === "browser" && project && <>
-              <nav className="laptop-os__browser-bar" aria-label={zh ? "浏览器工具栏" : "Browser toolbar"}>
-                <button type="button" className="laptop-os__browser-tab" aria-pressed={item.tab === "web"} onClick={() => updateWindow(item.id, { tab: "web" })}>{project.website ? (zh ? "网页" : "Web") : (zh ? "项目" : "Project")}</button>
-                <button type="button" className="laptop-os__browser-tab" aria-pressed={item.tab === "info"} onClick={() => updateWindow(item.id, { tab: "info" })}>{zh ? "档案" : "Info"}</button>
-                <span className="laptop-os__address" title={project.website ?? project.github ?? projectText(project.entry, language).title}>
-                  ⌁ {project.website ? project.website.replace(/^https?:\/\//, "") : project.github ? project.github.replace(/^https?:\/\//, "") : projectText(project.entry, language).title}
-                </span>
-                {project.website && <button type="button" title={zh ? "刷新" : "Reload"} aria-label={zh ? "刷新网页" : "Reload website"} onClick={() => updateWindow(item.id, { revision: item.revision + 1, tab: "web" })}>↻</button>}
-                {project.website && <button type="button" className="laptop-os__viewport-toggle" onClick={() => setWebMode((mode) => mode === "desktop" ? "fluid" : "desktop")} aria-label={zh ? "切换网页视口" : "Switch website viewport"} title={zh ? "切换桌面/自适应视口" : "Desktop / responsive viewport"}>{webMode === "desktop" ? "1024" : "AUTO"}</button>}
-              </nav>
+              {project.website && (
+                <nav className="laptop-os__browser-bar" aria-label={zh ? "浏览器工具栏" : "Browser toolbar"}>
+                  <button type="button" className="laptop-os__browser-tab" aria-pressed={item.tab === "web"} onClick={() => updateWindow(item.id, { tab: "web" })}>{zh ? "预览" : "Live"}</button>
+                  <button type="button" className="laptop-os__browser-tab" aria-pressed={item.tab === "info"} onClick={() => updateWindow(item.id, { tab: "info" })}>{zh ? "档案" : "Info"}</button>
+                  <span className="laptop-os__address" title={project.website}>{new URL(project.website).hostname}</span>
+                  <button type="button" title={zh ? "刷新" : "Reload"} aria-label={zh ? "刷新网页" : "Reload website"} onClick={() => updateWindow(item.id, { revision: item.revision + 1, tab: "web" })}>↻</button>
+                  <button type="button" className="laptop-os__viewport-toggle" onClick={() => setWebMode((mode) => mode === "desktop" ? "fluid" : "desktop")} aria-label={zh ? "切换网页视口" : "Switch website viewport"} title={zh ? "切换桌面/自适应视口" : "Desktop / responsive viewport"}>{webMode === "desktop" ? "1024" : "AUTO"}</button>
+                  <a className="laptop-os__full-site" href={project.website} target="_blank" rel="noopener noreferrer">
+                    {zh ? "新标签页" : "Full site"} ↗
+                  </a>
+                </nav>
+              )}
               <div className="laptop-os__window-body">
-                {item.tab === "web"
-                  ? project.website
-                    ? <WebsiteFrame project={{ ...project, website: project.website }} mode={webMode} revision={item.revision} language={language} />
-                    : <ProjectPlaceholder project={project} language={language} />
+                {item.tab === "web" && project.website
+                  ? <WebsiteFrame project={{ entry: project.entry, website: project.website }} mode={webMode} revision={item.revision} language={language} />
                   : <div className="laptop-os__project-info">
                     {project.entry.cover && <img src={project.entry.cover} alt="" />}
                     <span className="laptop-os__eyebrow">{project.entry.year} / {project.entry.collection.toUpperCase()}</span>
                     <h3>{projectText(project.entry, language).title}</h3>
                     <p>{projectText(project.entry, language).summary}</p>
                     <div className="laptop-os__project-links">{project.entry.links.map((link, index) => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{projectText(project.entry, language).links[index]} ↗</a>)}</div>
-                    <small>{project.website
-                      ? (zh ? "如果嵌入网站限制显示，可以在独立窗口打开。" : "If the embedded page is restricted, open the full website.")
-                      : (zh ? "独立网页入口暂未添加；可先从 GitHub 查看项目资料。" : "A standalone site is not listed yet. Open the GitHub source for now.")}</small>
                   </div>}
               </div>
-              <footer className="laptop-os__statusbar"><span>{project.website ? (webMode === "desktop" ? "DESKTOP 1024 PX" : "RESPONSIVE VIEW") : (zh ? "项目说明 / 源码入口" : "PROJECT NOTES / SOURCE")}</span><span>{zh ? "你仍在 Room 中" : "Still inside the Room"}</span></footer>
+              <footer className="laptop-os__statusbar"><span>{project.website ? (webMode === "desktop" ? "DESKTOP 1024 PX" : "RESPONSIVE VIEW") : (zh ? "项目档案" : "PROJECT FILE")}</span><span>{zh ? "你仍在 Room 中" : "Still inside the Room"}</span></footer>
             </>}
 
             {item.app === "finder" && <div className="laptop-os__app-content laptop-os__finder">
-              <div className="laptop-os__finder-sidebar"><span>✿</span><strong>Olivia</strong><small>{zh ? "我的项目" : "My projects"}</small><small>{projects.length} {zh ? "个项目" : "projects"}</small></div>
-              <div className="laptop-os__finder-main"><label><span>⌕</span><input value={finderQuery} onChange={(event) => setFinderQuery(event.target.value)} placeholder={zh ? "搜索项目" : "Find a project"} /></label><div className="laptop-os__finder-list">{projectList.map(({ entry }) => <button type="button" key={entry.id} onClick={() => openApp("browser", entry.id)}><span className="laptop-os__file-icon">▣</span><span><strong>{projectText(entry, language).title}</strong><small>{entry.year} · {entry.collection}</small></span><span>↗</span></button>)}</div></div>
+              <div className="laptop-os__finder-sidebar">
+                <strong>Olivia</strong>
+                <button type="button" aria-pressed={!liveOnly} onClick={() => setLiveOnly(false)}>
+                  {zh ? "全部作品" : "All files"} · {projects.length}
+                </button>
+                <button type="button" aria-pressed={liveOnly} onClick={() => setLiveOnly(true)}>
+                  <WebMark />{zh ? "网页" : "Sites"} · {siteCount}
+                </button>
+                <small>{liveOnly ? (zh ? "在新标签页打开" : "Opens in a new tab") : (zh ? "在电脑里打开" : "Opens on this Mac")}</small>
+              </div>
+              <div className="laptop-os__finder-main">
+                <label>
+                  <span aria-hidden="true">⌕</span>
+                  <input type="search" value={finderQuery} onChange={event => setFinderQuery(event.target.value)}
+                    aria-label={zh ? "搜索项目" : "Find a project"}
+                    placeholder={zh ? "搜索项目" : "Find a project"} />
+                </label>
+                <div className="laptop-os__finder-list" key={String(liveOnly)}>
+                  {finderRows.map(({ entry, title, url, caption }) => {
+                    const row = <>
+                      <img width="24" height="23" src={entry.desktopIcon} alt="" />
+                      <span><strong>{title}</strong><small>{caption}</small></span>
+                      <span aria-hidden="true">{url ? "↗" : "→"}</span>
+                    </>;
+                    return url
+                      ? <a key={url} href={url} target="_blank" rel="noopener noreferrer">{row}</a>
+                      : <button type="button" key={entry.id} onClick={() => openApp("browser", entry.id)}>{row}</button>;
+                  })}
+                  {!finderRows.length && <p role="status">{zh ? "没有匹配的作品" : "No matches"}</p>}
+                </div>
+              </div>
             </div>}
 
             {item.app === "notes" && <div className="laptop-os__app-content laptop-os__notes"><div className="laptop-os__notes-heading">{zh ? "一张留在桌上的便签" : "A note left on the desktop"}<span>● {zh ? "已自动保存" : "Auto-saved"}</span></div><textarea aria-label={zh ? "编辑桌面便签" : "Edit desktop note"} spellCheck={false} value={note} onChange={(event) => setNote(event.target.value)} /><img className="laptop-os__notes-art" src="/visuals/quick-read/studio/studio-notes-collage.png" alt="" aria-hidden="true" decoding="async" /><span className="laptop-os__notes-foot">OLIVIA WONG · FOUR HEARTS</span></div>}
 
             {item.app === "settings" && <div className="laptop-os__app-content laptop-os__settings"><p>{zh ? "桌面外观" : "Desktop appearance"}</p><div className="laptop-os__skin-options">{(["win98", "system7", "aqua"] as const).map((option) => <button key={option} type="button" onClick={() => setSkin(option)} aria-pressed={skin === option}><span className={`laptop-os__skin-swatch laptop-os__skin-swatch--${option}`} /><strong>{option === "win98" ? "Windows 98" : option === "system7" ? "System 7" : "Aqua"}</strong></button>)}</div><p>{zh ? "网页显示" : "Web preview"}</p><div className="laptop-os__view-options"><button type="button" aria-pressed={webMode === "desktop"} onClick={() => setWebMode("desktop")}>{zh ? "桌面布局 · 1024" : "Desktop · 1024"}</button><button type="button" aria-pressed={webMode === "fluid"} onClick={() => setWebMode("fluid")}>{zh ? "自适应布局" : "Responsive"}</button></div></div>}
 
-            {item.app === "about" && <div className="laptop-os__app-content laptop-os__about"><button type="button" className="laptop-os__about-mark" aria-label={zh ? "发现一个 Macintosh 小彩蛋" : "Find a Macintosh Easter egg"} onClick={() => showEasterEgg(zh ? "你也注意到这朵小花啦。" : "You spotted the little flower, too.")}>✿</button><div><span className="laptop-os__eyebrow">MACINTOSH DESK EDITION · 2026</span><h3>FOUR HEARTS OS</h3><p>{zh ? "王心蕊的迷你数字工作室。浏览作品、留下便签、切换外观。" : "Olivia Wong's little digital studio. Open projects, leave a note, change the atmosphere."}</p></div></div>}
+            {item.app === "about" && <div className="laptop-os__app-content laptop-os__about"><button type="button" className="laptop-os__about-mark" aria-label={zh ? "发现一个 Macintosh 小彩蛋" : "Find a Macintosh Easter egg"} onClick={() => showEasterEgg(zh ? "你也注意到这朵小花啦。" : "You spotted the little flower, too.")}>✿</button><div><span className="laptop-os__eyebrow">MACINTOSH DESK EDITION · 2026</span><h3>FOUR HEARTS OS</h3><p>{zh ? "王心蕊的迷你数字工作室。浏览作品、留下便签、切换外观。" : "Olivia Wong's little digital studio. Open projects, leave a note, change the atmosphere."}</p><a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>}
 
             {!item.maximized && <div className="laptop-os__resize-handle" role="separator" aria-label={zh ? "拖动调整窗口大小" : "Drag to resize window"} onPointerDown={(event) => beginGesture(event, item, "resize")} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={endGesture} />}
           </section>

@@ -1,4 +1,4 @@
-import { DESK_TOP_Y, layout } from "../scene/layout";
+import { DESK_TOP_Y, LEFT_WALL_X, WINDOW_OPENING, layout } from "../scene/layout";
 
 /**
  * The navigation model of the whole site: every piece of content lives on a
@@ -21,6 +21,7 @@ export type HotspotId =
   | "sketchbook"
   | "materials"
   | "whiteboard"
+  | "window"
   | "lamp";
 
 type Vec3 = [number, number, number];
@@ -153,6 +154,14 @@ export const hotspots: Hotspot[] = [
     path: "/domi",
     // Include the seat and tail in the portrait; leave room for the DOM panel.
     ...at([layout.chair.pos[0] + 0.13, 0.56, layout.chair.pos[2]], 0.1, [-0.57, 0.25, 0.91]),
+  },
+  {
+    id: "window",
+    label: "窗户",
+    blurb: "glassaha · 擦一擦玻璃上的雾",
+    path: "/window",
+    ...at([LEFT_WALL_X, WINDOW_OPENING.bottom, WINDOW_OPENING.centerZ],
+      WINDOW_OPENING.height / 2, [3.24, .22, .36]),
   },
   {
     id: "lamp",

@@ -722,6 +722,7 @@ const englishHotspots: Record<HotspotId, { label: string; blurb: string }> = {
   sketchbook: { label: "Sketchbook", blurb: "Sketches and studies" },
   materials: { label: "Materials", blurb: "Prototypes and experiments" },
   whiteboard: { label: "Research", blurb: "Questions, evidence and maps" },
+  window: { label: "Window", blurb: "glassaha · Wipe the mist from the glass" },
   lamp: { label: "Light", blurb: "Desk lamp brightness" },
 };
 
