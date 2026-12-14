@@ -32,3 +32,18 @@
     width: 61%;
   }
 }
+
+/* Give the outgoing line time to lift before a new line lands on the paper.
+   The reel itself is stationary, so even rapid changes never stack text. */
+.archive--v9 #manifesto:not(.reduced) .manifest-sticky .cine-shot[aria-hidden] {
+  transform: translateY(-5px);
+  transition: opacity 110ms ease-in, transform 120ms ease-in, visibility 0s 120ms;
+  animation: none;
+}
+.archive--v9 #manifesto:not(.reduced) .manifest-sticky .cine-shot[aria-hidden=false] {
+  transform: none;
+  transition: opacity 195ms ease-out 110ms, transform 245ms cubic-bezier(.22,.65,.25,1) 110ms, visibility 0s 110ms;
+}
+.archive--v9 #manifesto:not(.reduced) .manifest-sticky .cine-shot :is(h2, p) {
+  padding: 0;
+}

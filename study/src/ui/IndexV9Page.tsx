@@ -1,5 +1,5 @@
 import { currentIndexReturn } from "./useIndexReturn";
-import { JournalNote } from "./JournalNote";
+import { JournalShelf } from "./JournalNote";
 import { useChapterInk } from "./useChapterInk";
 import { BrushStamp, InkLine, InkMark, StudioDoor } from "./IndexInk";
 import { tactileFeedback } from "../interaction/tactile";
@@ -33,6 +33,7 @@ import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { ContactLinks } from "./ContactLinks";
 import { IndexLanguageSwitch } from "./IndexLanguageSwitch";
 import { IndexDialog, IndexFooterClover, IndexSectionAction } from "./IndexV9Interactions";
+import { coast, settle, wheelKick, wheelPixels } from "./cloverMotion";
 import { mountManifestInk } from "./manifestInk";
 import "./IndexV9Interactions.css";
 
@@ -351,8 +352,7 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
     { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "从工业设计，到同济的 AI 与数据设计。" : "From industrial design to AI and data design at Tongji.", tags: language === "zh" ? ["同济大学", "Gamma QGIS"] : ["Tongji", "Gamma QGIS"], image: "/visuals/quick-read/education/ai-data-design.png" },
   ];
   const module = modules[activeLeaf];
-  const closestLeaf = () => {
-    const { angle } = stateRef.current;
+  const closestLeaf = (angle = stateRef.current.angle) => {
     let best = 0, distance = Infinity;
     [-135, -45, 135, 45].forEach((target, index) => {
       const delta = Math.abs(((target + angle + 180) % 360 + 360) % 360 - 180);
@@ -412,12 +412,12 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
       setPinned(s.pinned); setHovered(s.hovered); setSpinning(s.spinning);
       schedule();
     };
-    const focusLeaf = (index: number, fix = false) => {
+    const focusLeaf = (index: number, fix = false, speed = 0) => {
       const s = stateRef.current;
       paint(index);
       const targetAngle = -angles[index];
       s.target = s.angle + (((targetAngle - s.angle + 180) % 360 + 360) % 360 - 180);
-      s.spin = 0; s.spinning = !reduced; s.pinned = fix;
+      s.spin = speed; s.spinning = !reduced; s.pinned = fix;
       if (reduced) { s.angle = s.target; s.target = null; s.spinning = false; }
       state();
     };
@@ -444,13 +444,34 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
       else focusLeaf(index, true);
     };
     const onWheel = (event: WheelEvent) => {
-      if (!fine || event.ctrlKey || event.metaKey || !event.shiftKey) return;
-      event.preventDefault();
-      const delta = (event.deltaY || event.deltaX) * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
       const s = stateRef.current;
-      s.pinned = false; s.hovered = true;
-      if (reduced) { focusLeaf((s.active + (delta > 0 ? 1 : 3)) % 4); return; }
-      s.target = null; s.spin = CLAMP(s.spin + delta * 1.7, -750, 750); s.lastWheel = performance.now(); s.spinning = true; state();
+      if (event.ctrlKey || event.metaKey || event.defaultPrevented || s.drag) return;
+      const delta = wheelPixels(event);
+      if (!delta) return;
+      // A trackpad can keep targeting the stage after the pointer has left.
+      const box = stage.getBoundingClientRect();
+      const dx = event.clientX - box.left - box.width / 2;
+      const dy = event.clientY - box.top - box.height / 2;
+      if (Math.hypot(dx, dy) > box.width / 2) return;
+      event.preventDefault();
+      const now = performance.now();
+      if (reduced) {
+        if (s.lastWheel && now - s.lastWheel < 140) return;
+        s.lastWheel = now;
+        s.hovered = true;
+        focusLeaf((s.active + (delta > 0 ? 1 : 3)) % 4);
+        return;
+      }
+      // Take over at the visible angle, including the hover spring's deflection.
+      s.angle += give;
+      rest = give = velocity = 0;
+      s.spin = wheelKick(s.target === null ? s.spin : 0, delta);
+      s.lastWheel = now;
+      s.target = null;
+      if (!s.spinning || s.pinned || !s.hovered) {
+        s.pinned = false; s.hovered = true; s.spinning = true;
+        state();
+      } else schedule();
     };
     const onKey = (event: KeyboardEvent) => {
       const s = stateRef.current;
@@ -541,13 +562,17 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
     const updateLab = (dt: number, now: number) => {
       const s = stateRef.current;
       if (s.target !== null && !reduced) {
-        const delta = s.target - s.angle;
-        s.spin += (delta * 34 - s.spin * 11) * dt;
-        s.angle += s.spin * dt;
-        if (Math.abs(delta) < .2 && Math.abs(s.spin) < 1) { s.angle = s.target; s.target = null; s.spin = 0; s.spinning = false; state(); }
+        const next = settle(s.angle, s.spin, s.target, dt);
+        s.angle = next.angle;
+        s.spin = next.spin;
+        if (Math.abs(s.target - s.angle) < .2 && Math.abs(s.spin) < 2) {
+          s.angle = s.target; s.target = null; s.spin = 0; s.spinning = false; state();
+        }
       } else if (!reduced && s.spinning && !s.drag?.moved) {
-        s.angle += s.spin * dt; s.spin *= Math.exp(-3.7 * dt);
-        if (Math.abs(s.spin) < 14 && now - s.lastWheel > 160) focusLeaf(closestLeaf(), s.pinned);
+        const next = coast(s.angle, s.spin, dt);
+        s.angle = next.angle;
+        s.spin = next.spin;
+        if (Math.abs(s.spin) < 70 && now - s.lastWheel > 100) focusLeaf(closestLeaf(next.stop), s.pinned, s.spin);
         else if (!s.pinned && closestLeaf() !== s.active) paint(closestLeaf());
       }
       if (s.spinning || s.drag || s.pinned) rest = 0;
@@ -566,7 +591,7 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
     };
     let settlingUntil = 0;
     let lastLeaf = -1;
-    let windTime = 0;
+    let windTime = 0, windOffset = 0;
     const drawWind = (dt: number, now: number) => {
       if (!width || !height || reduced || !preview) return;
       const s = stateRef.current;
@@ -592,6 +617,7 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
       lightColor = lightColor.map((value, index) => value + (rgb[index] - value) * (1 - Math.exp(-8 * dt)));
       const color = lightColor.map(Math.round).join(","), dx = ex - lightX, dy = ey - lightY, nx = -dy / (Math.hypot(dx, dy) || 1), ny = dx / (Math.hypot(dx, dy) || 1);
       const force = Math.min(1, Math.abs(s.spin) / 500), seconds = windTime;
+      windOffset = (windOffset + dt * (.025 + force * .14)) % 1;
       context.save();
       for (let j = 0; j < 12; j++) {
         const u = j / 11, x = lightX + dx * u, y = lightY + dy * u + Math.sin(u * Math.PI) * 10, radius = 22 + u * 135;
@@ -602,7 +628,7 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
         context.fillStyle = gradient; context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
       }
       for (const dot of windDots) {
-        const u = (dot.u + seconds * (.025 + force * .14)) % 1;
+        const u = (dot.u + windOffset) % 1;
         const spread = (19 + Math.pow(u, 1.06) * Math.min(height * .44, 200)) * (1 + force * .13);
         const v = dot.v * spread + Math.sin(seconds * .9 + dot.phase + u * 5) * 2.7;
         const x = lightX + dx * u + nx * v, y = lightY + dy * u + ny * v + Math.sin(u * Math.PI) * 13;
@@ -640,7 +666,8 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
     // A detail overlay pauses this component; resume the leaf the visitor chose.
     stateRef.current.hovered = false;
     stateRef.current.drag = null;
-    paint(stateRef.current.active); state();
+    if (reduced && stateRef.current.spinning) focusLeaf(stateRef.current.active, stateRef.current.pinned);
+    else { paint(stateRef.current.active); state(); }
     const leaves = Array.from(rotor.querySelectorAll<SVGElement>("[data-leaf]"));
     leaves.forEach((leaf) => { leaf.addEventListener("pointerenter", onLeafEnter); leaf.addEventListener("click", onLeafClick); });
     stage.addEventListener("wheel", onWheel, { passive: false });
@@ -672,7 +699,7 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
     <div id="lab" ref={labRef} className={`hero-visual${hovered || spinning || pinned ? " is-preview" : ""}${pinned ? " is-pinned" : ""}`} data-scheme="AB">
       <canvas ref={windRef} id="wind-light" aria-hidden="true" />
       <div className="clover-touch-hint" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M15 4 5 14m0-7v7h7" /></svg>{language === "zh" ? "转一转，选一片" : "spin & pick"}</div>
-      <div ref={stageRef} className="clover-stage" tabIndex={0} role="group" aria-label={language === "zh" ? "四叶草：Shift + 滚轮或方向键旋转，回车固定或取消固定，Esc 取消固定" : "Four Hearts: Shift + scroll or use arrow keys to turn; Enter pins or unpins, Escape unpins"} data-cursor="clover">
+      <div ref={stageRef} className="clover-stage" tabIndex={0} role="group" aria-label={language === "zh" ? "四叶草，滚轮或方向键旋转，回车固定或取消固定，Esc 取消固定" : "Four Hearts. Scroll or use arrow keys to turn. Enter pins or unpins, Escape unpins"} data-cursor="clover">
         <span className="beam" aria-hidden="true" />
         <svg className="hero-clover clover-svg" viewBox="-110 -110 220 220" role="img" aria-label="Four Hearts">
           <defs>
@@ -763,26 +790,40 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     const nav = root.querySelector<HTMLElement>(".nav");
     let sw = 0, sh = 0, dpr = 1, px = -100, py = -100, lastFrameTime = performance.now(), lastScrollAt = -1e5, frame = 0, disposed = false;
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(draw); };
+    let needsClear = true;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; settled: null | { at: number; target: 0 | 1 }; ready: boolean };
     const makeCanvas = () => document.createElement("canvas");
     const stickerObjects: Prepared[] = [];
+    // The opening screen needs only the printed face and its paper edge. Bake
+    // each amount of shading once, the first time a fold actually exposes it.
+    const tint = (source: HTMLCanvasElement, fill: string) => {
+      const target = makeCanvas();
+      target.width = source.width;
+      target.height = source.height;
+      const pen = target.getContext("2d")!;
+      pen.drawImage(source, 0, 0);
+      pen.globalCompositeOperation = "source-atop";
+      pen.fillStyle = fill;
+      pen.fillRect(0, 0, target.width, target.height);
+      return target;
+    };
     const prepare = (object: Prepared) => {
       const image = object.image, back = object.backImage;
       if (!image.complete || !image.naturalWidth || (!reducedMotion.matches && (!back.complete || !back.naturalWidth)) || object.ready) return;
       // Allocate the set of peel textures at the largest useful displayed size.
-      const printed = object.size * (sw < 600 ? .55 : sw < 1050 ? .78 : 1);
+      const printed = object.size * (sw < 600 ? .55 : sw < 1050 ? .78 : 1)
+        * (object.zone === "cine" || object.zone === "cineLow" ? .65 : 1);
       const w = Math.min(image.naturalWidth, Math.ceil(printed * Math.max(1.45, dpr)));
       const h = Math.round(w * image.naturalHeight / image.naturalWidth), angle = object.dir * .39, ca = Math.cos(angle), sa = Math.sin(angle);
       const tw = Math.ceil(w * ca + h * Math.abs(sa)) + 4, th = Math.ceil(h * ca + w * Math.abs(sa)) + 4;
       object.nativeW = w; object.nativeH = h; object.angle = angle; object.tw = tw; object.th = th;
       const orient = (source: HTMLImageElement) => { const target = makeCanvas(); target.width = tw; target.height = th; const c = target.getContext("2d")!; c.translate(tw / 2, th / 2); c.rotate(angle); c.drawImage(source, -w / 2, -h / 2, w, h); return target; };
-      const tint = (source: HTMLCanvasElement, fill: string) => { const target = makeCanvas(); target.width = tw; target.height = th; const c = target.getContext("2d")!; c.drawImage(source, 0, 0); c.globalCompositeOperation = "source-atop"; c.fillStyle = fill; c.fillRect(0, 0, tw, th); return target; };
       object.front = orient(image); object.edge = tint(object.front, "rgba(133,119,95,.70)");
       if (!reducedMotion.matches) {
         object.back = orient(back);
-        object.frontShades = Array.from({ length: 9 }, (_, i) => tint(object.front!, `rgba(70,60,42,${i * .019})`));
-        object.backShades = Array.from({ length: 9 }, (_, i) => tint(object.back!, `rgba(93,81,61,${i * .027})`));
+        object.frontShades = [object.front];
+        object.backShades = [object.back];
         object.scratch = makeCanvas();
       }
       object.ready = true;
@@ -802,6 +843,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       const nextWidth = window.innerWidth, nextHeight = window.innerHeight, nextDpr = Math.min(2, window.devicePixelRatio || 1);
       if (sw === nextWidth && sh === nextHeight && dpr === nextDpr && canvas.width) return;
       if (nextWidth !== sw || nextDpr !== dpr) for (const sticker of stickerObjects) sticker.ready = false;
+      needsClear = true;
       sw = nextWidth; sh = nextHeight; dpr = nextDpr;
       canvas.width = Math.round(sw * dpr); canvas.height = Math.round(sh * dpr); canvas.style.width = `${sw}px`; canvas.style.height = `${sh}px`; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
@@ -846,12 +888,15 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         x = rect.left + rect.width * (object.name === "bloom" ? .55 : .93);
         width *= .65; height *= .65;
       }
+      // The journal pager now occupies the right edge of its heading.
+      if (object.name === "cat") y -= height * .65 + 34;
       x = Math.max(width * .55 + 7, Math.min(sw - width * .55 - 7, x));
       return { x, y, width, height };
     };
     const drawBent = (object: Prepared, x: number, y: number, width: number, rotation: number, curl: number, side: number, alpha: number, flight: number) => {
       if (!object.front || !object.edge) return;
       const c = ctx, scale = width / object.nativeW, tw = object.tw * scale, th = object.th * scale;
+      needsClear = true;
       c.save(); c.globalAlpha = alpha; c.translate(x, y); c.rotate(rotation * Math.PI / 180);
       if (curl < .006) {
         c.save(); c.rotate(-object.angle); c.shadowColor = "rgba(54,43,27,.16)"; c.shadowBlur = 2.1; c.shadowOffsetY = 1.6;
@@ -871,7 +916,10 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       for (const { index, p, q, z } of strips) {
         const a = (p.a + q.a) / 2, k = 1 + z / 520, xx = -tw * k / 2 + side * z * .075, yy = (p.y + q.y) / 2 - th / 2, hh = Math.max(.75, Math.abs(q.y - p.y) + .6), sy = index * object.th / n, dh = Math.min(object.th - sy, object.th / n + .35);
         const back = a > Math.PI / 2, shade = back ? Math.round(8 * (.18 + .72 * Math.abs(Math.sin(a)))) : Math.round(8 * (1 - Math.max(0, Math.cos(a))));
-        const texture = (back ? object.backShades : object.frontShades)[Math.min(8, shade)];
+        const palette = back ? object.backShades : object.frontShades;
+        const texture = palette[shade] ??= tint(palette[0], back
+          ? `rgba(93,81,61,${shade * .027})`
+          : `rgba(70,60,42,${shade * .019})`);
         g.save(); g.translate(0, yy); if (q.y < p.y) g.scale(1, -1); g.drawImage(texture, 0, sy, object.tw, dh, xx, -hh / 2, tw * k, hh); g.restore();
       }
       c.shadowColor = `rgba(61,49,31,${.12 * (1 - flight * .7)})`; c.shadowBlur = 2.5 + curl * 5; c.shadowOffsetX = 1.2 + side * curl * 2; c.shadowOffsetY = 2 + curl * 5;
@@ -882,7 +930,12 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       let needsAnimation = false;
       const dt = Math.min(.05, (time - lastFrameTime) / 1000 || .016);
       lastFrameTime = time;
-      ctx.clearRect(0, 0, sw, sh);
+      // Clear the complete backing store after a resize or a painted frame.
+      // Once the last sticker leaves, empty frames need no bitmap updates.
+      if (needsClear) {
+        ctx.clearRect(0, 0, sw, sh);
+        needsClear = false;
+      }
       anchorRects.clear();
       hitAreas.length = 0;
       const rootBounds = root.getBoundingClientRect();
@@ -1649,10 +1702,13 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </section>
       <section id="journal" className="wrap section">
         <span className="wind-mark m2" aria-hidden="true">↗︎</span>
-        <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i><InkLine kind="journal" /></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span><IndexSectionAction kind="journal" buttonRef={journalActionRef} label={language === "zh" ? "打开手记目录" : "Open Journal index"} onClick={() => openDirectory("journal", journalActionRef.current)} /></div>
-        <div ref={journalRef} className="journal-grid" role="region" aria-roledescription={language === "zh" ? "横向浏览" : "horizontal card scroller"} aria-label={copy.journalTitle} tabIndex={0} data-cursor="drag">
-          {journalList.map((article, index) => <JournalNote key={article.id} article={article} readingLabel={journalReadingLabel(article)} index={index} previewed={previewArticle === article.id} onPreview={setPreviewArticle} onOpen={onJournalOpen} />)}
-        </div>
+        <JournalShelf articles={journalList} railRef={journalRef}
+          readingLabel={journalReadingLabel} previewArticle={previewArticle}
+          onPreview={setPreviewArticle} onOpen={onJournalOpen}
+          heading={
+            <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i><InkLine kind="journal" /></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span><IndexSectionAction kind="journal" buttonRef={journalActionRef} label={language === "zh" ? "打开手记目录" : "Open Journal index"} onClick={() => openDirectory("journal", journalActionRef.current)} /></div>
+          }
+        />
       </section>
       <section className="wrap section records">
         <span className="wind-mark m3" aria-hidden="true">{`{ · }`}</span>
