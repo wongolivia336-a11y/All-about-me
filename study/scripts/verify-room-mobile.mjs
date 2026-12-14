@@ -192,7 +192,7 @@ try {
   await until(`!!document.querySelector('.laptop-os__window--active')`);
   assert.equal(await evaluate(`!!document.querySelector('.laptop-os')`), true);
   console.log("PASS the anchored Macintosh desktop responds to touch");
-  // A missing WebGL context must not strand anyone behind the 20s network timeout.
+  // A missing WebGL context must leave both the Mac files and Index reachable.
   const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", { source: `
     const nativeContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
@@ -206,7 +206,15 @@ try {
     await until("location.hash === '#index' && !!document.querySelector('.desk-print') && !document.querySelector('.speech-loader:not(.speech-loader--hidden)')");
     await tap(".desk-print");
     await until("document.querySelectorAll('.room-loading-error').length === 1", 5000);
-    await tap(".room-loading-error button");
+    await tap(".room-wait__art .mac-files-open");
+    await until("!!document.querySelector('.mac-files[open]')");
+    await tap("[data-mac-file]");
+    await until("!!document.querySelector('.mac-files .archive__back')");
+    await tap(".mac-files .archive__back");
+    await tap(".mac-files__list header button");
+    assert.equal(await evaluate("location.hash"), "#room");
+    console.log("PASS the paper Mac opens files without WebGL");
+    await tap(".room-loading-error .room-wait__work");
     await until("location.hash === '#index' && document.activeElement.matches('.work .photo')");
     await tap(".work .photo");
     await until("!!document.querySelector('.archive__project-detail')");

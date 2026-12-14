@@ -15,6 +15,7 @@ import { ContactLinks } from "./ContactLinks";
 import { LeafWorld as LeafCanvas, type ThemeSelectionSource } from "./LeafWorld";
 import { ProjectStamp } from "./ProjectStamp";
 import { LanguageSwitch } from "./LanguageSwitch";
+import type { BioAZProjectId } from "./BioAZProjects";
 import { QuickReadPage } from "./QuickReadPage";
 import { JournalSection } from "./journal/JournalSection";
 import { JournalReader, type JournalOrigin } from "./journal/JournalReader";
@@ -306,6 +307,7 @@ export function Archive({
 }: ArchiveProps) {
   const { language, copy } = useLanguage();
   const [activeTheme, setActiveTheme] = useState<ThemeId>(initialTheme);
+  const [bioAZProject, setBioAZProject] = useState<BioAZProjectId>("workbench");
   const [educationFolder, setEducationFolder] = useState<EducationFolderId>("tongji");
   const [viewMode, setViewMode] = useState<"overview" | "focused">(initialFocused ? "focused" : "overview");
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(projectId);
@@ -844,7 +846,11 @@ export function Archive({
               onJournalOpen(id);
             }}
             onProjectOpen={openProject}
-            onQuickReadOpen={(page, folder) => { if (page === "education") setEducationFolder(folder ?? "tongji"); onQuickReadOpen(page); }}
+            onQuickReadOpen={(...[page, selection]) => {
+              if (page === "education") setEducationFolder(selection ?? "tongji");
+              if (page === "experience") setBioAZProject(selection ?? "workbench");
+              onQuickReadOpen(page);
+            }}
             onRoomOpen={onClose}
             onRoomPreload={onRoomPreload}
             roomEntryRef={roomEntryRef}
@@ -858,6 +864,8 @@ export function Archive({
             pageId={reader}
             initialProjectId={projectId}
             educationFolder={educationFolder}
+            bioAZProject={bioAZProject}
+            onBioAZProjectChange={setBioAZProject}
             backLabel={!worldFocused ? (language === "zh" ? "返回" : "Back") : undefined}
             entries={featuredEntries}
             onBack={onQuickReadClose}

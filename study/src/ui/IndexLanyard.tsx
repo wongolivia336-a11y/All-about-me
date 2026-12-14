@@ -3,6 +3,7 @@ import { tactileFeedback } from "../interaction/tactile";
 import { useLanguage } from "../i18n";
 import { LanyardConnector, LanyardPin } from "./LanyardHardware";
 import { useLanyardMotion } from "./useLanyardMotion";
+import type { BioAZProjectId } from "./BioAZProjects";
 import "./IndexLanyard.css";
 
 export interface BadgeItem {
@@ -94,12 +95,19 @@ export function LanyardBadge({ item, language, flipped, turn, onOpen, onFocus, o
   );
 }
 
-function BioAZNotes({ zh }: { zh: boolean }) {
+function BioAZNotes({ zh, onOpen }: { zh: boolean; onOpen: (project: BioAZProjectId) => void }) {
+  const open = (button: HTMLButtonElement, project: BioAZProjectId) => {
+    button.focus({ preventScroll: true });
+    onOpen(project);
+    tactileFeedback("press");
+  };
   return (
     <aside className="fh-bioaz-notes" aria-label={zh ? "BioAZ 设计手记" : "BioAZ design notes"}>
-      <div className="fh-bioaz-project">
+      <button type="button" className="fh-bioaz-project" aria-haspopup="dialog"
+        aria-label={zh ? "查看 DMPK 报价项目" : "Read about DMPK quotes"}
+        onClick={event => open(event.currentTarget, "dmpk")}>
         <span className="fh-bioaz-heading">
-          {zh ? "同一个项目" : "One project"}
+          {zh ? "DMPK 报价" : "DMPK quotes"}
           <svg viewBox="0 0 120 38" aria-hidden="true">
             <path d="M98 6C70 1 7 5 5 21S108 41 115 19C118 8 88 4 69 4" />
           </svg>
@@ -108,27 +116,31 @@ function BioAZNotes({ zh }: { zh: boolean }) {
           <path d="M75 1Q74 19 76 31M75 9Q33 9 21 30M74 9Q115 6 129 30" />
           <path d="M20 23L21 31L29 28M71 26L76 32L80 25M121 27L130 31L129 23" />
         </svg>
-        <div className="fh-bioaz-tasks">
-          <span>{zh ? "报价" : "Quote"}</span>
-          <span>{zh ? "报告" : "Report"}</span>
-          <span>{zh ? "审核" : "Review"}</span>
-        </div>
-      </div>
-      <div className="fh-bioaz-review">
+        <span className="fh-bioaz-tasks">
+          <span>{zh ? "参数" : "Inputs"}</span>
+          <span>{zh ? "规则" : "Rules"}</span>
+          <span>{zh ? "金额" : "Price"}</span>
+        </span>
+        <span className="fh-bioaz-arrow" aria-hidden="true">↗</span>
+      </button>
+      <button type="button" className="fh-bioaz-review" aria-haspopup="dialog"
+        aria-label={zh ? "谁来点确认？查看肿瘤报告项目" : "Who signs off? Read about oncology reports"}
+        onClick={event => open(event.currentTarget, "report")}>
         <span className="fh-bioaz-heading">
           {zh ? "谁来点确认？" : "Who signs off?"}
           <svg viewBox="0 0 124 9" aria-hidden="true">
             <path d="M3 6Q59 0 121 4Q92 4 70 7" />
           </svg>
         </span>
-        <span>{zh ? "AI 起草报告，" : "AI drafts the report."}</span>
+        <span>{zh ? "AI 起草肿瘤报告，" : "AI drafts the report."}</span>
         <span>{zh ? "交由专家复核。" : "Experts review it."}</span>
-      </div>
+        <span className="fh-bioaz-arrow" aria-hidden="true">↗</span>
+      </button>
     </aside>
   );
 }
 
-export function IndexLanyard({ onOpen }: { onOpen: () => void }) {
+export function IndexLanyard({ onOpen }: { onOpen: (project: BioAZProjectId) => void }) {
   const { language, copy } = useLanguage();
   const [back, setBack] = useState(false);
   const item = {
@@ -140,8 +152,8 @@ export function IndexLanyard({ onOpen }: { onOpen: () => void }) {
   };
   return (
     <div className="record-content fh-lanyard-index">
-      <LanyardBadge item={item} language={language} flipped={back} turn={() => setBack(value => !value)} onOpen={onOpen} />
-      <BioAZNotes zh={language === "zh"} />
+      <LanyardBadge item={item} language={language} flipped={back} turn={() => setBack(value => !value)} onOpen={() => onOpen("workbench")} />
+      <BioAZNotes zh={language === "zh"} onOpen={onOpen} />
     </div>
   );
 }

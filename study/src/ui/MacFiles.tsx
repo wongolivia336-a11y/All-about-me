@@ -4,7 +4,7 @@ import { projectText, useLanguage } from "../i18n";
 import { allProjectEntries, type ArchiveEntry } from "../data/library";
 
 /** Same files as the CRT, readable without zooming a small projected screen. */
-export function MacFiles() {
+export function MacFiles({ paper = false }: { paper?: boolean }) {
   const { language } = useLanguage();
   const zh = language === "zh";
   const dialog = useRef<HTMLDialogElement>(null);
@@ -20,7 +20,7 @@ export function MacFiles() {
 
   return <>
     <button type="button" className="mac-files-open" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-      {zh ? "作品列表" : "Projects"} ({allProjectEntries.length}) <span className="room-guide__arrow" aria-hidden="true">↗</span>
+      <span className="mac-files-open__label">{paper ? (zh ? "打开文件" : "Open files") : (zh ? "作品列表" : "Projects") + " (" + allProjectEntries.length + ")"} <span className="room-guide__arrow" aria-hidden="true">↗</span></span>
     </button>
     <dialog ref={dialog} className="mac-files" aria-label={label} onClose={() => setEntry(null)}
       onKeyDown={(event) => {
