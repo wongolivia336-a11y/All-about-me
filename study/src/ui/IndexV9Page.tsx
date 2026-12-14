@@ -1,3 +1,4 @@
+import { HEART_PETAL } from "../data/heartPalette";
 import {
   useCallback,
   useEffect,
@@ -5,7 +6,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -23,7 +23,7 @@ import { CONTACT_EMAIL, GITHUB_USER } from "../data/links";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { ContactLinks } from "./ContactLinks";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { IndexDialog, IndexFooterClover, IndexSectionAction, RoomEntryTransition } from "./IndexV9Interactions";
+import { IndexDialog, IndexFooterClover, IndexSectionAction } from "./IndexV9Interactions";
 import "./IndexV9Interactions.css";
 
 type RootRef = RefObject<HTMLElement | null>;
@@ -33,7 +33,7 @@ const PATHS = [
   "M-3 3C-10 24-26 91-63 87C-91 85-99 48-80 30C-103 4-72-16-3 3Z",
   "M3 3C24 10 91 26 87 63C85 91 48 99 30 80C4 103-16 72 3 3Z",
 ] as const;
-const PETAL = ["#A8B397", "#D9B2B6", "#B1BED1", "#E8D29E"] as const;
+const PETAL = HEART_PETAL;
 const MODULES = ["Works", "Journal", "Experience", "Education"] as const;
 const DOODLES = [
   "M5 30Q20 4 32 25T65 8",
@@ -347,6 +347,9 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
     const fine = window.matchMedia("(pointer:fine) and (hover:hover)").matches;
     const angles = [-135, -45, 135, 45];
     let width = 0, height = 0, dpr = 1, lightStrength = 0, lightX = 0, lightY = 0, lightReady = false;
+    // Keep the canvas texture boundary clear of the card, including at fractional device scales.
+    const windBleed = 32;
+    canvas.style.setProperty("--wind-bleed", `${windBleed}px`);
     let lightColor = [167, 179, 154];
     let seed = 842;
     const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -354,7 +357,9 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
     const windDots = Array.from({ length: fine ? 1500 : 480 }, () => ({ u: rand(), v: (rand() * 2 - 1) * Math.pow(rand(), .30), size: .45 + rand() * 1.55, phase: rand() * Math.PI * 2, alpha: .12 + rand() * .63 }));
     const resize = () => {
       const rect = lab.getBoundingClientRect(); width = rect.width; height = rect.height; dpr = Math.min(fine ? 2 : 1.5, window.devicePixelRatio || 1);
-      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); context.setTransform(dpr, 0, 0, dpr, 0, 0); lightReady = false;
+      canvas.width = Math.ceil((width + windBleed * 2) * dpr); canvas.height = Math.ceil(height * dpr);
+      const scaleX = canvas.width / (width + windBleed * 2), scaleY = height ? canvas.height / height : dpr;
+      context.setTransform(scaleX, 0, 0, scaleY, windBleed * scaleX, 0); lightReady = false;
     };
     resize();
     const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { resize(); schedule(); });
@@ -487,7 +492,7 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
       const s = stateRef.current;
       const goal = s.pinned ? .58 : (s.hovered || s.spinning ? 1 : 0);
       lightStrength += (goal - lightStrength) * (1 - Math.exp(-9 * dt));
-      context.clearRect(0, 0, width, height);
+      context.clearRect(-windBleed, 0, width + windBleed * 2, height);
       if (lightStrength < .005) return;
       const bounds = lab.getBoundingClientRect();
       const leaf = rotor.querySelector<SVGGraphicsElement>(`[data-leaf="${s.active}"]`);
@@ -522,6 +527,15 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
         context.fillStyle = `rgba(${color},${dot.alpha * lightStrength * fade * (s.pinned ? .67 : 1)})`;
         context.beginPath(); context.ellipse(x, y, dot.size * (1 + force * .65), dot.size * .75, Math.atan2(dy, dx), 0, Math.PI * 2); context.fill();
       }
+      // Fade the extra pixels to transparent before the backing surface is composited.
+      context.globalCompositeOperation = "destination-out";
+      const leftFade = context.createLinearGradient(-windBleed, 0, 0, 0);
+      leftFade.addColorStop(0, "rgba(0,0,0,1)"); leftFade.addColorStop(1, "rgba(0,0,0,0)");
+      context.fillStyle = leftFade; context.fillRect(-windBleed, 0, windBleed, height);
+      const rightFade = context.createLinearGradient(width, 0, width + windBleed, 0);
+      rightFade.addColorStop(0, "rgba(0,0,0,0)"); rightFade.addColorStop(1, "rgba(0,0,0,1)");
+      context.fillStyle = rightFade; context.fillRect(width, 0, windBleed, height);
+      context.clearRect(-windBleed, 0, 1, height); context.clearRect(width + windBleed - 1, 0, 1, height);
       lab.style.setProperty("--bloom", lightStrength.toFixed(3)); context.restore();
     };
     const tick = (now: number) => {
@@ -562,7 +576,7 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
       stage.removeEventListener("pointerup", onPointerUp); stage.removeEventListener("pointercancel", onPointerCancel);
       preview?.removeEventListener("pointerenter", onPreviewEnter); preview?.removeEventListener("pointerleave", onPreviewLeave);
       resizeObserver?.disconnect(); visibilityObserver?.disconnect(); if (hoverTimerId !== null) clearTimeout(hoverTimerId); cancelAnimationFrame(frame);
-      context.clearRect(0, 0, width, height); lab.classList.remove("is-preview", "is-pinned");
+      context.clearRect(-windBleed, 0, width + windBleed * 2, height); lab.classList.remove("is-preview", "is-pinned");
     };
   }, [active, reduced, modules.length]);
 
@@ -1361,8 +1375,6 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const directoryFocusRef = useRef<HTMLElement | null>(null);
   const worksActionRef = useRef<HTMLButtonElement | null>(null);
   const journalActionRef = useRef<HTMLButtonElement | null>(null);
-  const [roomTransition, setRoomTransition] = useState(false);
-  const [roomOrigin, setRoomOrigin] = useState({ x: 0, y: 0 });
   const [chapter, setChapter] = useState("index");
   const [languageHintDismissed, setLanguageHintDismissed] = useState(false);
   const onImageClose = useCallback(() => setImageEntry(null), []);
@@ -1563,13 +1575,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
 
   const scrollTo = (id: string) => onNavigate(id);
   const navItems = [["works", language === "zh" ? "作品" : "Works"], ["journal", language === "zh" ? "手记" : "Journal"], ["experience", language === "zh" ? "实习" : "Experience"], ["education", language === "zh" ? "教育" : "Education"]] as const;
-  const startRoomEntry = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    if (roomTransition) return;
+  const startRoomEntry = () => {
     onRoomPreload();
-    if (reduced) { onRoomOpen(); return; }
-    const bounds = event.currentTarget.getBoundingClientRect();
-    setRoomOrigin({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height - 2 });
-    setRoomTransition(true);
+    onRoomOpen();
   };
   const getSlideIndex = (track: HTMLElement, cards: HTMLElement[]) => {
     if (!cards.length) return 0;
@@ -1746,7 +1754,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
             <a className="nav-logo" href="#index" aria-label="Four Hearts" data-cursor="clover" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
           </div>
           <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} data-cursor="nav" aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
-          <div className="nav-right"><LanguageSwitch mode="toggle" className={`v9-language${chapter !== "index" ? " is-away" : ""}${languageHintDismissed ? " has-switched" : ""}`} onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} disabled={roomTransition} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗︎</b></span></button></div>
+          <div className="nav-right"><LanguageSwitch mode="toggle" className={`v9-language${chapter !== "index" ? " is-away" : ""}${languageHintDismissed ? " has-switched" : ""}`} onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗︎</b></span></button></div>
         </div>
       </header>
       <section id="index" className="wrap hero">
@@ -1815,7 +1823,6 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { directoryReturnRef.current = { kind: "journal", target: event.currentTarget }; setSectionDialog(null); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗︎</span></button></li>)}
         </ol>
       </IndexDialog>
-      {roomTransition && <RoomEntryTransition origin={roomOrigin} label={copy.enterRoom} onStart={onRoomOpen} onFinish={() => setRoomTransition(false)} />}
       {languageWipe && createPortal(
         <div className="v9-language-wipe" data-language={languageWipe} aria-hidden="true" onAnimationEnd={(event) => { if (event.target === event.currentTarget) { if (languageFinishTimerRef.current !== null) window.clearTimeout(languageFinishTimerRef.current); languageFinishTimerRef.current = null; setLanguageWipe(null); } }} onWheel={(event) => event.preventDefault()}>
           <span className="v9-language-wipe__wash" />

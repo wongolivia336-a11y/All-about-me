@@ -26,6 +26,7 @@ export function CameraRig() {
   const controls = useRef<ComponentRef<typeof CameraControls>>(null);
   const { focused, lampInteracting } = useCameraRoomState();
   const aspect = useThree((s) => s.size.width / s.size.height);
+  const narrow = useThree((s) => s.size.width <= 720);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -70,7 +71,7 @@ export function CameraRig() {
       ref={controls}
       makeDefault
       smoothTime={0.45}
-      enabled={!lampInteracting}
+      enabled={!lampInteracting && !(narrow && focused && focused !== "laptop" && focused !== "lamp")}
       minDistance={0.32}
       maxDistance={aspect < 0.7 ? 12 : 9.5}
       minPolarAngle={0.25}

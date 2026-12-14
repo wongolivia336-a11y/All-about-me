@@ -1,3 +1,5 @@
+import { HEART_PETAL } from "./heartPalette";
+
 export type ReadingCategoryId = "design" | "phenomenology" | "psychoanalysis" | "literature";
 
 export interface ReadingBook {
@@ -23,7 +25,7 @@ export const readingCategories: readonly ReadingCategory[] = [
     id: "design",
     label: "设计学",
     labelEn: "Design studies",
-    color: "#536b78",
+    color: HEART_PETAL[2],
     books: [
       { id: "everyday-things", title: "设计心理学", titleEn: "The Design of Everyday Things", author: "唐纳德·诺曼", authorEn: "Donald A. Norman", spineLabel: "设计心理学" },
       { id: "real-world", title: "为真实的世界设计", titleEn: "Design for the Real World", author: "维克多·帕帕奈克", authorEn: "Victor Papanek", spineLabel: "真实的世界" },
@@ -40,7 +42,7 @@ export const readingCategories: readonly ReadingCategory[] = [
     id: "phenomenology",
     label: "现象学",
     labelEn: "Phenomenology",
-    color: "#71836d",
+    color: HEART_PETAL[0],
     books: [
       { id: "phenomenology-perception", title: "知觉现象学", titleEn: "Phenomenology of Perception", author: "莫里斯·梅洛-庞蒂", authorEn: "Maurice Merleau-Ponty", spineLabel: "知觉现象学" },
       { id: "being-time", title: "存在与时间", titleEn: "Being and Time", author: "马丁·海德格尔", authorEn: "Martin Heidegger", spineLabel: "存在与时间" },
@@ -57,7 +59,7 @@ export const readingCategories: readonly ReadingCategory[] = [
     id: "psychoanalysis",
     label: "精神分析",
     labelEn: "Psychoanalysis",
-    color: "#a65f50",
+    color: HEART_PETAL[1],
     books: [
       { id: "interpretation-dreams", title: "梦的解析", titleEn: "The Interpretation of Dreams", author: "西格蒙德·弗洛伊德", authorEn: "Sigmund Freud", spineLabel: "梦的解析" },
       { id: "psychopathology-everyday", title: "日常生活的精神病理学", titleEn: "The Psychopathology of Everyday Life", author: "西格蒙德·弗洛伊德", authorEn: "Sigmund Freud", spineLabel: "日常生活的精神病理学" },
@@ -74,7 +76,7 @@ export const readingCategories: readonly ReadingCategory[] = [
     id: "literature",
     label: "文学",
     labelEn: "Literature",
-    color: "#9b784b",
+    color: HEART_PETAL[3],
     books: [
       { id: "wang-golden-age", title: "黄金时代", titleEn: "The Golden Age", author: "王小波", authorEn: "Wang Xiaobo", spineLabel: "黄金时代" },
       { id: "wang-silent-majority", title: "沉默的大多数", titleEn: "The Silent Majority", author: "王小波", authorEn: "Wang Xiaobo", spineLabel: "沉默的大多数" },

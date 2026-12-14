@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { focus } from "../interaction/studyStore";
 import { useLanguage } from "../i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { useRoomDialog } from "./useRoomDialog";
 
 interface Page {
   index: number;
@@ -26,6 +27,7 @@ export function PortfolioViewer() {
   const [error, setError] = useState<string | null>(null);
   const [current, setCurrent] = useState(0);
   const stripRef = useRef<HTMLDivElement>(null);
+  const { closeRef, onKeyDown } = useRoomDialog("portfolio", true, () => focus(null));
 
   useEffect(() => {
     let alive = true;
@@ -63,13 +65,13 @@ export function PortfolioViewer() {
   useEffect(() => {
     const strip = stripRef.current;
     const active = strip?.querySelector<HTMLElement>('[data-active="true"]');
-    active?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    active?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", inline: "center", block: "nearest" });
   }, [current]);
 
   const page = pages?.[current];
 
   return (
-    <div className="viewer">
+    <div className="viewer" role="dialog" aria-modal="true" aria-label={copy.portfolioTitle} onKeyDown={onKeyDown}>
       <header className="viewer__bar">
         <div className="viewer__identity">
           <p className="viewer__kicker">{copy.portfolioKicker}</p>
@@ -80,7 +82,7 @@ export function PortfolioViewer() {
           <a className="viewer__download" href="/portfolio/portfolio.pdf" download>
             {language === "zh" ? "下载 PDF ↗" : "Download PDF ↗"}
           </a>
-          <button className="viewer__close" onClick={() => focus(null)} aria-label={copy.closePanel} title={copy.closePanel}>
+          <button ref={closeRef} type="button" className="viewer__close" onClick={() => focus(null)} aria-label={copy.closePanel} title={copy.closePanel}>
             {language === "zh" ? "← 返回房间" : "← Back to room"}
           </button>
         </div>

@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { createPortal } from "react-dom";
 
 export type IndexSectionKind = "works" | "journal" | "experience" | "education";
 
@@ -123,69 +122,5 @@ export function IndexDialog({
         <div className="v9-index-dialog__content">{children}</div>
       </section>
     </dialog>
-  );
-}
-
-const ROOM_GLYPHS = ["·", "01", "+", "0", "×", ":", "1", "✳", "·", "#", "0", "/", "1", "⋆", ":", "01"] as const;
-
-export function RoomEntryTransition({
-  origin,
-  label,
-  onStart,
-  onFinish,
-}: {
-  origin: { x: number; y: number };
-  label: string;
-  onStart: () => void;
-  onFinish: () => void;
-}) {
-  const [leaving, setLeaving] = useState(false);
-  const startRef = useRef(onStart);
-  const finishRef = useRef(onFinish);
-  startRef.current = onStart;
-  finishRef.current = onFinish;
-
-  useEffect(() => {
-    let released = false;
-    let exitTimer = 0;
-    const release = () => {
-      if (released) return;
-      released = true;
-      setLeaving(true);
-      exitTimer = window.setTimeout(() => finishRef.current(), 520);
-    };
-    const ready = () => { if (document.querySelector('.room-reveal-surface[data-reveal-interactive="true"]')) release(); };
-    const observer = new MutationObserver(ready);
-    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-reveal-interactive"] });
-    const startTimer = window.setTimeout(() => { startRef.current(); ready(); }, 900);
-    const fallbackTimer = window.setTimeout(release, 5000);
-    return () => { observer.disconnect(); window.clearTimeout(startTimer); window.clearTimeout(fallbackTimer); window.clearTimeout(exitTimer); };
-  }, []);
-
-  return createPortal(
-    <div
-      className="v9-room-transition"
-      data-phase={leaving ? "leaving" : "arriving"}
-      style={{ "--door-x": `${origin.x}px`, "--door-y": `${origin.y}px` } as CSSProperties}
-      aria-hidden="true"
-      onWheel={(event) => event.preventDefault()}
-    >
-      <span className="v9-room-transition__light" />
-      <span className="v9-room-transition__flash" />
-      <span className="sr-only">{label}</span>
-      <div className="v9-room-transition__glyphs">
-        {ROOM_GLYPHS.map((glyph, index) => (
-          <i
-            key={`${glyph}-${index}`}
-            style={{
-              "--move-x": `${((index % 4) - 1.5) * 19 + (index % 2 ? 7 : -7)}vw`,
-              "--move-y": `${(Math.floor(index / 4) - 1.5) * 16 - 4}vh`,
-              "--glyph-delay": `${index * 24}ms`,
-            } as CSSProperties}
-          >{glyph}</i>
-        ))}
-      </div>
-    </div>,
-    document.body,
   );
 }

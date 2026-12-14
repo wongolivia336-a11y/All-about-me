@@ -1,4 +1,5 @@
 import { Html, RoundedBox } from "@react-three/drei";
+import { createPortal } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { Mesh, MeshStandardMaterial } from "three";
 import { phoneApps } from "../data/links";
@@ -41,6 +42,9 @@ function Macintosh() {
   const graphite = useMemo(() => makeSatinMetal(), []);
   const { pos, rotY } = layout.laptop;
   const mac = useChiselModelNode("INTERACTIVE_Macintosh_KEEP_LaptopDesktop");
+  // The interactive desktop follows the actual display mesh, including future
+  // model translations and rotations, rather than a separate world position.
+  const display = useMemo(() => mac.getObjectByName("MAC_display_REPLACE_with_existing_React_Html"), [mac]);
 
   useEffect(() => () => {
     badge.dispose();
@@ -80,7 +84,6 @@ function Macintosh() {
   }, [agedAbs, graphite, mac]);
 
   useEffect(() => {
-    const display = mac.getObjectByName("MAC_display_REPLACE_with_existing_React_Html");
     if (!(display instanceof Mesh)) return;
     const materials = Array.isArray(display.material) ? display.material : [display.material];
     const screenMaterials = materials.filter((material): material is MeshStandardMaterial => material instanceof MeshStandardMaterial);
@@ -103,10 +106,9 @@ function Macintosh() {
         material.needsUpdate = true;
       });
     };
-  }, [mac, screen]);
+  }, [display, screen]);
 
   const screenCenterY = 1.005;
-  const screenCenterZ = 0.155;
 
   return (
     <Hotspot id="laptop" labelAt={[pos[0], screenCenterY + 0.21, pos[2]]}>
@@ -117,16 +119,17 @@ function Macintosh() {
           <meshBasicMaterial map={badge} transparent toneMapped={false} depthWrite={false} />
         </mesh>
         <MacintoshAccessories origin={pos} parentRotation={rotY} />
-        {focused === "laptop" && (
+        {focused === "laptop" && display && createPortal(
           <Html
             transform
             center
-            position={[0, screenCenterY, screenCenterZ]}
+            position={[0, 0, 0.005]}
             scale={0.0198}
             zIndexRange={[8, 2]}
           >
             <LaptopDesktop language={language} />
-          </Html>
+          </Html>,
+          display,
         )}
       </group>
     </Hotspot>

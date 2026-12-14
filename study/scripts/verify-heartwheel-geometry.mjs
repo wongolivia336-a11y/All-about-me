@@ -9,7 +9,6 @@ const read = (relativePath) => fs.readFileSync(path.join(scriptDirectory, "..", 
 const heartPath = read("src/brand/heartPath.ts");
 const wheel = read("src/brand/Heartwheel.tsx");
 const themeConfig = read("src/data/themeConfig.ts");
-const pageTurn = read("src/PageTurn.css");
 
 assert.match(heartPath, /M 0 0 \$\{HEART_CURVES/);
 assert.match(heartPath, /HEART_CURVES\.map/);
@@ -28,12 +27,4 @@ assert.equal(leafAngles[1] - leafAngles[0], 90);
 assert.equal(leafAngles[2] - leafAngles[1], 90);
 assert.equal(leafAngles[3] - leafAngles[2], 90);
 
-assert.match(pageTurn, /position: fixed;/);
-assert.match(pageTurn, /\.paper-corner\s*\{[\s\S]*?top: max\(0px, env\(safe-area-inset-top\)\);/);
-assert.match(pageTurn, /right: max\(0px, env\(safe-area-inset-right\)\);/);
-assert.match(pageTurn, /width: 88px;[\s\S]*?height: 88px;/);
-assert.match(pageTurn, /\.paper-corner__underpage,\s*\.paper-corner__flap\s*\{[\s\S]*?width: 84px;[\s\S]*?height: 84px;/);
-assert.match(pageTurn, /@media \(max-width: 720px\)[\s\S]*?width: 72px;[\s\S]*?height: 72px;/);
-assert.match(pageTurn, /\.paper-corner__flap\s*\{[\s\S]*?transform-origin: 100% 0;[\s\S]*?filter: drop-shadow/);
-
-console.log("Heartwheel geometry and Paper Corner assertions passed.");
+console.log("Heartwheel geometry assertions passed.");

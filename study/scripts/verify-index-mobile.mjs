@@ -66,6 +66,7 @@ try {
   await touch(leaf.x, leaf.y); await sleep(800);
   check("leaf tap pins one preview", await evaluate(`document.querySelector('.hero-visual').classList.contains('is-pinned') && document.querySelector('[data-leaf="3"]').getAttribute('aria-pressed') === 'true'`));
   check("preview has one colored contour without a dark filter", await evaluate(`document.querySelectorAll('.preview-shape path').length===1 && document.querySelector('.preview-shape').getAttribute('preserveAspectRatio')==='none' && getComputedStyle(document.querySelector('.preview-shape path')).filter==='none'`));
+  check("particle canvas has a transparent boundary outside the card", await evaluate(`(() => { const lab=document.querySelector('#lab').getBoundingClientRect(), canvas=document.querySelector('#wind-light'), bounds=canvas.getBoundingClientRect(), ctx=canvas.getContext('2d'); if(!ctx || bounds.left>lab.left-31 || bounds.right<lab.right+31) return false; const left=ctx.getImageData(0,0,1,canvas.height).data, right=ctx.getImageData(canvas.width-1,0,1,canvas.height).data; for(let i=3;i<left.length;i+=4) if(left[i] || right[i]) return false; return true; })()`));
   await tapSelector(".preview-explore"); await sleep(800);
   check("preview reaches its Index section", await evaluate(`Math.abs(document.querySelector('#education').getBoundingClientRect().top - document.querySelector('.nav').getBoundingClientRect().bottom)<24`));
 
