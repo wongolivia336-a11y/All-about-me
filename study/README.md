@@ -1,75 +1,37 @@
-# Olivia's Room
+# FOUR HEARTS · App notes
 
-A personal digital space with two ways in:
+[Portfolio overview](../README.md) · [Index](https://all-about-me-phi.vercel.app/#index) · [Room](https://all-about-me-phi.vercel.app/#room)
 
-- **Index** — the default, keyboard-friendly way to scan the Four Hearts archive.
-- **Room** — available at `#room`, a deliberate spatial mode rather than a gate.
+## Develop
 
-The two modes deliberately serve different needs: the Room carries personality; the Index lets a recruiter or collaborator understand the work without learning the room first. The browser history keeps the selected mode, so `#room` is shareable and Back returns predictably.
+Run these commands from `study/` in the `four-hearts` repository.
 
-## Run locally
-
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Create a production build:
+Use `npm run lint` for source checks, `npm run build` for TypeScript and Vite, and `npm run preview` to serve the built site.
 
-```bash
-npm run build
-```
+## Content and links
 
-Quality checks:
+- [library.ts](src/data/library.ts) holds project IDs, public URLs, English and Chinese assets, and the order of selected work. Keep published IDs stable. [macSites.ts](src/data/macSites.ts) reads the same entries for the Macintosh.
+- [journal.ts](src/data/journal.ts) lists articles. The [article files](src/data/journal-content) supply the text. Check the [content loader](src/data/journalContent.ts) when adding an edition.
+- [App.tsx](src/App.tsx) reads URL fragments and browser history. Test a direct link and a return visit when changing routes.
 
-```bash
-npm run lint
-npm run build
-```
+| View | Example |
+| --- | --- |
+| Index | `#index` |
+| Collection | `#index/build`, `#index/question`, `#index/play`, `#index/keep` |
+| Project | `#index/question/qiaopi` |
+| Journal | `#index/journal/cocoon` |
+| Room | `#room` |
 
-## Content
+## Moving between paper and the Room
 
-Selected public work is registered in `src/data/library.ts`. The public Index is
-organized by BUILD, QUESTION, PLAY and KEEP; Journal remains unpublished until
-there are real entries to show.
+The [paper desk](src/ui/IndexV9Page.tsx) and the [archive](src/ui/Archive.tsx) work independently of the 3D renderer. The [Room scene](src/scene/RoomScene.tsx) is loaded on demand. Wait for its first committed frame before revealing the scene. Keep the return and work links available while loading and after a failure.
 
-Each entry needs a collection, a year, one concise summary, and its real public links. Keep the public Index selective; it is not intended to become a raw mirror of every repository.
-
-- `BUILD` — finished or representative product/design work
-- `QUESTION` — inquiry-led visualisation and knowledge work
-- `PLAY` — experiments, tools, and interaction studies
-- `KEEP` — real personal references and objects, added only when curated
-
-The shareable Index routes are `#index`, `#index/build`,
-`#index/question`, `#index/play`, `#index/keep`, and
-`#index/<theme>/<project-id>`. The Room remains directly available at `#room`.
-
-## Structure
-
-- `src/scene/RoomScene.tsx` — dynamically loaded Canvas boundary
-- `src/scene/` — the 3D room, layout, materials, and camera choreography
-- `src/interaction/` — room state and object interaction
-- `src/ui/loading/LoadingManager.tsx` — shared real-work loading coordinator
-- `src/ui/SpeechCodeLoader.tsx` — full-viewport Four Hearts loading field
-- `src/ui/Archive.tsx` — the accessible Index interface
-- `src/brand/Heartwheel.tsx` — the SVG Four Hearts navigation object
-- `src/data/library.ts` — curated portfolio content
-- `src/data/themeConfig.ts` — theme definitions and texture material
-- `src/data/hotspots.ts` — physical room objects and their focus positions
-- `docs/3d-audit.md` — structural audit, debug overlay, collision method, and asset roadmap
-- `docs/3d-visual-upgrade-handoff.md` — implementation-ready handoff for the next 3D visual-refinement agent
-
-The room should stay an experience, rather than becoming the only route to information. New content normally starts in `library.ts`; add or remap a room object only when the object gives it a meaningful physical metaphor.
-
-## Loading sequence
-
-The page transition uses the deterministic Four Hearts glyph artwork as a
-quiet visual handoff. A folded page corner turns the current Room or Index
-surface away to reveal the field underneath. `GlobalLoadingProvider` owns real
-loading tasks and the short visual handoff; entering the Room still waits for
-its committed Canvas frame. There is no simulated percentage or full speech
-transcript in the public source. See `docs/loading-sequence.md` for the loading
-API and timing.
+When testing, open a project halfway down the Index and return to the same spot. Enter the Room, use the Macintosh, then go back. Repeat with reduced motion enabled and with WebGL unavailable.
 
 ## 3D development checks
 
@@ -92,11 +54,3 @@ The lamp's physical dimmer is independently documented in
 `docs/lamp-dimmer.md`. It uses a shared `lampPower` / `lampBrightness` control
 state: the HUD range is an accessible 1% fallback, while the 3D dial owns its
 own captured-pointer press/drag gesture.
-
-Current object routes are intentionally limited to content that is already public:
-
-- Laptop → Work
-- Material tray → Make
-- Whiteboard → Research
-
-The sketchbook remains a private working object until there are Journal entries worth publishing. The 3D scene is dynamically loaded, so these room routes never increase the default Index bundle.
