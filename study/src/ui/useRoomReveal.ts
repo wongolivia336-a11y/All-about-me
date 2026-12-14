@@ -6,7 +6,7 @@ interface AnimateOptions {
 }
 
 const easeInOut = (value: number) => (1 - Math.cos(Math.PI * value)) / 2;
-export const ARCHIVE_ROOM_REVEAL_DURATION = 620;
+export const ARCHIVE_ROOM_REVEAL_DURATION = 440;
 
 /** A single, interruptible progress driver shared by the reveal layers. */
 export function useRoomReveal(initialProgress: number) {
@@ -44,7 +44,7 @@ export function useRoomReveal(initialProgress: number) {
     const token = animationToken.current;
     const startedAt = performance.now();
     // A reversal travels only the remaining distance instead of restarting a full wait.
-    const duration = Math.max(1, (options.duration ?? 620) * distance);
+    const duration = Math.max(1, (options.duration ?? ARCHIVE_ROOM_REVEAL_DURATION) * distance);
 
     const frame = (now: number) => {
       if (token !== animationToken.current) return;

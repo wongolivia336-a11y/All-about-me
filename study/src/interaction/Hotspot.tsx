@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Html, useCursor } from "@react-three/drei";
 import type { HotspotId } from "../data/hotspots";
 import { hotspotById } from "../data/hotspots";
-import { useFocusedRoom } from "./studyStore";
+import { useFocusedRoom, useRoomDirectory } from "./studyStore";
 import { hotspotText, useLanguage } from "../i18n";
 
 interface Props {
@@ -39,7 +39,10 @@ export function Hotspot({
   const spot = hotspotById(id);
   const localizedSpot = hotspotText(id, language, spot);
   const isFocused = focused === id;
-  const showLabel = hovered && focused === null;
+  const { open } = useRoomDirectory();
+  const [discovered, setDiscovered] = useState(false);
+  const invitation = id === "laptop" && !discovered && !focused && !open;
+  const showLabel = hovered && !focused && !invitation && !open;
 
   return (
     <group
@@ -53,12 +56,28 @@ export function Hotspot({
       }}
       onClick={(e) => {
         e.stopPropagation();
+        if (id === "laptop") setDiscovered(true);
         onActivate?.();
         focus(isFocused ? null : id);
       }}
     >
       {children}
 
+      {invitation && (
+        <Html position={labelAt} zIndexRange={[9, 8]}>
+          <button type="button" className="mac-invitation"
+            onClick={(event) => {
+              event.stopPropagation();
+              setDiscovered(true);
+              focus("laptop");
+            }}>
+            {language === "zh" ? "打开我的作品" : "Open my work"}
+            <svg viewBox="0 0 45 34" aria-hidden="true">
+              <path d="M3 3q5 24 38 25m-9-10 9 10-13 3" />
+            </svg>
+          </button>
+        </Html>
+      )}
       {showLabel && (
         <Html position={labelAt} center distanceFactor={2.2} zIndexRange={[20, 0]}>
           <div className="hotspot-label">

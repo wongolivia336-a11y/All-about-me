@@ -12,9 +12,9 @@ import { tactileFeedback } from "./interaction/tactile";
 import { Archive } from "./ui/Archive";
 import { LanguageSwitch } from "./ui/LanguageSwitch";
 import { RoomExitButton } from "./ui/RoomExitButton";
+import { RoomNavigator } from "./ui/RoomNavigator";
 import { RoomRevealSurface } from "./ui/RoomRevealTransition";
 import { Surface } from "./ui/Surface";
-import { useLoading, type LoadingTaskController } from "./ui/loading/LoadingContext";
 import { ARCHIVE_ROOM_REVEAL_DURATION, useRoomReveal } from "./ui/useRoomReveal";
 import type { RoomAssetProgress } from "./scene/RoomScene";
 import { useLanguage } from "./i18n";
@@ -69,35 +69,43 @@ const isNightNow = () => {
   return hour < 7 || hour >= 18;
 };
 
-const RoomScene = lazy(() => import("./scene/RoomScene"));
-const preloadRoomScene = () => { void import("./scene/RoomScene"); };
+// R3F configures its renderer asynchronously, outside React's error boundary.
+// Probe only on the first room visit. Release the tiny context before creating the real one.
+const RoomScene = lazy(async () => {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const gl = canvas.getContext("webgl2", { antialias: true });
+  if (!gl) throw new Error("WebGL 2 is unavailable");
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return import("./scene/RoomScene");
+});
+const preloadRoomScene = () => { void import("./scene/RoomScene").catch(() => undefined); };
 
-// A cached Index can outlive a Vercel deployment that replaced its lazy
-// RoomScene chunk. Preserve navigation and offer an explicit cache-busting
-// recovery rather than allowing React's root to collapse into a blank page.
-class RoomSceneBoundary extends Component<{ children: ReactNode; retryLabel: string; backLabel: string; onBack: () => void }, { failed: boolean }> {
+function RoomUnavailable({ back, works }: { back: () => void; works: () => void }) {
+  const { copy, language } = useLanguage();
+  return (
+    <div className="room-loading-error" role="alert">
+      <span>{copy.roomLoadError}</span>
+      <button type="button" onClick={works}>{language === "zh" ? "直接看作品" : "View work"}</button>
+      <button type="button" onClick={back}>{copy.returnToIndex}</button>
+      <button type="button" onClick={() => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("refresh", String(Date.now()));
+        window.location.replace(url);
+      }}>{copy.retry}</button>
+    </div>
+  );
+}
+
+// Keep the mounted Index available even when WebGL or a lazy module fails.
+class RoomSceneBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
   state = { failed: false };
-
   static getDerivedStateFromError() { return { failed: true }; }
-
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <div className="room-loading-error" role="alert">
-        <span>Room couldn't finish loading.</span>
-        <button type="button" onClick={() => {
-          const url = new URL(window.location.href);
-          url.searchParams.set("refresh", String(Date.now()));
-          window.location.replace(url);
-        }}>{this.props.retryLabel}</button>
-        <button type="button" onClick={this.props.onBack}>{this.props.backLabel}</button>
-      </div>
-    );
-  }
+  componentDidCatch() { this.props.onFailure(); }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
 export default function App() {
-  const { begin } = useLoading();
   const { language, copy } = useLanguage();
   const {
     focused,
@@ -125,15 +133,16 @@ export default function App() {
   const indexTrigger = useRef<HTMLButtonElement>(null);
   const roomExitRef = useRef<HTMLButtonElement>(null);
   const pendingTransitionFocus = useRef<View | null>(null);
-  const roomTask = useRef<LoadingTaskController | null>(null);
-  const roomFailed = useRef(false);
-  const [roomError, setRoomError] = useState<string | null>(null);
+  const roomSource = useRef<HTMLElement | null>(null);
+  const [lightOrigin, setLightOrigin] = useState("88% 6%");
+  const showWorkOnReturn = useRef(false);
+  const [roomError, setRoomError] = useState(false);
   const [roomProgress, setRoomProgress] = useState<number | null>(null);
-  const viewTransitionRef = useRef<"idle" | "preparing" | "opening" | "closing">("idle");
+  const viewTransitionRef = useRef<"idle" | "opening" | "closing">("idle");
   const roomReadyRef = useRef(false);
   const revealCompletedRef = useRef(initialRoute.view === "room");
   const [roomReady, setRoomReady] = useState(false);
-  const [viewTransition, setViewTransition] = useState<"idle" | "preparing" | "opening" | "closing">("idle");
+  const [viewTransition, setViewTransition] = useState<"idle" | "opening" | "closing">("idle");
   const [roomMounted, setRoomMounted] = useState(initialRoute.view === "room");
   const { progress: revealProgress, animateTo: animateReveal, cancel: cancelReveal } = useRoomReveal(
     initialRoute.view === "room" ? 1 : 0,
@@ -145,35 +154,11 @@ export default function App() {
     }
   }, [language, route.view]);
 
-  const beginRoomLoading = useCallback((blocking = true) => {
-    if (roomTask.current) return;
-    setRoomError(null);
-    setRoomProgress(null);
-    roomTask.current = begin("Room scene", { blocking });
-  }, [begin]);
-
-  const settleRoomLoading = useCallback(() => {
-    roomTask.current?.done();
-    roomTask.current = null;
-    roomFailed.current = false;
-    setRoomError(null);
+  // A single, non-blocking waiting surface owns both cold #room and in-page entry.
+  const reportRoomProgress = useCallback(({ active, progress, errors }: RoomAssetProgress) => {
+    if (active) setRoomProgress(progress / 100);
+    if (errors > 0) setRoomError(true);
   }, []);
-
-  const reportRoomProgress = useCallback(
-    ({ active, progress, errors }: RoomAssetProgress) => {
-      if (active) {
-        beginRoomLoading(false);
-        roomTask.current?.report(progress / 100);
-        setRoomProgress(progress / 100);
-      }
-      if (errors > 0 && !roomFailed.current) {
-        roomFailed.current = true;
-        setRoomError(copy.roomLoadError);
-        roomTask.current?.fail(copy.roomLoadError, () => window.location.reload());
-      }
-    },
-    [beginRoomLoading, copy.roomLoadError],
-  );
 
   useEffect(() => {
     const syncTime = () => setNightMode(isNightNow());
@@ -181,10 +166,6 @@ export default function App() {
     const timer = window.setInterval(syncTime, 60_000);
     return () => window.clearInterval(timer);
   }, [setNightMode]);
-
-  useEffect(() => {
-    if (viewRef.current === "room") beginRoomLoading();
-  }, [beginRoomLoading]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
@@ -197,7 +178,7 @@ export default function App() {
     else el.pause();
   }, [musicPlaying]);
 
-  const setTransitionPhase = useCallback((phase: "idle" | "preparing" | "opening" | "closing") => {
+  const setTransitionPhase = useCallback((phase: "idle" | "opening" | "closing") => {
     viewTransitionRef.current = phase;
     setViewTransition(phase);
   }, []);
@@ -214,8 +195,9 @@ export default function App() {
     revealCompletedRef.current = false;
     setRoomReady(false);
     setTransitionPhase("idle");
-    settleRoomLoading();
-  }, [setTransitionPhase, settleRoomLoading]);
+    setRoomError(false);
+    setRoomProgress(null);
+  }, [setTransitionPhase]);
 
   const turnPage = useCallback((view: View, pushHistory = true) => {
     const currentPhase = viewTransitionRef.current;
@@ -223,11 +205,8 @@ export default function App() {
       if (viewRef.current === "room" && currentPhase !== "closing") return;
       viewRef.current = "room";
       setRoute({ view: "room" });
-      if (pushHistory && window.location.hash !== "#room") window.history.pushState(null, "", "#room");
+      if (pushHistory && window.location.hash !== "#room") window.history.pushState({ fromFourHearts: true }, "", "#room");
       if (!roomMounted) setRoomMounted(true);
-      if (roomReadyRef.current) settleRoomLoading();
-      else beginRoomLoading(false);
-
       // The light and asset loading run together; the waiting surface stays
       // available until the scene has painted, with a way back throughout.
       revealCompletedRef.current = false;
@@ -242,14 +221,15 @@ export default function App() {
       return;
     }
 
-    if (viewRef.current === "index" && currentPhase !== "opening" && currentPhase !== "preparing") return;
+    if (viewRef.current === "index" && currentPhase !== "opening") return;
+    focus(null);
     viewRef.current = "index";
     setRoute(indexRouteRef.current);
     const indexHash = hashForIndex(indexRouteRef.current);
     if (pushHistory && window.location.hash !== indexHash) window.history.pushState(null, "", indexHash);
     setTransitionPhase("closing");
-    animateReveal(0, { duration: ARCHIVE_ROOM_REVEAL_DURATION, onComplete: finishClosing });
-  }, [animateReveal, beginRoomLoading, finishClosing, finishOpening, roomMounted, setTransitionPhase, settleRoomLoading]);
+    animateReveal(0, { duration: roomReadyRef.current ? 340 : 0, onComplete: finishClosing });
+  }, [animateReveal, finishClosing, finishOpening, roomMounted, setTransitionPhase]);
 
   const applyIndexRoute = useCallback((next: IndexRoute, push = true) => {
     indexRouteRef.current = next;
@@ -288,26 +268,36 @@ export default function App() {
 
   useEffect(() => cancelReveal, [cancelReveal]);
 
-  const enterRoom = useCallback(() => turnPage("room"), [turnPage]);
+  const enterRoom = useCallback(() => {
+    const trigger = document.activeElement;
+    roomSource.current = trigger instanceof HTMLButtonElement ? trigger : indexTrigger.current;
+    const source = roomSource.current;
+    const bounds = (source?.querySelector(".desk-print__glass, .nav-door-art") ?? source)?.getBoundingClientRect();
+    if (bounds) {
+      const x = 100 * (bounds.left + bounds.width / 2) / window.innerWidth;
+      const y = 100 * (bounds.top + bounds.height / 2) / window.innerHeight;
+      setLightOrigin(x + "% " + y + "%");
+    }
+    turnPage("room");
+  }, [turnPage]);
 
   const openIndex = useCallback(() => {
-    focus(null);
-    // The mounted Index keeps its scroll and route while the Room is open.
-    turnPage("index");
+    if (window.history.state?.fromFourHearts && location.hash === "#room") window.history.back();
+    else turnPage("index");
   }, [turnPage]);
+
+  const goToWorks = useCallback(() => {
+    showWorkOnReturn.current = true;
+    openIndex();
+  }, [openIndex]);
 
   useEffect(() => {
     if (!roomMounted || roomReady || route.view !== "room" || roomError) return;
     const timeout = window.setTimeout(() => {
-      if (roomReadyRef.current) return;
-      roomFailed.current = true;
-      setRoomError(copy.roomLoadError);
-      roomTask.current?.fail(copy.roomLoadError, () => window.location.reload());
+      if (!roomReadyRef.current) setRoomError(true);
     }, 20_000);
     return () => window.clearTimeout(timeout);
-  }, [copy.roomLoadError, roomError, roomMounted, roomReady, route.view]);
-
-  useEffect(() => () => settleRoomLoading(), [settleRoomLoading]);
+  }, [roomError, roomMounted, roomReady, route.view]);
 
   const handleThemeChange = useCallback((theme: ThemeId, showAll = false, focused = false) => {
     applyIndexRoute({ view: "index", theme, archive: showAll, focused });
@@ -364,7 +354,7 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       if (viewRef.current === "index") {
         const current = indexRouteRef.current;
         if (current.projectId) {
@@ -389,7 +379,7 @@ export default function App() {
         focus(null);
         return;
       }
-      if (viewRef.current === "room" && viewTransitionRef.current === "idle") openIndex();
+      if (viewRef.current === "room") openIndex();
     };
 
     window.addEventListener("keydown", onKey);
@@ -401,9 +391,9 @@ export default function App() {
     if (roomReadyRef.current) return;
     roomReadyRef.current = true;
     setRoomReady(true);
-    settleRoomLoading();
+    setRoomError(false);
     if (viewTransitionRef.current === "opening" && revealCompletedRef.current) finishOpening();
-  }, [finishOpening, settleRoomLoading]);
+  }, [finishOpening]);
   const indexCovered = route.view === "room" && revealProgress >= 0.999;
   const roomInteractive = route.view === "room" && roomReady && viewTransition === "idle" && revealProgress >= 0.999;
   // Keep the expensive Canvas element stable while the page mask advances.
@@ -422,7 +412,24 @@ export default function App() {
 
     const frame = window.requestAnimationFrame(() => {
       if (pendingTransitionFocus.current !== target) return;
-      const control = target === "room" ? roomExitRef.current : indexTrigger.current;
+      if (target === "index" && showWorkOnReturn.current) {
+        showWorkOnReturn.current = false;
+        const root = document.querySelector<HTMLElement>("main.archive");
+        const works = root?.querySelector<HTMLElement>("#works");
+        if (root && works) {
+          const offset = root.querySelector<HTMLElement>(".nav")?.offsetHeight ?? 0;
+          // The cover must already be under the visitor's finger when it receives focus.
+          root.scrollBy({
+            top: works.getBoundingClientRect().top - root.getBoundingClientRect().top - offset,
+            behavior: "instant",
+          });
+          works.querySelector<HTMLElement>(".photo")?.focus({ preventScroll: true });
+          pendingTransitionFocus.current = null;
+          return;
+        }
+      }
+      const control = target === "room" ? roomExitRef.current
+        : roomSource.current?.isConnected ? roomSource.current : indexTrigger.current;
       if (!control) return;
       control.focus({ preventScroll: true });
       pendingTransitionFocus.current = null;
@@ -433,70 +440,75 @@ export default function App() {
   return (
     <div className={["app", isNight && "app--evening"].filter(Boolean).join(" ")}>
       {roomMounted && (
-        <RoomSceneBoundary retryLabel={copy.retry} backLabel={copy.returnToIndex} onBack={() => openIndex()}>
-        <RoomRevealSurface progress={revealProgress} interactive={roomInteractive} sceneReady={roomReady} waiting={route.view === "room" && !roomReady} loadProgress={roomProgress} onCancel={openIndex}>
+        <RoomSceneBoundary onFailure={() => setRoomError(true)}>
+          <RoomRevealSurface
+            progress={revealProgress}
+            interactive={roomInteractive}
+            sceneReady={roomReady}
+            waiting={route.view === "room" && !roomReady && !roomError}
+            lightOrigin={lightOrigin}
+            loadProgress={roomProgress}
+            onCancel={openIndex}
+            onWorks={goToWorks}
+          >
             <Suspense fallback={<div className="room-loading" role="status" aria-label={copy.loadingRoom} />}>
               {roomScene}
-          </Suspense>
-          {roomInteractive && focused !== "portfolio" && (
-            <header className="hud">
-              <div className="hud__identity">
-                <span className="hud__name">{language === "zh" ? "王心蕊" : "Olivia Wong"}</span>
-                <LanguageSwitch />
-              </div>
-              <div className="hud__actions">
-                <div className="hud__light">
-                  <input
-                    className="hud__brightness"
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="1"
-                    value={brightnessPercent}
-                    style={{ "--value": brightnessPercent + "%" } as CSSProperties}
-                    onChange={(event) => setLampBrightness(Number(event.currentTarget.value) / 100)}
-                    aria-label={copy.lampBrightness}
-                    aria-valuetext={brightnessPercent + "%" + (language === "zh"
-                      ? lampPower ? "，已开启" : "，已关闭"
-                      : lampPower ? " · on" : " · off")}
-                  />
+            </Suspense>
+            {roomInteractive && focused !== "portfolio" && (
+              <header className="hud">
+                <div className="hud__identity">
+                  <span className="hud__name">{language === "zh" ? "王心蕊" : "Olivia Wong"}</span>
+                  <LanguageSwitch />
                 </div>
-                <button
-                  className="hud__btn hud__btn--icon"
-                  type="button"
-                  onClick={() => {
-                    tactileFeedback("press", tactileMuted);
-                    toggleLampPower();
-                  }}
-                  aria-label={lampPower ? copy.turnLampOff : copy.turnLampOn}
-                  aria-pressed={lampPower}
-                  title={lampPower ? copy.turnLampOff : copy.turnLampOn}
-                >
-                  <span aria-hidden="true">{lampPower ? "◉" : "○"}</span>
-                </button>
-              </div>
-            </header>
-          )}
+                <div className="hud__actions">
+                  <div className="hud__light">
+                    <input
+                      className="hud__brightness"
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={brightnessPercent}
+                      style={{ "--value": brightnessPercent + "%" } as CSSProperties}
+                      onChange={(event) => setLampBrightness(Number(event.currentTarget.value) / 100)}
+                      aria-label={copy.lampBrightness}
+                      aria-valuetext={brightnessPercent + "%" + (language === "zh"
+                        ? lampPower ? "，已开启" : "，已关闭"
+                        : lampPower ? " · on" : " · off")}
+                    />
+                  </div>
+                  <button
+                    className="hud__btn hud__btn--icon"
+                    type="button"
+                    onClick={() => {
+                      tactileFeedback("press", tactileMuted);
+                      toggleLampPower();
+                    }}
+                    aria-label={lampPower ? copy.turnLampOff : copy.turnLampOn}
+                    aria-pressed={lampPower}
+                    title={lampPower ? copy.turnLampOff : copy.turnLampOn}
+                  >
+                    <span aria-hidden="true">{lampPower ? "◉" : "○"}</span>
+                  </button>
+                </div>
+              </header>
+            )}
 
-          <Surface />
-          {roomInteractive && focused !== "portfolio" && <RoomExitButton ref={roomExitRef} onClick={() => openIndex()} />}
-        </RoomRevealSurface>
+            <Surface />
+            {roomInteractive && <RoomNavigator />}
+            {roomInteractive && focused !== "portfolio" && <RoomExitButton ref={roomExitRef} onClick={() => openIndex()} />}
+          </RoomRevealSurface>
         </RoomSceneBoundary>
       )}
 
-      {roomError && (
-        <div className="room-loading-error" role="alert">
-          <span>{copy.roomLoadError}</span>
-          <button type="button" onClick={() => window.location.reload()}>{copy.retry}</button>
-          <button type="button" onClick={() => openIndex()}>{copy.returnToIndex}</button>
-        </div>
-      )}
+      {roomError && route.view === "room" && <RoomUnavailable back={openIndex} works={goToWorks} />}
 
       <audio ref={audioRef} src="/audio/now-playing.mp3" loop preload="none" />
 
       <div
         className={["page-sheet", "page-sheet--index", indexCovered && "page-sheet--index-covered"].filter(Boolean).join(" ")}
         aria-hidden={route.view === "room"}
+        inert={route.view === "room"}
         style={{
           pointerEvents: route.view === "room" ? "none" : "auto",
           visibility: indexCovered ? "hidden" : "visible",
