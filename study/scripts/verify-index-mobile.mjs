@@ -185,11 +185,24 @@ try {
   await tapSelector(badge);
   await waitFor("!!document.querySelector('.fh-lanyard-reader')");
   await sleep(400);
+  check("the internship badge opens the workbench", await evaluate("document.querySelector('.bioaz-projects__note')?.dataset.case === 'workbench'"));
+  await tapSelector('.bioaz-projects__tabs [data-case="report"]');
+  check("changing the project keeps the same BioAZ reader", await evaluate("document.querySelector('.bioaz-projects__note')?.dataset.case === 'report' && location.hash === '#index/quick/experience'"));
   await tapSelector(".quick-read-page__back");
   await waitFor("location.hash === '#index' && !document.querySelector('.quick-read-page')");
   // A native fragment scroll used to start *after* the dialog had closed.
   await sleep(900);
   check("badge return keeps the same place and focus", Math.abs(await evaluate("document.querySelector('main.archive').scrollTop") - badgeOffset) < 3 && await evaluate("document.activeElement.matches('.fh-lanyard__open')"));
+  for (const [note, project] of [[".fh-bioaz-project", "dmpk"], [".fh-bioaz-review", "report"]]) {
+    await tapSelector(note);
+    await waitFor("!!document.querySelector('.bioaz-projects__note')");
+    check("the paper opens its matching project and link: " + project, await evaluate(`document.querySelector('.bioaz-projects__note').dataset.case === '${project}' && !!document.querySelector('.bioaz-projects__links a[href]')`));
+    await sleep(420);
+    await tapSelector(".quick-read-page__back");
+    await waitFor("location.hash === '#index' && !document.querySelector('.quick-read-page')");
+    await sleep(480);
+    check("return to the same paper: " + project, await evaluate(`document.activeElement.matches('${note}')`));
+  }
 
   await scrollTo("#journal");
   const scrollBefore = await evaluate(`document.querySelector('main.archive').scrollTop`);

@@ -5,6 +5,7 @@ import { projectText, themeText, useLanguage } from "../i18n";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ExperienceBadgeScene, type BadgeItem } from "./ExperienceBadgeScene";
+import { BioAZProjects, type BioAZProjectId } from "./BioAZProjects";
 import { EducationArchive } from "./EducationArchive";
 import type { EducationFolderId } from "../data/education";
 import "./QuickReadPage.css";
@@ -15,6 +16,8 @@ type QuickReadPageProps = {
   pageId: QuickReadPageId;
   initialProjectId?: string;
   educationFolder?: EducationFolderId;
+  bioAZProject: BioAZProjectId;
+  onBioAZProjectChange: (project: BioAZProjectId) => void;
   backLabel?: string;
   entries: ArchiveEntry[];
   onBack: () => void;
@@ -22,7 +25,7 @@ type QuickReadPageProps = {
   onProjectOpen: (entry: ArchiveEntry, origin?: ThemeZoomOrigin) => void;
 };
 
-function ExperiencePage({ language }: { language: "en" | "zh" }) {
+function ExperiencePage({ language, bioAZProject, onBioAZProjectChange }: { language: "en" | "zh" } & Pick<QuickReadPageProps, "bioAZProject" | "onBioAZProjectChange">) {
   const { copy } = useLanguage();
   const [selected, setSelected] = useState(0);
   const [flipped, setFlipped] = useState<number | null>(null);
@@ -46,30 +49,23 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
       ], [zh, copy.experienceBody]);
 
   const visibleItems = items;
-  const active = visibleItems[selected] ?? visibleItems[0];
   const selectBadge = (index: number) => { setSelected(index); setFlipped((current) => current !== index ? null : current); };
   const toggleBadge = (index: number) => setFlipped((current) => current === index ? null : index);
   return (
     <div className="quick-read-page__content quick-read-page__content--experience">
       <div className="quick-read-page__intro">
-        <p className="quick-read-page__eyebrow">01 / {zh ? "实习经历 · 工牌档案" : "EXPERIENCE · BADGE ARCHIVE"}</p>
+        <p className="quick-read-page__eyebrow">01 / {zh ? "实习经历 · 产品设计" : "INTERNSHIP · PRODUCT DESIGN"}</p>
         <h1 id="quick-read-title" tabIndex={-1}>{zh ? "在 BioAZ 做设计" : "Designing at BioAZ"}</h1>
-        <p>{reducedMotion
-          ? (zh ? "点工牌翻面。" : "Tap the badge to turn it over.")
-          : (zh ? "拉拉挂绳，或点工牌翻面。" : "Tug the cord or tap the badge to turn it over.")}</p>
       </div>
-      <div className="quick-read-page__badge-stage">
-        <ExperienceBadgeScene items={visibleItems} selectedIndex={selected} flippedIndex={flipped} onSelect={selectBadge}
-          onFlip={toggleBadge} onFlipBack={() => setFlipped(null)} reducedMotion={reducedMotion} language={language} />
-        <article className="quick-read-page__badge-detail" style={{ "--item-accent": active.accent } as CSSProperties}>
-          <p className="quick-read-page__eyebrow">{zh ? "工作档案" : "WORK NOTE"}</p>
-          <h2>{active.title}</h2>
-          <p className="quick-read-page__badge-role">{active.role}</p>
-          <ol className="quick-read-page__badge-trail" aria-label={zh ? "关注的工作环节" : "Workflow stages"}>
-            {(zh ? ["整理", "审阅", "交接"] : ["Organize", "Review", "Hand off"]).map((label) => <li key={label}>{label}</li>)}
-          </ol>
-          <p className="quick-read-page__badge-description">{active.description}</p>
-        </article>
+      <div className="bioaz-study">
+        <BioAZProjects language={language} project={bioAZProject} onSelect={onBioAZProjectChange} />
+        <figure className="bioaz-study__badge">
+          <ExperienceBadgeScene items={visibleItems} selectedIndex={selected} flippedIndex={flipped} onSelect={selectBadge}
+            onFlip={toggleBadge} onFlipBack={() => setFlipped(null)} reducedMotion={reducedMotion} language={language} />
+          <figcaption>{reducedMotion
+            ? (zh ? "点工牌翻面。" : "Tap the badge to turn it over.")
+            : (zh ? "拉拉挂绳，或点工牌翻面。" : "Tug the cord or tap the badge to turn it over.")}</figcaption>
+        </figure>
       </div>
     </div>
   );
@@ -182,7 +178,7 @@ function WorkPage({ language, entries, initialProjectId, onProjectOpen }: {
   );
 }
 
-export function QuickReadPage({ pageId, initialProjectId, educationFolder = "tongji", backLabel, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
+export function QuickReadPage({ pageId, initialProjectId, educationFolder = "tongji", bioAZProject, onBioAZProjectChange, backLabel, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
   const { language, copy } = useLanguage();
   const rootRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -259,7 +255,7 @@ export function QuickReadPage({ pageId, initialProjectId, educationFolder = "ton
         <LanguageSwitch className="quick-read-page__language" />
       </header>
 
-      {pageId === "experience" && <ExperiencePage language={language} />}
+      {pageId === "experience" && <ExperiencePage language={language} bioAZProject={bioAZProject} onBioAZProjectChange={onBioAZProjectChange} />}
       {pageId === "education" && <EducationArchive language={language} initialFolder={educationFolder} />}
       {pageId === "work" && <WorkPage language={language} initialProjectId={initialProjectId} entries={entries} onProjectOpen={onProjectOpen} />}
       <footer className="quick-read-page__footer"><span>FOUR HEARTS · OLIVIA WONG</span><span>{String(pageIndex[pageId]).padStart(2, "0")} / 03</span></footer>

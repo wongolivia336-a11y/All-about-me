@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { ThemeId } from "./data/library";
 import { themes } from "./data/library";
 import { isQuickReadPageId, type QuickReadPageId } from "./data/quickRead";
@@ -14,7 +14,7 @@ import { captureIndexReturn, currentIndexReturn } from "./ui/useIndexReturn";
 import { LanguageSwitch } from "./ui/LanguageSwitch";
 import { RoomExitButton } from "./ui/RoomExitButton";
 import { RoomNavigator } from "./ui/RoomNavigator";
-import { RoomRevealSurface } from "./ui/RoomRevealTransition";
+import { RoomRevealSurface, type RoomFailure } from "./ui/RoomRevealTransition";
 import { Surface } from "./ui/Surface";
 import { ARCHIVE_ROOM_REVEAL_DURATION, useRoomReveal } from "./ui/useRoomReveal";
 import type { RoomAssetProgress } from "./scene/RoomScene";
@@ -70,40 +70,62 @@ const isNightNow = () => {
   return hour < 7 || hour >= 18;
 };
 
-// R3F configures its renderer asynchronously, outside React's error boundary.
-// Probe only on the first room visit. Release the tiny context before creating the real one.
-const RoomScene = lazy(async () => {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1;
-  const gl = canvas.getContext("webgl2", { antialias: true });
-  if (!gl) throw new Error("WebGL 2 is unavailable");
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
-  return import("./scene/RoomScene");
-});
 const preloadRoomScene = () => { void import("./scene/RoomScene").catch(() => undefined); };
 
-function RoomUnavailable({ back, works }: { back: () => void; works: () => void }) {
-  const { copy, language } = useLanguage();
-  return (
-    <div className="room-loading-error" role="alert">
-      <span>{copy.roomLoadError}</span>
-      <button type="button" onClick={works}>{language === "zh" ? "直接看作品" : "View work"}</button>
-      <button type="button" onClick={back}>{copy.returnToIndex}</button>
-      <button type="button" onClick={() => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("refresh", String(Date.now()));
-        window.location.replace(url);
-      }}>{copy.retry}</button>
-    </div>
-  );
-}
+type VisitProps = {
+  isNight: boolean;
+  onReady: () => void;
+  onAssetProgress: (progress: RoomAssetProgress) => void;
+  onFailure: (reason: RoomFailure) => void;
+};
 
-// Keep the mounted Index available even when WebGL or a lazy module fails.
-class RoomSceneBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
+// React.lazy remembers rejected promises. Give every visit and retry
+// its own lazy scene, keeping the paper and its navigation mounted.
+class RoomVisit extends Component<VisitProps, { failed: boolean }> {
   state = { failed: false };
+  private stage: RoomFailure = "graphics";
+  private clearModel?: () => void;
+  private Scene = lazy(async () => {
+    // R3F creates its renderer asynchronously outside the error boundary.
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const gl = canvas.getContext("webgl2", { antialias: true, powerPreference: "high-performance" });
+    if (!gl) throw new Error("WebGL 2 is unavailable");
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    this.stage = "module";
+    const scene = await import("./scene/RoomScene");
+    this.clearModel = scene.default.clearModel;
+    this.stage = "scene";
+    return scene;
+  });
+
+  private graphicsFailed = (event: Event) => {
+    if (event.target instanceof HTMLCanvasElement && event.target.closest(".room-reveal-surface")) {
+      this.props.onFailure("graphics");
+    }
+  };
+
+  componentDidMount() {
+    document.addEventListener("webglcontextcreationerror", this.graphicsFailed, true);
+  }
+
+  componentWillUnmount() {
+    document.removeEventListener("webglcontextcreationerror", this.graphicsFailed, true);
+  }
+
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch() { this.props.onFailure(); }
-  render() { return this.state.failed ? null : this.props.children; }
+
+  componentDidCatch(error: Error) {
+    this.clearModel?.();
+    this.props.onFailure(this.stage);
+    if (import.meta.env.DEV) console.warn("Room visit failed", this.stage, error.message);
+  }
+
+  render() {
+    if (this.state.failed) return null;
+    const Scene = this.Scene;
+    return <Suspense fallback={null}><Scene {...this.props} /></Suspense>;
+  }
 }
 
 export default function App() {
@@ -134,7 +156,7 @@ export default function App() {
   const roomSource = useRef<HTMLElement | null>(null);
   const [lightOrigin, setLightOrigin] = useState("88% 6%");
   const showWorkOnReturn = useRef(false);
-  const [roomError, setRoomError] = useState(false);
+  const [roomError, setRoomError] = useState<RoomFailure | null>(null);
   const [roomProgress, setRoomProgress] = useState<number | null>(null);
   const viewTransitionRef = useRef<"idle" | "opening" | "closing">("idle");
   const roomReadyRef = useRef(false);
@@ -142,7 +164,7 @@ export default function App() {
   const [roomReady, setRoomReady] = useState(false);
   const [viewTransition, setViewTransition] = useState<"idle" | "opening" | "closing">("idle");
   const [roomMounted, setRoomMounted] = useState(initialRoute.view === "room");
-  const { progress: revealProgress, animateTo: animateReveal, cancel: cancelReveal } = useRoomReveal(
+  const { progress: revealProgress, animateTo: animateReveal } = useRoomReveal(
     initialRoute.view === "room" ? 1 : 0,
   );
 
@@ -153,9 +175,8 @@ export default function App() {
   }, [language, route.view]);
 
   // A single, non-blocking waiting surface owns both cold #room and in-page entry.
-  const reportRoomProgress = useCallback(({ active, progress, errors }: RoomAssetProgress) => {
-    if (active) setRoomProgress(progress / 100);
-    if (errors > 0) setRoomError(true);
+  const reportRoomProgress = useCallback(({ active, progress }: RoomAssetProgress) => {
+    setRoomProgress(active && Number.isFinite(progress) ? progress / 100 : null);
   }, []);
 
   useEffect(() => {
@@ -193,7 +214,7 @@ export default function App() {
     revealCompletedRef.current = false;
     setRoomReady(false);
     setTransitionPhase("idle");
-    setRoomError(false);
+    setRoomError(null);
     setRoomProgress(null);
   }, [setTransitionPhase]);
 
@@ -273,8 +294,6 @@ export default function App() {
     };
   }, [turnPage]);
 
-  useEffect(() => cancelReveal, [cancelReveal]);
-
   const enterRoom = useCallback(() => {
     const trigger = document.activeElement;
     roomSource.current = trigger instanceof HTMLButtonElement ? trigger : indexTrigger.current;
@@ -298,13 +317,21 @@ export default function App() {
     openIndex();
   }, [openIndex]);
 
-  useEffect(() => {
-    if (!roomMounted || roomReady || route.view !== "room" || roomError) return;
-    const timeout = window.setTimeout(() => {
-      if (!roomReadyRef.current) setRoomError(true);
-    }, 20_000);
-    return () => window.clearTimeout(timeout);
-  }, [roomError, roomMounted, roomReady, route.view]);
+  const failRoom = useCallback((reason: RoomFailure) => {
+    if (viewRef.current !== "room") return;
+    focus(null);
+    roomReadyRef.current = false;
+    setRoomReady(false);
+    setRoomError(reason);
+    setRoomProgress(null);
+  }, []);
+
+  const retryRoom = useCallback(() => {
+    // Unmounting a failed visit discards its failed import and canvas,
+    // so a retry can run in place without reloading Index or its history.
+    pendingTransitionFocus.current = "room";
+    setRoomError(null);
+  }, []);
 
   const handleThemeChange = useCallback((theme: ThemeId, showAll = false, focused = false) => {
     applyIndexRoute({ view: "index", theme, archive: showAll, focused });
@@ -389,18 +416,18 @@ export default function App() {
 
   const brightnessPercent = Math.round(lampBrightness * 100);
   const markRoomReady = useCallback(() => {
-    if (roomReadyRef.current) return;
+    if (roomReadyRef.current || viewRef.current !== "room") return;
     roomReadyRef.current = true;
     setRoomReady(true);
-    setRoomError(false);
+    setRoomError(null);
     if (viewTransitionRef.current === "opening" && revealCompletedRef.current) finishOpening();
   }, [finishOpening]);
   const indexCovered = route.view === "room" && revealProgress >= 0.999;
   const roomInteractive = route.view === "room" && roomReady && viewTransition === "idle" && revealProgress >= 0.999;
   // Keep the expensive Canvas element stable while the page mask advances.
   const roomScene = useMemo(() => (
-    <RoomScene isNight={isNight} onReady={markRoomReady} onAssetProgress={reportRoomProgress} />
-  ), [isNight, markRoomReady, reportRoomProgress]);
+    <RoomVisit isNight={isNight} onReady={markRoomReady} onAssetProgress={reportRoomProgress} onFailure={failRoom} />
+  ), [isNight, markRoomReady, reportRoomProgress, failRoom]);
 
   useEffect(() => {
     const target = pendingTransitionFocus.current;
@@ -441,68 +468,64 @@ export default function App() {
   return (
     <div className={["app", isNight && "app--evening"].filter(Boolean).join(" ")}>
       {roomMounted && (
-        <RoomSceneBoundary onFailure={() => setRoomError(true)}>
-          <RoomRevealSurface
-            progress={revealProgress}
-            interactive={roomInteractive}
-            sceneReady={roomReady}
-            waiting={route.view === "room" && !roomReady && !roomError}
-            lightOrigin={lightOrigin}
-            loadProgress={roomProgress}
-            onCancel={openIndex}
-            onWorks={goToWorks}
-          >
-            <Suspense fallback={<div className="room-loading" role="status" aria-label={copy.loadingRoom} />}>
-              {roomScene}
-            </Suspense>
-            {roomInteractive && focused !== "portfolio" && (
-              <header className="hud">
-                <div className="hud__identity">
-                  <span className="hud__name">{language === "zh" ? "王心蕊" : "Olivia Wong"}</span>
-                  <LanguageSwitch />
+        <RoomRevealSurface
+          progress={revealProgress}
+          interactive={roomInteractive}
+          sceneReady={roomReady}
+          waiting={route.view === "room" && !roomInteractive}
+          failure={roomError}
+          onRetry={retryRoom}
+          lightOrigin={lightOrigin}
+          loadProgress={roomProgress}
+          onCancel={openIndex}
+          onWorks={goToWorks}
+        >
+          {!roomError && roomScene}
+          {roomInteractive && focused !== "portfolio" && (
+            <header className="hud">
+              <div className="hud__identity">
+                <span className="hud__name">{language === "zh" ? "王心蕊" : "Olivia Wong"}</span>
+                <LanguageSwitch />
+              </div>
+              <div className="hud__actions">
+                <div className="hud__light">
+                  <input
+                    className="hud__brightness"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={brightnessPercent}
+                    style={{ "--value": brightnessPercent + "%" } as CSSProperties}
+                    onChange={(event) => setLampBrightness(Number(event.currentTarget.value) / 100)}
+                    aria-label={copy.lampBrightness}
+                    aria-valuetext={brightnessPercent + "%" + (language === "zh"
+                      ? lampPower ? "，已开启" : "，已关闭"
+                      : lampPower ? " · on" : " · off")}
+                  />
                 </div>
-                <div className="hud__actions">
-                  <div className="hud__light">
-                    <input
-                      className="hud__brightness"
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="1"
-                      value={brightnessPercent}
-                      style={{ "--value": brightnessPercent + "%" } as CSSProperties}
-                      onChange={(event) => setLampBrightness(Number(event.currentTarget.value) / 100)}
-                      aria-label={copy.lampBrightness}
-                      aria-valuetext={brightnessPercent + "%" + (language === "zh"
-                        ? lampPower ? "，已开启" : "，已关闭"
-                        : lampPower ? " · on" : " · off")}
-                    />
-                  </div>
-                  <button
-                    className="hud__btn hud__btn--icon"
-                    type="button"
-                    onClick={() => {
-                      tactileFeedback("press", tactileMuted);
-                      toggleLampPower();
-                    }}
-                    aria-label={lampPower ? copy.turnLampOff : copy.turnLampOn}
-                    aria-pressed={lampPower}
-                    title={lampPower ? copy.turnLampOff : copy.turnLampOn}
-                  >
-                    <span aria-hidden="true">{lampPower ? "◉" : "○"}</span>
-                  </button>
-                </div>
-              </header>
-            )}
+                <button
+                  className="hud__btn hud__btn--icon"
+                  type="button"
+                  onClick={() => {
+                    tactileFeedback("press", tactileMuted);
+                    toggleLampPower();
+                  }}
+                  aria-label={lampPower ? copy.turnLampOff : copy.turnLampOn}
+                  aria-pressed={lampPower}
+                  title={lampPower ? copy.turnLampOff : copy.turnLampOn}
+                >
+                  <span aria-hidden="true">{lampPower ? "◉" : "○"}</span>
+                </button>
+              </div>
+            </header>
+          )}
 
-            <Surface />
-            {roomInteractive && <RoomNavigator />}
-            {roomInteractive && focused !== "portfolio" && <RoomExitButton ref={roomExitRef} onClick={() => openIndex()} />}
-          </RoomRevealSurface>
-        </RoomSceneBoundary>
+          {!roomError && <Surface />}
+          {roomInteractive && <RoomNavigator />}
+          {roomInteractive && focused !== "portfolio" && <RoomExitButton ref={roomExitRef} onClick={() => openIndex()} />}
+        </RoomRevealSurface>
       )}
-
-      {roomError && route.view === "room" && <RoomUnavailable back={openIndex} works={goToWorks} />}
 
       <audio ref={audioRef} src="/audio/now-playing.mp3" loop preload="none" />
 

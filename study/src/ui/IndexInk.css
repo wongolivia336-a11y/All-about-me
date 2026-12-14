@@ -137,21 +137,6 @@
 @media(hover:hover) and (pointer:fine) {
   .language-switch__toggle:hover { --brush-x:-2px; --brush-y:1px; --brush-angle:-17deg; --dash:1; }
 }
-.v9-language-wipe {
-  position:fixed; inset:0; z-index:9999; overflow:hidden; pointer-events:none;
-  animation:ink-clear .72s linear both;
-}
-.v9-language-wipe__wash {
-  position:absolute; inset:0 0 -34px; background-color:#fffdf8;
-  background-image:repeating-linear-gradient(89deg,transparent 0 3px,#fff4 4px,transparent 5px 9px),
-    linear-gradient(92deg,#e4eadb,#eef0e2 18%,#f1dddb 35%,#eadedc 44%,#e3e9ef 62%,#e9edf4 73%,#f8eacd 88%,#f9edda);
-  mask:linear-gradient(black,black) top / 100% calc(100% - 30px) no-repeat,
-    url("./brush-fringe.svg") bottom / 238px 32px repeat-x;
-  animation:ink-cover .4s cubic-bezier(.45,.07,.19,1) both;
-}
-@keyframes ink-cover { from { transform:translateY(calc(-100% - 3vw)) skewY(-3deg); } to { transform:none; } }
-@keyframes ink-clear { 0%,61% { opacity:1; } 100% { opacity:0; } }
-
 /* Only the door leaf changes perspective. The room stays fixed behind it. */
 .studio-door { position:relative; display:block; width:31px; height:42px; perspective:84px; }
 .studio-door > svg:first-of-type { display:block; width:100%; height:100%; filter:drop-shadow(0 2px 1px #65462940); }
@@ -194,7 +179,7 @@
 }
 
 @media (prefers-reduced-motion:reduce) {
-  .ink-trail, .studio-door__star, .v9-language-wipe { display:none; }
+  .ink-trail, .studio-door__star { display:none; }
   .archive--v9 .v9-page .nav *, .archive--v9 .v9-page .nav *::before, .archive--v9 .v9-page .nav *::after,
   .v9-section-action svg { transition:none!important; animation:none!important; }
   .nav-logo .nav-mark g, .v9-section-action:is(:hover,:focus-visible) svg { transform:none; }

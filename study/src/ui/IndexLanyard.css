@@ -229,26 +229,34 @@
   font: 400 clamp(13px, 1.45vw, 15px)/1.55 var(--font-sans);
   color: #38464c;
 }
-.fh-bioaz-project, .fh-bioaz-review {
+.fh-bioaz-notes > button {
   position: relative;
+  appearance: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  touch-action: manipulation;
+  cursor: pointer;
+  min-width: 0;
   padding: 1.7em .65em 1.4em;
   border-radius: 1px 2px 7px 2px;
   box-shadow: 0 1px 2px #493b2517, 2px 7px 12px -5px #493b2526;
 }
-.fh-bioaz-project {
+.fh-bioaz-notes .fh-bioaz-project {
   transform: rotate(-5deg);
   background:
     linear-gradient(#577c9412 1px, transparent 1px) 0 0 / 12px 12px,
     linear-gradient(90deg,#577c9412 1px, transparent 1px) 0 0 / 12px 12px, #f5f7f5;
 }
-.fh-bioaz-review {
+.fh-bioaz-notes .fh-bioaz-review {
   display: grid;
   justify-items: center;
   margin-top: 4em;
   transform: rotate(4deg);
   background: linear-gradient(150deg, #faf3da 55%, #f5ecce 90%, #fcf8ec);
 }
-.fh-bioaz-notes > div::before {
+.fh-bioaz-notes > button::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -256,7 +264,7 @@
   background: url("/visuals/four-hearts-v9/papergrain.png") center / 245px;
   opacity: .13;
 }
-.fh-bioaz-notes > div::after {
+.fh-bioaz-notes > button::after {
   content: "";
   position: absolute;
   top: -.55em;
@@ -296,7 +304,29 @@
     gap: 16px;
     font-size: clamp(12px, 3.35vw, 14px);
   }
-  .fh-bioaz-project, .fh-bioaz-review { padding-inline: .25em; }
-  .fh-bioaz-review { margin-top: .65em; }
+  .fh-bioaz-notes > button { padding-inline: .25em; }
+  .fh-bioaz-notes .fh-bioaz-review { margin-top: .65em; }
   .fh-bioaz-heading { font-size: 1.18em; }
+}
+
+.fh-bioaz-arrow {
+  position: absolute;
+  bottom: .25em;
+  right: .65em;
+  color: #536787;
+  line-height: 1;
+}
+.fh-bioaz-notes button:focus-visible { outline: 2px solid #536787; outline-offset: 5px; }
+@media (hover: hover) and (pointer: fine) {
+  .fh-bioaz-notes button:hover { box-shadow: 1px 3px 4px #493b251c, 3px 12px 18px -6px #493b2538; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fh-bioaz-notes button { transition: rotate 260ms ease-out, box-shadow 260ms ease-out; }
+  .fh-bioaz-arrow { transition: translate 220ms ease-out; }
+  .fh-bioaz-notes button:active { rotate: 1deg; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .fh-bioaz-notes button:hover { rotate: 2deg; }
+  .fh-bioaz-notes .fh-bioaz-review:hover { rotate: -2deg; }
+  .fh-bioaz-notes button:hover .fh-bioaz-arrow { translate: 2px -2px; }
 }

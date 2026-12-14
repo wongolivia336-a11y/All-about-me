@@ -23,7 +23,7 @@ import {
 import { createPortal } from "react-dom";
 import type { ArchiveEntry } from "../data/library";
 import type { JournalArticle } from "../data/journal";
-import type { QuickReadPageId } from "../data/quickRead";
+import type { BioAZProjectId } from "./BioAZProjects";
 import { educationFolders, type EducationFolder as EducationFolderData, type EducationFolderId } from "../data/education";
 import { PaperFolder } from "./PaperFolder";
 import { IndexLanyard } from "./IndexLanyard";
@@ -31,7 +31,7 @@ import { projectText, themeText, useLanguage } from "../i18n";
 import { CONTACT_EMAIL, GITHUB_USER } from "../data/links";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { ContactLinks } from "./ContactLinks";
-import { LanguageSwitch } from "./LanguageSwitch";
+import { IndexLanguageSwitch } from "./IndexLanguageSwitch";
 import { IndexDialog, IndexFooterClover, IndexSectionAction } from "./IndexV9Interactions";
 import { mountManifestInk } from "./manifestInk";
 import "./IndexV9Interactions.css";
@@ -1390,7 +1390,7 @@ interface IndexV9PageProps {
   allProjects: ReactNode;
   articles: readonly JournalArticle[];
   onProjectOpen: (entry: ArchiveEntry, origin?: ThemeZoomOrigin) => void;
-  onQuickReadOpen: (page: QuickReadPageId, educationFolder?: EducationFolderId) => void;
+  onQuickReadOpen: (...args: ["experience", BioAZProjectId?] | ["education", EducationFolderId?] | ["work"]) => void;
   onJournalOpen: (id: string, trigger: HTMLButtonElement) => void;
   onRoomOpen: () => void;
   onRoomPreload: () => void;
@@ -1399,17 +1399,8 @@ interface IndexV9PageProps {
 }
 
 export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntries, allProjects, articles, onProjectOpen, onQuickReadOpen, onJournalOpen, onRoomOpen, onRoomPreload, roomEntryRef, onNavigate }: IndexV9PageProps) {
-  const { language, setLanguage, copy } = useLanguage();
+  const { language, copy } = useLanguage();
   const reduced = useReducedMotion();
-  const [languageWipe, setLanguageWipe] = useState<"en" | "zh" | null>(null);
-  useEffect(() => {
-    if (!languageWipe) return;
-    const finish = () => { setLanguage(languageWipe); setLanguageWipe(null); };
-    if (reduced) { finish(); return; }
-    // Fallback for disabled or cancelled CSS animations.
-    const safety = window.setTimeout(finish, 1000);
-    return () => window.clearTimeout(safety);
-  }, [languageWipe, reduced, setLanguage]);
   const exploreRef = useRef<(() => void) | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
   const journalRef = useRef<HTMLDivElement | null>(null);
@@ -1422,12 +1413,6 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const journalActionRef = useRef<HTMLButtonElement | null>(null);
   const chapter = useChapterInk(rootRef, active, reduced);
   const onImageClose = useCallback(() => setImageEntry(null), []);
-  const switchLanguage = useCallback((nextLanguage: "en" | "zh") => {
-    if (languageWipe) return;
-    if (reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setLanguage(nextLanguage); return; }
-    tactileFeedback("paper");
-    setLanguageWipe(nextLanguage);
-  }, [languageWipe, reduced, setLanguage]);
   const projects = featuredEntries.length ? featuredEntries : allProjectEntries.slice(0, 3);
   const journalList = articles;
   const [previewArticle, setPreviewArticle] = useState<string | null>(null);
@@ -1591,7 +1576,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
             <a className="nav-logo" href="#index" aria-label="Four Hearts" data-cursor="clover" onClick={(event) => { event.preventDefault(); scrollTo("top"); }}><InkMark paths={PATHS} /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
           </div>
           <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} data-cursor="nav" aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}><span>{label}<InkLine kind={id} /></span></a>)}</nav>
-          <div className="nav-right"><SoundSwitch /><LanguageSwitch mode="toggle" className="v9-language" onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} onPointerEnter={e => { if (e.pointerType !== "touch") onRoomPreload(); }} onFocus={onRoomPreload} onClick={startRoomEntry}><StudioDoor /><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗︎</b></span></button></div>
+          <div className="nav-right"><SoundSwitch /><IndexLanguageSwitch rootRef={rootRef} reduced={reduced} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} onPointerEnter={e => { if (e.pointerType !== "touch") onRoomPreload(); }} onFocus={onRoomPreload} onClick={startRoomEntry}><StudioDoor /><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗︎</b></span></button></div>
         </div>
       </header>
       {/* Keep the #index route distinct from the DOM anchor. Otherwise history.back() also scrolls to the hero. */}
@@ -1669,7 +1654,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         <span className="wind-mark m3" aria-hidden="true">{`{ · }`}</span>
         <article id="experience" className="record">
           <div className="section-heading reveal"><h2>{language === "zh" ? "实习" : "Internship"}<InkLine kind="experience" /></h2><span className="line" /><IndexSectionAction kind="experience" label={language === "zh" ? "打开实习档案" : "Open experience archive"} onClick={() => onQuickReadOpen("experience")} /></div>
-          <IndexLanyard onOpen={() => onQuickReadOpen("experience")} />
+          <IndexLanyard onOpen={project => onQuickReadOpen("experience", project)} />
         </article>
         <article id="education" className="record">
           <div className="section-heading reveal"><h2>{language === "zh" ? "教育" : "Education"}<InkLine kind="education" /></h2><span className="line" /><IndexSectionAction kind="education" label={language === "zh" ? "打开教育档案" : "Open education archive"} onClick={() => onQuickReadOpen("education")} /></div>
@@ -1698,15 +1683,6 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗︎</span></button></li>)}
         </ol>
       </IndexDialog>
-      {languageWipe && createPortal(
-        <div className="v9-language-wipe" aria-hidden="true" onAnimationEnd={event => {
-          if (event.animationName === "ink-cover") setLanguage(languageWipe);
-          if (event.target === event.currentTarget) { setLanguage(languageWipe); setLanguageWipe(null); }
-        }}>
-          <span className="v9-language-wipe__wash" />
-        </div>,
-        document.body,
-      )}
     </div>
   );
 }
