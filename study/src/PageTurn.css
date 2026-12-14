@@ -38,27 +38,58 @@
   overflow: hidden;
   background: #1d2020;
   isolation: isolate;
-  will-change: clip-path;
+  will-change: opacity;
 }
 
-/* The back of the unfolding sheet stays present while WebGL initializes;
-   the room then appears through the paper instead of popping in mid-fold. */
-.room-reveal-surface::after {
+/* Light opens from the Room entrance and gathers back there on return. */
+.room-reveal-surface::before {
   position: absolute;
-  z-index: 9;
+  z-index: 10;
   inset: 0;
-  background:
-    radial-gradient(ellipse at 83% 7%, rgb(255 255 255 / 9%), transparent 53%),
-    linear-gradient(145deg, #303436 0%, #222627 46%, #181b1c 100%);
-  opacity: 1;
+  background: radial-gradient(ellipse at 86% 10%, rgb(255 250 231 / 88%), rgb(222 232 221 / 28%) 32%, transparent 70%);
+  opacity: var(--room-light-strength, 0);
+  transform: scale(var(--room-light-scale, 1));
+  transform-origin: 86% 10%;
   content: "";
   pointer-events: none;
-  transition: opacity 820ms cubic-bezier(.2,.7,.22,1);
 }
-.room-reveal-surface[data-scene-ready="true"]::after { opacity: 0; }
-.app--evening .room-reveal-surface::after {
-  background: linear-gradient(140deg, #31323a, #202127 65%, #171419);
+
+.room-wait {
+  position: absolute;
+  z-index: 11;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: #fbfaf6;
+  color: #53605a;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 300ms ease, visibility 0s linear 300ms;
 }
+.room-wait[data-active="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 180ms ease;
+}
+.room-wait__art { width: min(70vmin, 340px); aspect-ratio: 1; }
+.room-wait__art canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.room-wait__status { margin: 0; font: 12px/1.4 var(--font-mono, ui-monospace, monospace); }
+.room-wait__back {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 15px;
+  border: 1px solid #cbd0c7;
+  border-radius: 22px;
+  background: transparent;
+  color: #46534c;
+  font: 12px/1.2 var(--font-sans, sans-serif);
+  cursor: pointer;
+}
+.room-wait__back:focus-visible { outline: 2px solid #647c6b; outline-offset: 3px; }
 
 .room-loading-error {
   position: fixed;
@@ -261,7 +292,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .room-reveal-surface::after { transition-duration: .01ms; }
+  .room-reveal-surface::before { opacity: 0; }
+  .room-wait { transition: none; }
   .room-exit {
     transition-duration: 0.01ms;
   }

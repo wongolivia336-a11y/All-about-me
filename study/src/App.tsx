@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { Collection, ThemeId } from "./data/library";
+import type { ThemeId } from "./data/library";
 import { themes } from "./data/library";
 import { isQuickReadPageId, type QuickReadPageId } from "./data/quickRead";
 import { getJournalArticle } from "./data/journal";
@@ -36,12 +36,6 @@ type Route = IndexRoute | { view: "room" };
 
 const isTheme = (value: string | undefined): value is ThemeId =>
   Boolean(value && themes.includes(value as ThemeId));
-
-const themeForCollection = (collection: Collection): ThemeId => {
-  if (collection === "research") return "question";
-  if (collection === "make") return "play";
-  return "build";
-};
 
 const routeFromHash = (): Route => {
   const hash = window.location.hash.replace(/^#/, "");
@@ -134,6 +128,7 @@ export default function App() {
   const roomTask = useRef<LoadingTaskController | null>(null);
   const roomFailed = useRef(false);
   const [roomError, setRoomError] = useState<string | null>(null);
+  const [roomProgress, setRoomProgress] = useState<number | null>(null);
   const viewTransitionRef = useRef<"idle" | "preparing" | "opening" | "closing">("idle");
   const roomReadyRef = useRef(false);
   const revealCompletedRef = useRef(initialRoute.view === "room");
@@ -153,6 +148,7 @@ export default function App() {
   const beginRoomLoading = useCallback((blocking = true) => {
     if (roomTask.current) return;
     setRoomError(null);
+    setRoomProgress(null);
     roomTask.current = begin("Room scene", { blocking });
   }, [begin]);
 
@@ -168,6 +164,7 @@ export default function App() {
       if (active) {
         beginRoomLoading(false);
         roomTask.current?.report(progress / 100);
+        setRoomProgress(progress / 100);
       }
       if (errors > 0 && !roomFailed.current) {
         roomFailed.current = true;
@@ -231,8 +228,8 @@ export default function App() {
       if (roomReadyRef.current) settleRoomLoading();
       else beginRoomLoading(false);
 
-      // Run one uninterrupted fold. The paper surface hides the WebGL warmup
-      // and dissolves when ready; the timeline never freezes at 14% again.
+      // The light and asset loading run together; the waiting surface stays
+      // available until the scene has painted, with a way back throughout.
       revealCompletedRef.current = false;
       setTransitionPhase("opening");
       animateReveal(1, {
@@ -293,12 +290,22 @@ export default function App() {
 
   const enterRoom = useCallback(() => turnPage("room"), [turnPage]);
 
-  const openIndex = useCallback((collection: Collection = "work") => {
+  const openIndex = useCallback(() => {
     focus(null);
-    const next: IndexRoute = { view: "index", theme: themeForCollection(collection) };
-    applyIndexRoute(next);
-    turnPage("index", false);
-  }, [applyIndexRoute, turnPage]);
+    // The mounted Index keeps its scroll and route while the Room is open.
+    turnPage("index");
+  }, [turnPage]);
+
+  useEffect(() => {
+    if (!roomMounted || roomReady || route.view !== "room" || roomError) return;
+    const timeout = window.setTimeout(() => {
+      if (roomReadyRef.current) return;
+      roomFailed.current = true;
+      setRoomError(copy.roomLoadError);
+      roomTask.current?.fail(copy.roomLoadError, () => window.location.reload());
+    }, 20_000);
+    return () => window.clearTimeout(timeout);
+  }, [copy.roomLoadError, roomError, roomMounted, roomReady, route.view]);
 
   useEffect(() => () => settleRoomLoading(), [settleRoomLoading]);
 
@@ -427,7 +434,7 @@ export default function App() {
     <div className={["app", isNight && "app--evening"].filter(Boolean).join(" ")}>
       {roomMounted && (
         <RoomSceneBoundary retryLabel={copy.retry} backLabel={copy.returnToIndex} onBack={() => openIndex()}>
-        <RoomRevealSurface progress={revealProgress} interactive={roomInteractive} sceneReady={roomReady}>
+        <RoomRevealSurface progress={revealProgress} interactive={roomInteractive} sceneReady={roomReady} waiting={route.view === "room" && !roomReady} loadProgress={roomProgress} onCancel={openIndex}>
             <Suspense fallback={<div className="room-loading" role="status" aria-label={copy.loadingRoom} />}>
               {roomScene}
           </Suspense>

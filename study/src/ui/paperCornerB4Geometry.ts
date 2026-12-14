@@ -1,7 +1,7 @@
 /**
  * FOUR HEARTS — approved B4 corner geometry.
  * This deliberately models only the small navigation corner, not the full-page
- * Index ↔ Room transition in roomRevealGeometry.ts.
+ * Index ↔ Room light transition.
  */
 
 export const REST_LIFT = 0.31;

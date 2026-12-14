@@ -387,8 +387,6 @@
 
 /* Cover first, switch language under the paper, then reveal. */
 @keyframes v9-language-brush-reveal { 0% { clip-path:polygon(0 0,0 0,0 100%,0 100%); } 42%,62% { clip-path:polygon(0 0,100% 0,100% 100%,0 100%); } 100% { clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%); } }
-.v9-room-transition[data-phase="leaving"] { clip-path:none; animation:v9-room-dissolve .5s ease forwards; }
-@keyframes v9-room-dissolve { from { opacity:1; } to { opacity:0; } }
 
 @media(max-width:680px) {
   .v9-detail-layer > .quick-read-page, .v9-detail-layer > .journal-reader, .v9-detail-layer > .archive__project-detail { inset:12px 10px; border-radius:12px; }

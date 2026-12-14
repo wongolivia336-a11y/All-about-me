@@ -181,11 +181,6 @@
 .archive--v9 .footer-contact svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
 .archive--v9 .footer-links { display: flex; align-items: center; gap: 22px; }
 
-.v9-room-transition { --door-x: 50vw; --door-y: 20vh; position: fixed; z-index: 10000; inset: 0; overflow: hidden; pointer-events: auto; touch-action: none; background: #f8f5ec; clip-path: circle(0 at var(--door-x) var(--door-y)); animation: v9-room-reveal .92s cubic-bezier(.64,0,.18,1) forwards; }
-.v9-room-transition__light { position: absolute; inset: -18%; background: radial-gradient(ellipse at var(--door-x) var(--door-y), #fffef5 0 1.5%, #fbf1d7d9 7%, #f5e3b281 20%, #eef0e3a1 39%, transparent 67%); opacity: 0; transform: scale(.62); animation: v9-room-light .92s cubic-bezier(.18,.7,.22,1) forwards; }
-.v9-room-transition__flash { position: absolute; inset: 0; background: linear-gradient(118deg, transparent 25%, #fffdf0c9 47%, #f2e7ca77 54%, transparent 71%); transform: translateX(-110%); animation: v9-room-flash .75s .12s cubic-bezier(.25,.72,.2,1) both; }
-.v9-room-transition__glyphs { position: absolute; inset: 0; color: #84917b; font: 12px ui-monospace, Consolas, monospace; }
-.v9-room-transition__glyphs i { position: absolute; top: var(--door-y); left: var(--door-x); display: block; font-style: normal; opacity: 0; animation: v9-room-glyph .76s var(--glyph-delay) cubic-bezier(.2,.7,.25,1) both; }
 
 .v9-language-wipe { animation: v9-language-brush-reveal 1.12s cubic-bezier(.2,.72,.22,1) forwards; }
 .v9-language-wipe__wash { background: radial-gradient(ellipse at 18% 24%, #e8eddfd9 0 12%, transparent 44%), radial-gradient(ellipse at 72% 62%, #f1e5d5d4 0 13%, transparent 48%), linear-gradient(112deg, #faf9f4f5 0%, #f5f5eef2 43%, #f8f3f0f2 100%); }
@@ -197,10 +192,6 @@
 
 @keyframes v9-index-dialog-in { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes v9-footer-turn { 0% { transform: rotate(0); } 65% { transform: rotate(390deg) scale(1.04); } 100% { transform: rotate(360deg); } }
-@keyframes v9-room-reveal { 0% { clip-path: circle(0 at var(--door-x) var(--door-y)); } 72% { clip-path: circle(122vmax at var(--door-x) var(--door-y)); } 100% { clip-path: circle(150vmax at var(--door-x) var(--door-y)); } }
-@keyframes v9-room-light { 0% { opacity: 0; transform: scale(.62); } 32% { opacity: 1; } 100% { opacity: .36; transform: scale(1.12); } }
-@keyframes v9-room-flash { 0% { opacity: 0; transform: translateX(-110%); } 30% { opacity: .95; } 100% { opacity: 0; transform: translateX(110%); } }
-@keyframes v9-room-glyph { 0% { opacity: 0; transform: translate(0,0) scale(.7); } 25% { opacity: .7; } 100% { opacity: 0; transform: translate(var(--move-x),var(--move-y)) scale(1.15); } }
 @keyframes v9-language-brush-reveal {
   0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
   18% { clip-path: polygon(0 0, 21% 0, 15% 100%, 0 100%); }
@@ -222,7 +213,6 @@
   .archive--v9 .footer-links { gap: 13px; }
   .v9-sticker-pocket[data-open="true"] { width: min(344px, calc(100vw - 24px)); }
   .v9-sticker-pocket[data-open="true"] .v9-sticker-pocket__tray { max-height: 45svh; }
-  .v9-room-transition__glyphs { font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

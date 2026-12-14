@@ -18,7 +18,7 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 /**
  * A small, app-wide loading coordinator. Callers can track real work or a
  * two-frame visual handoff for a local view switch. The ASCII field holds
- * either one for a short minimum exposure and never shows fake progress.
+ * the actual work and never shows fake progress or adds a minimum wait.
  */
 export function GlobalLoadingProvider({
   children,

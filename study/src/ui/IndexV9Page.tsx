@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -24,7 +23,7 @@ import { CONTACT_EMAIL, GITHUB_USER } from "../data/links";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { ContactLinks } from "./ContactLinks";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { IndexDialog, IndexFooterClover, IndexSectionAction, RoomEntryTransition } from "./IndexV9Interactions";
+import { IndexDialog, IndexFooterClover, IndexSectionAction } from "./IndexV9Interactions";
 import "./IndexV9Interactions.css";
 
 type RootRef = RefObject<HTMLElement | null>;
@@ -1376,8 +1375,6 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const directoryFocusRef = useRef<HTMLElement | null>(null);
   const worksActionRef = useRef<HTMLButtonElement | null>(null);
   const journalActionRef = useRef<HTMLButtonElement | null>(null);
-  const [roomTransition, setRoomTransition] = useState(false);
-  const [roomOrigin, setRoomOrigin] = useState({ x: 0, y: 0 });
   const [chapter, setChapter] = useState("index");
   const [languageHintDismissed, setLanguageHintDismissed] = useState(false);
   const onImageClose = useCallback(() => setImageEntry(null), []);
@@ -1578,13 +1575,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
 
   const scrollTo = (id: string) => onNavigate(id);
   const navItems = [["works", language === "zh" ? "作品" : "Works"], ["journal", language === "zh" ? "手记" : "Journal"], ["experience", language === "zh" ? "实习" : "Experience"], ["education", language === "zh" ? "教育" : "Education"]] as const;
-  const startRoomEntry = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    if (roomTransition) return;
+  const startRoomEntry = () => {
     onRoomPreload();
-    if (reduced) { onRoomOpen(); return; }
-    const bounds = event.currentTarget.getBoundingClientRect();
-    setRoomOrigin({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height - 2 });
-    setRoomTransition(true);
+    onRoomOpen();
   };
   const getSlideIndex = (track: HTMLElement, cards: HTMLElement[]) => {
     if (!cards.length) return 0;
@@ -1761,7 +1754,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
             <a className="nav-logo" href="#index" aria-label="Four Hearts" data-cursor="clover" onClick={(event) => { event.preventDefault(); scrollTo("index"); }}><BrandMark className="nav-mark" /><span className="nav-wordmark"><strong>FOUR<br />HEARTS</strong></span></a>
           </div>
           <nav className="nav-links" aria-label={copy.navigation}>{navItems.map(([id, label]) => <a key={id} href={`#${id}`} className={chapter === id ? "active" : ""} data-cursor="nav" aria-current={chapter === id ? "location" : undefined} onClick={(event) => { event.preventDefault(); scrollTo(id); }}>{label}</a>)}</nav>
-          <div className="nav-right"><LanguageSwitch mode="toggle" className={`v9-language${chapter !== "index" ? " is-away" : ""}${languageHintDismissed ? " has-switched" : ""}`} onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} disabled={roomTransition} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗︎</b></span></button></div>
+          <div className="nav-right"><LanguageSwitch mode="toggle" className={`v9-language${chapter !== "index" ? " is-away" : ""}${languageHintDismissed ? " has-switched" : ""}`} onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗︎</b></span></button></div>
         </div>
       </header>
       <section id="index" className="wrap hero">
@@ -1830,7 +1823,6 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           {journalList.map((article, index) => <li key={article.id}><button type="button" data-cursor="link" onClick={(event) => { directoryReturnRef.current = { kind: "journal", target: event.currentTarget }; setSectionDialog(null); onJournalOpen(article.id, event.currentTarget); }}><span className="v9-journal-index__number">{String(index + 1).padStart(2, "0")}</span><span className="v9-journal-index__text"><strong>{article.title[language]}</strong><small>{article.summary[language]}</small></span><span className="v9-journal-index__arrow" aria-hidden="true">↗︎</span></button></li>)}
         </ol>
       </IndexDialog>
-      {roomTransition && <RoomEntryTransition origin={roomOrigin} label={copy.enterRoom} onStart={onRoomOpen} onFinish={() => setRoomTransition(false)} />}
       {languageWipe && createPortal(
         <div className="v9-language-wipe" data-language={languageWipe} aria-hidden="true" onAnimationEnd={(event) => { if (event.target === event.currentTarget) { if (languageFinishTimerRef.current !== null) window.clearTimeout(languageFinishTimerRef.current); languageFinishTimerRef.current = null; setLanguageWipe(null); } }} onWheel={(event) => event.preventDefault()}>
           <span className="v9-language-wipe__wash" />

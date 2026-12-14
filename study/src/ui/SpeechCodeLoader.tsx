@@ -11,21 +11,17 @@ type SpeechCodeLoaderProps = {
   onReturnToIndex?: () => void;
 };
 
-const exposureMs = 1200;
-const reducedExposureMs = 280;
 const exitMs = 360;
 
 export function SpeechCodeLoader({ active, progress = null, error = null, onRetry, onReturnToIndex }: SpeechCodeLoaderProps) {
   const { language, copy } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<FourHeartsEngine | null>(null);
-  const shownAt = useRef(0);
   const [presented, setPresented] = useState(active);
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     if (!active) return;
-    shownAt.current = performance.now();
     setPresented(true);
     setLeaving(false);
   }, [active]);
@@ -33,16 +29,9 @@ export function SpeechCodeLoader({ active, progress = null, error = null, onRetr
   useEffect(() => {
     if (active || !presented) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const wait = Math.max(
-      0,
-      (reduced ? reducedExposureMs : exposureMs) - (performance.now() - shownAt.current),
-    );
-    const leaveTimer = window.setTimeout(() => setLeaving(true), wait);
-    const hideTimer = window.setTimeout(() => setPresented(false), wait + (reduced ? 0 : exitMs));
-    return () => {
-      window.clearTimeout(leaveTimer);
-      window.clearTimeout(hideTimer);
-    };
+    setLeaving(true);
+    const hideTimer = window.setTimeout(() => setPresented(false), reduced ? 0 : exitMs);
+    return () => window.clearTimeout(hideTimer);
   }, [active, presented]);
 
   useEffect(() => {
