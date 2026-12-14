@@ -320,7 +320,7 @@
 .archive--v9 .thread:after{top:24px;height:3px;background:repeating-linear-gradient(90deg,transparent 0 3px,#8f826d22 3px 4px,transparent 4px 7px);opacity:.55}
 .archive--v9 .thread-clip{position:absolute;z-index:6;top:-32px;left:50%;width:9px;height:19px;border:1px solid #b7ab95;border-radius:4px 4px 5px 5px;background:linear-gradient(90deg,#f7f4ec,#d8d0c2 48%,#fffdf8);box-shadow:0 1px 3px #50473520;transform:translateX(-50%) rotate(var(--clip-angle,-4deg))}
 .archive--v9 .thread-clip:before{content:"";position:absolute;left:3px;bottom:100%;width:1px;height:16px;background:linear-gradient(#b9ad98,#d3c8b5)}
-.archive--v9 .journal-grid:after{content:"";position:absolute;z-index:8;top:34px;right:0;bottom:23px;width:25px;background:linear-gradient(90deg,transparent,#fff);pointer-events:none}
+
 @media(max-width:600px){.archive--v9 .nav-right{gap:9px}.archive--v9 .v9-language .language-switch__toggle{min-width:61px}.archive--v9 .v9-language .language-switch__brush{width:42px;height:22px}.archive--v9 .v9-language .language-switch__hint{right:-5px}.archive--v9 .thread-clip{top:-30px}.archive--v9 .paper-wad{width:82px;height:69px}}
 @media(prefers-reduced-motion:reduce){.archive--v9 .nav-logo .nav-wordmark strong,.archive--v9 .nav-logo .nav-mark path,.archive--v9 .nav-door-art:after,.archive--v9 .paper-wad,.archive--v9 .note .pic,.archive--v9 .note .unfold-content,.v9-language-wipe,.v9-language-wipe__brush{transition:none!important;animation:none!important}.archive--v9 .nav-logo .nav-wordmark strong{background-position:100% 50%}.archive--v9 .paper-wad{transform:translate(-50%,-50%) rotate(var(--wad-angle,-7deg))}}
 
@@ -485,7 +485,7 @@
 /* Round, translucent folders share their construction with the opened archive. */
 .archive--v9 .folder-unit { flex-basis:clamp(200px,23vw,260px); }
 .archive--v9 .folder-btn { height:clamp(175px,18vw,215px)!important; padding:0; border:0; background:transparent; filter:none; }
-.archive--v9 .folder-rail { gap:clamp(44px,8vw,112px)!important; padding-top:48px!important; min-height:335px!important; }
+.archive--v9 .folder-rail { gap:clamp(20px,5vw,92px)!important; padding-top:48px!important; min-height:335px!important; }
 .archive--v9 .folder-caption { top:calc(100% + 12px); font-size:11px; }
 .archive--v9 .experience-rail { min-height:330px!important; }
 .archive--v9 .badge-face { justify-content:flex-start; gap:7px; padding:13px!important; border-radius:10px; background:linear-gradient(145deg,#fffefa,#f2f1ea)!important; box-shadow:inset 0 1px #fff,0 10px 24px #4a504227; }
@@ -506,10 +506,18 @@
 .archive--v9 .cine-dot[aria-current=step]:before { width:20px; background:#64785d; }
 .archive--v9 .cine-dot:hover:before { background:#7f9077; }
 /* Blend each petal without abruptly switching an SVG filter. */
+@media(min-width:601px) and (max-width:800px) {
+  .archive--v9 .folder-unit { flex:0 1 30%; min-width:0; }
+  .archive--v9 .folder-rail { gap:4vw!important; }
+  .archive--v9 .folder-btn { height:clamp(145px,21vw,168px)!important; }
+}
 @media(max-width:600px) {
-  .archive--v9 .folder-unit { flex:0 1 min(42vw,200px); min-width:0; }
+  .archive--v9 .folder-unit { flex:0 0 calc(50% - 8px); max-width:202px; min-width:0; }
   .archive--v9 .folder-btn { height:145px!important; }
-  .archive--v9 .folder-rail { min-height:250px!important; gap:16px!important; padding-top:36px!important; }
+  .archive--v9 #education .folder-rail {
+    flex-wrap:wrap; justify-content:center!important; height:auto; overflow:visible;
+    gap:64px 14px!important; padding-block:36px 40px!important;
+  }
   .archive--v9 .experience-rail { min-height:260px!important; }
   .archive--v9 .cine-bottom .cine-dot { width:39px; height:44px; }
 }
@@ -520,7 +528,6 @@
 
 /* Journal notes are loose paper, not paper balls hanging from invisible clips. */
 .archive--v9 .journal-grid { padding-top:12px; }
-.archive--v9 .journal-grid:after { top:4px; }
 /* The badge and every part of its hanger pivot together at the rail. */
 .archive--v9 .experience-rail { min-height:370px!important; padding-top:49px!important; }
 .archive--v9 .experience-rail:before { display:none!important; }
@@ -661,7 +668,6 @@
 
 @media(pointer:coarse) {
   /* The rail fade was painting a white band across the currently unfolded sheet. */
-  .archive--v9 .journal-grid:after { content:none!important; }
 }
 @media(max-width:460px) {
   .archive--v9 .hero-visual .preview-shape { inset:-26px -8px -62px; width:calc(100% + 16px); height:calc(100% + 88px); }

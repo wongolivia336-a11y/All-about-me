@@ -43,7 +43,7 @@
 .education-detail__eyebrow { margin:0 0 8px; color:#8b9385; font:10px/1.4 var(--font-mono); }
 .education-detail__eyebrow span { padding:0 4px; color:#bbc3b2; }
 .education-detail h2 { margin:0; color:#303a30; font:550 22px/1.25 var(--font-sans,Arial,'Microsoft YaHei',sans-serif); }
-.education-detail__copy > p:last-child { max-width:58ch; margin:9px 0 0; color:#697167; font-size:13px; line-height:1.7; }
+.education-detail__copy > p:nth-of-type(2) { max-width:58ch; margin:9px 0 0; color:#697167; font-size:13px; line-height:1.7; }
 .education-detail__image { flex:0 0 132px; width:132px; height:100px; overflow:hidden; border:1px solid #e9e8de; border-radius:3px; background:#f9faf6; }
 .education-detail__image img { display:block; width:100%; height:100%; object-fit:cover; }
 @keyframes education-folder-tip { 0% { opacity:0; transform:translateY(15px) rotate(-3deg); } 35% { opacity:1; transform:translateY(0) rotate(13deg); } 70% { transform:rotate(10deg); } 100% { opacity:1; transform:rotate(7deg); } }
@@ -71,7 +71,7 @@
   .education-file__lines { gap:4px; padding-top:7px; }
   .education-detail { gap:12px; min-height:0; margin-top:13px; padding:18px 4px; align-items:flex-start; }
   .education-detail h2 { font-size:19px; }
-  .education-detail__copy > p:last-child { font-size:12px; }
+  .education-detail__copy > p:nth-of-type(2) { font-size:12px; }
   .education-detail__image { flex-basis:78px; width:78px; height:72px; }
   @keyframes education-paper-spill-mobile { 0% { opacity:0; transform:translate(var(--spill-mobile-x),-85px) rotate(-14deg) scale(.68); } 55% { opacity:1; transform:translateY(-12px) rotate(calc(var(--paper-tilt) - 3deg)) scale(.98); } 100% { opacity:1; transform:rotate(var(--paper-tilt)) scale(1); } }
 }
@@ -86,8 +86,6 @@
   .education-file__lines { display:none; }
 }
 
-.education-archive__pending { margin:0; padding:9px 24px 0; color:#979b90; font-size:10px; line-height:1.5; }
-@media(max-width:680px) { .education-archive__pending { padding:4px 4px 0; } }
 /* The open desk uses the same rounded, translucent folder as the Index. */
 .education-desk { gap:clamp(24px,4vw,54px); border:0; border-radius:0; background:linear-gradient(180deg,transparent,#f1f1e94d); }
 .education-desk:before { display:none; }
@@ -146,4 +144,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .education-archive__tab-mark::after { transition: none; }
+}
+
+.education-detail__copy > a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; color:#725440; text-underline-offset:4px; }
+@media(max-width:530px) {
+  .education-archive__tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .education-archive .education-archive__tabs button { justify-content:center; padding:4px; line-height:1.25; white-space:normal; }
+  .education-archive__tab-mark { display:none; }
 }

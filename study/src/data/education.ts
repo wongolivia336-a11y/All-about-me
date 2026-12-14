@@ -1,4 +1,4 @@
-export type EducationFolderId = "tongji" | "gamma";
+export type EducationFolderId = "tongji" | "gamma" | "zhenru";
 
 type Localized = { readonly zh: string; readonly en: string };
 
@@ -69,6 +69,34 @@ export const educationFolders: readonly EducationFolder[] = [
         cardMeta: { zh: "概念探索", en: "Concept study" },
         description: { zh: "围绕大学路展开街道空间与智能体的概念探索。", en: "A concept exploration of street space and urban agents around University Road." },
         image: "/visuals/quick-read/education/university-road-agents.png",
+      },
+    ],
+  },
+  {
+    id: "zhenru",
+    title: { zh: "真如寺", en: "Zhenru Temple" },
+    subtitle: { zh: "一殿三时 · 建筑研究", en: "One hall, three eras" },
+    files: [
+      {
+        id: "zhenru-frame",
+        title: { zh: "站在柱子之间", en: "Between columns" },
+        meta: { zh: "大雄宝殿 · 空间观察", en: "Main hall · spatial study" },
+        cardMeta: { zh: "空间观察", en: "Space" },
+        description: {
+          zh: "从殿外看，最先看见屋顶。走进模型，视线被哪根柱子挡住了？把屋面和梁架一层层抬起来，再回到刚才站的地方。",
+          en: "From outside, the roof catches your eye. Step inside the model. Which column blocks your view? Lift the roof and beams away, then return to the same spot.",
+        },
+        image: "/visuals/quick-read/education/zhenru.svg",
+      },
+      {
+        id: "zhenru-evidence",
+        title: { zh: "多出的一层檐", en: "A second eave?" },
+        meta: { zh: "清代重檐说 · 证据与推演", en: "Qing period · a reconstruction hypothesis" },
+        cardMeta: { zh: "史料辨读", en: "Evidence" },
+        description: {
+          zh: "清代的大殿，曾经有过两层檐吗？沿着时间轴来回拨动，试着把三件事分开读。史料记下了什么，照片能看见什么，还有哪些地方只是模型给出的一种可能。",
+          en: "Did the hall once have a second set of eaves? Move along the timeline and compare what the records say, what the photographs show and what the model can only suggest.",
+        },
       },
     ],
   },

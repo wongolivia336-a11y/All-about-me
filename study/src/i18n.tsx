@@ -221,8 +221,8 @@ const translations: Record<Language, Copy> = {
     selectedWorksDescription: "Three starting points across product, inquiry and interaction.",
     allProjectsEyebrow: "The complete index",
     allProjects: "All projects",
-    allProjectsDescription: "Twelve projects across products, research, moving image and playful experiments. Open a project for its notes and available links.",
-    viewAllProjects: "Browse all 12 projects",
+    allProjectsDescription: "Products, research, films and experiments. Open a title for notes, demos and code.",
+    viewAllProjects: "Browse all projects",
     closeProjectArchive: "Close project index",
     aboutPathsLabel: "About and archive entries",
     aboutEyebrow: "A note from the studio",
@@ -398,8 +398,8 @@ const translations: Record<Language, Copy> = {
     selectedWorksDescription: "从产品、研究与交互开始了解我的实践。",
     allProjectsEyebrow: "项目全貌",
     allProjects: "全部项目",
-    allProjectsDescription: "从产品、研究到影像与交互实验，收录十二个项目。点开项目可以继续看简介与现有入口。",
-    viewAllProjects: "浏览全部 12 个项目",
+    allProjectsDescription: "产品、研究、影像和交互实验。点开标题，读简介、试原型或看源码。",
+    viewAllProjects: "浏览全部项目",
     closeProjectArchive: "收起项目索引",
     aboutPathsLabel: "关于与档案入口",
     aboutEyebrow: "来自工作室的一段话",
@@ -619,8 +619,8 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "KNOCK KNOCK", summary: "一个通过光、声音和等待建立关系的陪伴机器人交互原型。", tags: ["交互", "光", "陪伴机器人"] },
   },
   "zhang-zao": {
-    en: { title: "Zhangzao / Two Sides of a Mirror", summary: "A multidimensional text and data visualization study on bringing classical imagery into contemporary experience.", worldSummary: "Data visualization traces classical imagery into contemporary experience.", tags: ["Data visualization", "Research", "Culture"] },
-    zh: { title: "张导 / 镜子的两面", summary: "以数据可视化探索古典意象如何进入现代经验。", worldSummary: "用数据可视化追踪古典意象如何进入现代经验。", tags: ["数据可视化", "研究", "文化"] },
+    en: { title: "Zhang Zao / Two Sides of a Mirror", summary: "A multidimensional text and data visualization study on bringing classical imagery into contemporary experience.", worldSummary: "Data visualization traces classical imagery into contemporary experience.", tags: ["Data visualization", "Research", "Culture"] },
+    zh: { title: "张枣 / 镜子的两面", summary: "以数据可视化探索古典意象如何进入现代经验。", worldSummary: "用数据可视化追踪古典意象如何进入现代经验。", tags: ["数据可视化", "研究", "文化"] },
   },
   qiaopi: {
     en: { title: "A Letter, After It Arrives", summary: "A data narrative tracing overseas remittance letters to a village in Chaoshan.", worldSummary: "Following remittance letters from overseas to a Chaoshan village.", tags: ["Data story", "Archive", "Geography"] },
@@ -631,12 +631,12 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "Peekaboo", summary: "将袁哲生小说《寂寞的游戏》转译为一部影像作品。", tags: ["影像", "文学转译", "视频"] },
   },
   "zhenru-temple": {
-    en: { title: "Zhenru Temple", summary: "A 3D model and interactive-space concept exploring how the temple can extend into an inhabitable digital world.", tags: ["3D modeling", "Interactive space", "Digital world"] },
-    zh: { title: "真如寺", summary: "真如寺的 3D 建模与可交互空间概念，探索寺院空间如何延展为可进入的数字世界。", tags: ["3D 建模", "交互空间", "数字世界"] },
+    en: { title: "Zhenru Temple", summary: "Lift the roof, beams and columns apart. Compare the model to photographs and records to see where the evidence runs out.", tags: ["3D modeling", "Interactive space", "Digital world"] },
+    zh: { title: "真如寺", summary: "拆开真如寺大殿的屋面、梁架和柱网，对照照片与史料，辨认模型里仍待验证的部分。", tags: ["3D 建模", "交互空间", "数字世界"] },
   },
   "so-shaped": {
-    en: { title: "So Shaped", summary: "An independent storefront in progress, bringing product, identity and an online shopping experience together.", tags: ["Independent store", "Brand", "E-commerce"] },
-    zh: { title: "So Shaped", summary: "一个正在构思中的独立站，把产品、品牌与线上购物体验放进同一个小世界。", tags: ["独立站", "品牌", "线上商店"] },
+    en: { title: "Sown & Shaped", summary: "A concept shop that traces everyday objects back to plant materials from Pingdu.", tags: ["Independent store", "Brand", "E-commerce"] },
+    zh: { title: "So Shaped", summary: "一间用植物材料做日用品的概念商店，从平渡的原料讲到手边的器物。", tags: ["独立站", "品牌", "线上商店"] },
   },
   "gama-qgis": {
     en: { title: "Gamma QGIS", summary: "A University Road study combining Grasshopper and street agents to explore the street environment and urban life.", tags: ["University Road", "Grasshopper", "Street agents"] },
@@ -647,8 +647,24 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "glassaha", summary: "围绕雾面玻璃视觉展开的一组前端实验，研究透明、模糊与层次如何回应交互。", tags: ["前端实验", "雾面玻璃", "视觉设计"] },
   },
   "psychologist-cafe": {
-    en: { title: "Psychologist Café", summary: "An existentialist café concept that brings questions of freedom, choice and everyday life into a spatial experience.", tags: ["Existentialism", "Cafe concept", "Space"] },
-    zh: { title: "Psychologist 咖啡馆", summary: "以存在主义为主题的咖啡馆概念，把关于自由、选择与日常的思考放进空间体验。", tags: ["存在主义", "咖啡馆概念", "空间体验"] },
+    en: { title: "Philosopher’s Café", summary: "Photograph your meal for one. As you talk with an AI philosopher, the illustration on the table fills with colour.", tags: ["AI", "Conversation", "Dining"] },
+    zh: { title: "在场 · 哲学家咖啡馆", summary: "拍一张独自吃的饭。和一位 AI 哲学家聊几句，桌上的插画也跟着慢慢上色。", tags: ["AI", "对话", "独食"] },
+  },
+  "a-box-of-days": {
+    en: { title: "A Box of Days", summary: "Unwrap a chocolate on a hand-drawn calendar and leave a few words about your day inside.", tags: ["Calendar", "Drawing", "PWA"] },
+    zh: { title: "一盒日子", summary: "拆开一颗手绘巧克力，把今天的心情写进糖纸里。", tags: ["日历", "手绘", "PWA"] },
+  },
+  "memo-garden": {
+    en: { title: "MEMO Garden", summary: "A walk through the sounds people leave behind. Catch an echo on the street, then record one for the next person.", tags: ["Sound", "Mini program", "Hardware"] },
+    zh: { title: "MEMO Garden · 声景漫游", summary: "在街上捡起一段别人留下的声音，也可以录一句话，留给下一个经过这里的人。", tags: ["声音", "小程序", "硬件"] },
+  },
+  "activity-atlas": {
+    en: { title: "Activity Atlas", summary: "A user research exercise at Tongji. Trace a possible service need back to a simulated event. The data is synthetic and the need is still a hypothesis.", tags: ["User research", "Simulation"] },
+    zh: { title: "行为显微镜", summary: "同济用户研究课上的一次练习。从一条疑似需求倒推触发它的活动。事件由规则模拟生成，需求还得向真实的人求证。", tags: ["用户研究", "活动模拟"] },
+  },
+  "olivia-skills": {
+    en: { title: "Olivia Skills", summary: "A set of reusable instructions for making slides. One draws in loose red lines, another lays out a research graphic.", tags: ["Creative tools", "Editorial design"] },
+    zh: { title: "Olivia Skills", summary: "把做幻灯片时反复用到的办法写成工具。一套留给橘红色的鼠绘涂鸦，一套用来排研究图表。", tags: ["创作工具", "编辑设计"] },
   },
   "film-shelf": {
     en: { title: "Film shelf", summary: "A small shelf for returning to the films of Lynch, Edward Yang and Hou Hsiao-hsien.", tags: ["Cinema", "Film notes", "Room object"] },
@@ -657,6 +673,9 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
 };
 
 const linkLabels: Record<string, Record<Language, string>> = {
+  "报价源码": { en: "Quote code", zh: "报价源码" },
+  "报告原型": { en: "Report demo", zh: "报告原型" },
+  "邀请函": { en: "Invitation", zh: "邀请函" },
   "打开原型": { en: "Open prototype", zh: "打开原型" },
   "打开作品": { en: "View project", zh: "打开作品" },
   "打开研究": { en: "View research", zh: "打开研究" },

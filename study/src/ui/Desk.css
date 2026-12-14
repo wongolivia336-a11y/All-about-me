@@ -96,6 +96,16 @@
 }
 .archive--v9 .desk-print__note svg { display: block; width: 45%; margin: .2em 0 0 -.25em; transition: transform .3s ease; }
 .desk-print__glass, .desk-print__face { transition: fill .26s ease-in-out; }
+.desk-stamp, .desk-strike { opacity:0; pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .desk-print[data-peek] .desk-print__glass { fill:#f9db91; }
+  .desk-print[data-peek] .desk-print__face { opacity:0; }
+  .desk-stamp { transform:translateY(2px); transition:opacity .09s, transform .18s cubic-bezier(.2,.85,.35,1.45); }
+  .desk-print[data-peek="cup"] .desk-stamp--cup,
+  .desk-print[data-peek="books"] .desk-stamp--books,
+  .desk-print[data-peek="keys"] :is(.desk-stamp--keys,.desk-strike) { opacity:1; transform:none; }
+  .desk-print[data-peek="cup"] .desk-steam { animation:lift-steam 1.6s ease-in-out infinite; }
+}
 .desk-print:is(:hover,:focus-visible,:active) .desk-print__glass { fill: #f9db91; }
 .desk-print:is(:hover,:focus-visible,:active) .desk-print__face { fill: #34372f; }
 .archive--v9 .desk-print:is(:hover,:focus-visible) .desk-print__note svg { transform: translate(-5px,4px); }

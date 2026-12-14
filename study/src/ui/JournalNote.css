@@ -10,7 +10,6 @@
   padding: 14px 6px 22px;
   scroll-padding-inline: 6px;
 }
-.archive--v9 .journal-grid::after { content:none; }
 .archive--v9 .journal-grid .note {
   --paper-open:0;
   --tilt:-8deg;
@@ -54,12 +53,12 @@
 }
 /* Let the wrinkled edge travel just ahead of the printed title. */
 .note-ruffle {
-  --seam:calc(67% - var(--unroll) * 53%);
+  --seam:calc(68% - var(--unroll) * 54%);
   position:absolute; inset:0; z-index:2;
-  mask-image:linear-gradient(black calc(var(--seam) - 6%), transparent var(--seam));
+  mask-image:linear-gradient(black calc(var(--seam) - 13%), transparent var(--seam));
 }
 .note-fibre {
-  width:100%; aspect-ratio:1; top:calc(46% - 10% * var(--unroll)); left:0;
+  width:100%; aspect-ratio:1; top:calc(49% - 13% * var(--unroll)); left:0;
   translate:0 -50%;
   rotate:calc(var(--tilt) * var(--cut));
   filter:drop-shadow(0 5px 2px #543b2628);
@@ -96,11 +95,18 @@
   --remain:calc(1 - var(--unroll));
   --bottom:calc(56% * var(--remain));
   transform:translateY(var(--bottom)) rotateX(calc(7deg * var(--remain))) rotateY(calc(-6deg * var(--remain)));
-  --lip:calc(5.5% * var(--remain));
-  clip-path:polygon(0 var(--lip),20% calc(var(--lip) * .84),32% calc(var(--lip) * .45),44% 0,61% 0,77% calc(var(--lip) * .81),100% var(--lip),100% calc(100% - var(--bottom) - var(--dogear)),calc(100% - var(--dogear)) calc(100% - var(--bottom)),68% calc(100% - var(--bottom) - 1% * var(--remain)),35% calc(100% - var(--bottom)),0 calc(100% - var(--bottom) - 1.3% * var(--remain)));
+  --lip:calc(13% * var(--remain));
+  clip-path:polygon(0 var(--lip),13% calc(var(--lip) * .85),17% calc(var(--lip) * .59),27% calc(var(--lip) * .55),40% 0,61% 0,70% calc(var(--lip) * .47),83% calc(var(--lip) * .55),88% calc(var(--lip) * .87),100% var(--lip),100% calc(100% - var(--bottom) - var(--dogear)),calc(100% - var(--dogear)) calc(100% - var(--bottom)),68% calc(100% - var(--bottom) - 1% * var(--remain)),35% calc(100% - var(--bottom)),0 calc(100% - var(--bottom) - 1.3% * var(--remain)));
   isolation:isolate;
 }
 .note:nth-child(even) .note-letter { background-size:436% 148%; background-position:98.8% 50%; }
+.note-letter::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse 43% 11% at 50% 5%,#5335166b,transparent),
+    conic-gradient(from 118deg at 52% 2%,transparent 23deg,#65442425 29deg,#fffcdf77 34deg,transparent 44deg 77deg,#57351622 82deg,transparent 89deg);
+  mask-image:linear-gradient(#000,transparent 21%);
+  opacity:var(--remain);
+}
 .note-letter::before {
   content:""; position:absolute; inset:0;
   background:linear-gradient(111deg,#48382230,#fff9 23%,transparent 47%,#73533a59 49%,#fff6 53%,transparent 75%);
@@ -115,7 +121,7 @@
   opacity:var(--fold);
 }
 .note-print {
-  display:flex; position:absolute; inset:12% 11% 11%;
+  display:flex; position:absolute; inset:calc(12% + 2% * var(--remain)) 11% 11%;
   flex-direction:column; align-items:flex-start; justify-content:space-between;
   opacity:calc(1 - .1 * min(var(--loose),var(--fold)));
   text-align:left; color:#39352d; mix-blend-mode:multiply;

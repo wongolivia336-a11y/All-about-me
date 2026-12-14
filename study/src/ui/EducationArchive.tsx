@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { educationFolders, type EducationFolderId } from "../data/education";
+import { library } from "../data/library";
 import { PaperFolder } from "./PaperFolder";
 import "./EducationArchive.css";
 
@@ -9,6 +10,7 @@ export function EducationArchive({ language, initialFolder }: { language: "zh" |
   const detailRef = useRef<HTMLElement | null>(null);
   const folder = educationFolders.find((item) => item.id === folderId) ?? educationFolders[0];
   const file = folder.files[fileIndex] ?? folder.files[0];
+  const model = folder.id === "zhenru" ? library.find(item => item.id === "zhenru-temple")?.links[0] : undefined;
   const zh = language === "zh";
 
   const chooseFolder = (id: EducationFolderId) => {
@@ -30,7 +32,7 @@ export function EducationArchive({ language, initialFolder }: { language: "zh" |
     <div className="quick-read-page__content quick-read-page__content--education education-archive">
       <div className="quick-read-page__intro education-archive__intro">
         <p className="quick-read-page__eyebrow">02 / {zh ? "教育与研究" : "EDUCATION & RESEARCH"}</p>
-        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "课桌上的两个文件夹" : "Two folders from my desk"}</h1>
+        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "课桌上的文件夹" : "Folders from my desk"}</h1>
         <p>{zh ? "选个文件夹，再抽一张出来读。" : "Choose a folder, then pick out a sheet."}</p>
       </div>
 
@@ -63,10 +65,10 @@ export function EducationArchive({ language, initialFolder }: { language: "zh" |
           <p className="education-detail__eyebrow">{folder.title[language]} <span aria-hidden="true">/</span> {file.meta[language]}</p>
           <h2>{file.title[language]}</h2>
           <p>{file.description[language]}</p>
+          {model && <a href={model.url} target="_blank" rel="noreferrer">{zh ? "走进大殿" : "Explore the hall"} ↗</a>}
         </div>
         {file.image && <div className="education-detail__image"><img src={file.image} alt="" loading="lazy" decoding="async" /></div>}
       </article>
-      <p className="education-archive__pending">{zh ? "论文与调研 · 题目与材料待补充" : "Papers & field notes · title and materials to come"}</p>
     </div>
   );
 }

@@ -2,15 +2,49 @@ import { useRef, type PointerEvent } from "react";
 import { DESK_FACE } from "../brand/deskFace";
 import { useLanguage } from "../i18n";
 
+// Small stamps on the CRT, in its own pixel grid.
+const STAMPS = {
+  cup: "M2 2h4v1h1v1h2V3h1V2h4v1h1v1h1v4h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H5v-1H4v-1H3v-1H2V9H1V8H0V4h1V3h1Z",
+  keys: "M4 3h4V2h4V1h3v10h-1v1h-3v-1h-1V9h1V8h2V4h-3v1H6v7H5v1H2v-1H1v-2h1V9h2Z",
+  books: "M0 2h5v1h2v1h2V3h2V2h5v10h-5v1H9v1H7v-1H5v-1H0Zm2 2v6h3v1h2V6H6V5H5V4Zm12 0h-3v1h-1v1H9v5h2v-1h3Z",
+} as const;
+
 // Keep motion outside the paper filter. Only the little pixel face needs
 // repainting as the pointer crosses the desk.
 export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<HTMLButtonElement>; prepare: () => void }) {
   const { language, copy } = useLanguage();
   const face = useRef<SVGGElement>(null);
+  const key = useRef<SVGRectElement>(null);
+  const clear = (event: PointerEvent<HTMLButtonElement>) => {
+    delete event.currentTarget.dataset.peek;
+    face.current?.style.removeProperty("transform");
+  };
   const look = (event: PointerEvent<HTMLButtonElement>) => {
     const pixels = face.current;
-    if (event.pointerType !== "mouse" || !pixels || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
+    if (!event.isPrimary || !pixels || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const desk = event.currentTarget;
+    const bounds = desk.getBoundingClientRect();
+    const px = (event.clientX - bounds.left) / bounds.width * 550;
+    const py = (event.clientY - bounds.top) / bounds.height * 360;
+    // Invert the keyboard's drawing matrix to land on the same printed
+    // key at all responsive sizes. No separate click targets inside the door.
+    const row = (py - 252 - .155 * (px - 151)) / .835;
+    const col = px - 151 + row;
+    let peek: keyof typeof STAMPS | undefined;
+    if (px > 33 && px < 142 && py > 143 && py < 257) peek = "cup";
+    else if (px >= 392 && px <= 492 && py >= 163 && py <= 263) peek = "books";
+    else if (key.current && col >= 10 && col < 198 && row >= 8 && row < 56) {
+      peek = "keys";
+      const space = row > 43 && col >= 54 && col < 130;
+      key.current.setAttribute("x", String(space ? 54 : Math.min(183, Math.floor(col / 13) * 13 + 1)));
+      key.current.setAttribute("y", String(space ? 44 : Math.floor(row / 11) * 11 + 1));
+      key.current.setAttribute("width", space ? "76" : "10");
+    }
+    if (peek !== desk.dataset.peek) {
+      if (peek) desk.dataset.peek = peek;
+      else delete desk.dataset.peek;
+    }
+    if (event.pointerType === "touch") return;
     const x = Math.round((event.clientX - bounds.left) / bounds.width * 6 - 2.6);
     const y = Math.round((event.clientY - bounds.top) / bounds.height * 4 - 1.4);
     const gaze = "translate(" + x * 2.6 + "px," + y * 2.1 + "px)";
@@ -19,7 +53,8 @@ export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<H
   return (
     <button type="button" className="desk-print" aria-label={copy.enterRoom}
       onClick={enter} onPointerEnter={e => { if (e.pointerType !== "touch") prepare(); }}
-      onPointerMove={look} onPointerLeave={() => face.current?.style.removeProperty("transform")} onFocus={prepare}>
+      onPointerDown={look} onPointerMove={look} onPointerUp={event => { if (event.pointerType !== "mouse") clear(event); }}
+      onPointerLeave={clear} onPointerCancel={clear} onFocus={prepare}>
       <svg viewBox="0 0 550 360" fill="none" aria-hidden="true">
         <defs>
           <pattern id="desk-dot" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
@@ -84,7 +119,13 @@ export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<H
           <path d="m124 50-16-15m22-1-3-16m-12 47-20-2" stroke="#d6a142" strokeWidth="4.5" />
           <path d="M448 90q-2 16-14 17 12 0 14 15 0-13 13-17-14-1-13-15zm26 35q-1 9-8 10 7 0 8 9 0-8 8-10-8 0-8-9z" fill="#f5d390" strokeWidth="2" />
         </g>
+        <g transform="matrix(1 .155 -1 .68 151 252)">
+          <rect ref={key} className="desk-strike" height="8" rx="1" fill="#d99672" stroke="#5a3c2e" />
+        </g>
         <g transform="matrix(1 .113 -.018 1 178 78)">
+          <g transform="translate(29 14) scale(3.6)" fill="#34372f" fillRule="evenodd">
+            {Object.entries(STAMPS).map(([name, d]) => <path key={name} className={`desk-stamp desk-stamp--${name}`} d={d} />)}
+          </g>
           <g ref={face} className="desk-print__face" fill="#eaf3d8">
             {DESK_FACE.map((row, y) => [...row].map((pixel, x) =>
               pixel === "#" && <rect key={x + "-" + y} x={29 + x * 3.6} y={15 + y * 3.6} width="3.9" height="3.9"

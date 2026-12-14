@@ -1,7 +1,7 @@
 import { useId, useState, type KeyboardEvent, type Ref } from "react";
 import { tactileFeedback } from "../interaction/tactile";
 import { useLanguage } from "../i18n";
-import { LanyardConnector, LanyardRail } from "./LanyardHardware";
+import { LanyardConnector, LanyardPin } from "./LanyardHardware";
 import { useLanyardMotion } from "./useLanyardMotion";
 import "./IndexLanyard.css";
 
@@ -51,7 +51,7 @@ export function LanyardBadge({ item, language, flipped, turn, onOpen, onFocus, o
   };
   return (
     <div className="fh-lanyard" data-mode={onOpen ? "index" : "reader"} onKeyDown={keyDown}>
-      <LanyardRail />
+      <LanyardPin />
       <div ref={hanger} className="fh-lanyard__pivot" data-back={flipped}>
         <LanyardConnector />
         {!reducedMotion && (
@@ -94,6 +94,40 @@ export function LanyardBadge({ item, language, flipped, turn, onOpen, onFocus, o
   );
 }
 
+function BioAZNotes({ zh }: { zh: boolean }) {
+  return (
+    <aside className="fh-bioaz-notes" aria-label={zh ? "BioAZ 设计手记" : "BioAZ design notes"}>
+      <div className="fh-bioaz-project">
+        <span className="fh-bioaz-heading">
+          {zh ? "同一个项目" : "One project"}
+          <svg viewBox="0 0 120 38" aria-hidden="true">
+            <path d="M98 6C70 1 7 5 5 21S108 41 115 19C118 8 88 4 69 4" />
+          </svg>
+        </span>
+        <svg className="fh-bioaz-branches" viewBox="0 0 150 34" aria-hidden="true">
+          <path d="M75 1Q74 19 76 31M75 9Q33 9 21 30M74 9Q115 6 129 30" />
+          <path d="M20 23L21 31L29 28M71 26L76 32L80 25M121 27L130 31L129 23" />
+        </svg>
+        <div className="fh-bioaz-tasks">
+          <span>{zh ? "报价" : "Quote"}</span>
+          <span>{zh ? "报告" : "Report"}</span>
+          <span>{zh ? "审核" : "Review"}</span>
+        </div>
+      </div>
+      <div className="fh-bioaz-review">
+        <span className="fh-bioaz-heading">
+          {zh ? "谁来点确认？" : "Who signs off?"}
+          <svg viewBox="0 0 124 9" aria-hidden="true">
+            <path d="M3 6Q59 0 121 4Q92 4 70 7" />
+          </svg>
+        </span>
+        <span>{zh ? "AI 起草报告，" : "AI drafts the report."}</span>
+        <span>{zh ? "交由专家复核。" : "Experts review it."}</span>
+      </div>
+    </aside>
+  );
+}
+
 export function IndexLanyard({ onOpen }: { onOpen: () => void }) {
   const { language, copy } = useLanguage();
   const [back, setBack] = useState(false);
@@ -107,6 +141,7 @@ export function IndexLanyard({ onOpen }: { onOpen: () => void }) {
   return (
     <div className="record-content fh-lanyard-index">
       <LanyardBadge item={item} language={language} flipped={back} turn={() => setBack(value => !value)} onOpen={onOpen} />
+      <BioAZNotes zh={language === "zh"} />
     </div>
   );
 }

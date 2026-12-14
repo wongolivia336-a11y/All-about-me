@@ -1,8 +1,8 @@
 import "./LanyardHardware.css";
 
 /** Decorative parts shared by the Index badge and its opened archive. */
-export function LanyardRail() {
-  return <span className="lanyard-rail" aria-hidden="true"><span className="lanyard-rail__mount lanyard-rail__mount--left" /><span className="lanyard-rail__mount lanyard-rail__mount--right" /><span className="lanyard-rail__bar" /></span>;
+export function LanyardPin() {
+  return <span className="lanyard-pin" aria-hidden="true" />;
 }
 
 export function LanyardConnector() {

@@ -1,9 +1,10 @@
 .speech-loader {
-  --loader-paper: #fff;
+  --loader-paper: #fffefa;
   --loader-ink: #202320;
   --loader-muted: #59615c;
   --loader-line: #e2e5e2;
-  --loader-accent: #647b87;
+  --loader-accent: #627d55;
+  --loader-type: linear-gradient(to right, #627d55 0 25%, #b65d70 25% 50%, #4f719a 50% 75%, #b57c2a 75%);
   position: fixed;
   z-index: 40;
   inset: 0;
@@ -46,12 +47,11 @@
 .speech-loader__topline {
   min-height: 34px;
   padding-bottom: 15px;
-  border-bottom: 1px solid var(--loader-line);
 }
 
 .speech-loader__topline strong {
-  font: 600 14px/1 var(--font-sans, system-ui, sans-serif);
-  letter-spacing: -.025em;
+  font: 700 16px/1 var(--font-sans, system-ui, sans-serif);
+  letter-spacing: -.05em;
 }
 
 .speech-loader__topline strong span {
@@ -60,10 +60,7 @@
 
 .speech-loader__state {
   color: var(--loader-muted);
-  font-size: 10px;
-  line-height: 1;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font: 600 15px/1.3 var(--desk-script, var(--font-sans, sans-serif));
 }
 
 .speech-loader__state::before {
@@ -71,7 +68,7 @@
   width: 6px;
   height: 6px;
   margin: 0 8px 1px 0;
-  border: 1px solid currentColor;
+  background: var(--loader-accent);
   border-radius: 50%;
   content: "";
   animation: loader-state-pulse 1.5s ease-in-out infinite;
@@ -94,7 +91,7 @@
 }
 
 .speech-loader__footer {
-  justify-content: flex-end;
+  justify-content: center;
   min-height: 30px;
   padding-top: 16px;
 }
@@ -118,8 +115,9 @@
 .speech-loader__track {
   position: relative;
   display: block;
-  width: 112px;
-  height: 2px;
+  width: clamp(140px, 20vw, 260px);
+  height: 3px;
+  border-radius: 2px;
   overflow: hidden;
   background: var(--loader-line);
 }
@@ -128,7 +126,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 34%;
-  background: var(--loader-accent);
+  background: var(--loader-type);
   content: "";
   animation: loader-indeterminate 1.8s ease-in-out infinite;
 }
@@ -137,7 +135,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   display: block;
-  background: var(--loader-accent);
+  background: var(--loader-type);
 }
 
 .speech-loader__track[aria-valuenow]::before {
@@ -176,8 +174,8 @@
 }
 
 @keyframes loader-indeterminate {
-  from { transform: translateX(-120px); }
-  to { transform: translateX(112px); }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
 }
 
 @keyframes loader-state-pulse {
@@ -199,7 +197,7 @@
   }
 
   .speech-loader__track {
-    width: 96px;
+    width: 144px;
   }
 
   .speech-loader__error {

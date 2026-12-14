@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "../i18n";
 import { tactileFeedback } from "../interaction/tactile";
 import type { ArchiveEntry } from "../data/library";
 import "./WorkReel.css";
 
-// One shared vanishing point per plate. Twelve facets are cut from the same
-// transparent print, so the image never changes between adjacent slices.
-const facets = Array.from({ length: 12 }, (_, i) => i);
+// A single registered print stays still beneath the lens. Only a deliberate
+// drag or swipe bends the sheet, never the pointer crossing a card boundary.
 export function BentPrint({ src }: { src: string }) {
-  return <span className="print-arc" aria-hidden="true" style={{ "--art": 'url("' + src + '")' } as CSSProperties}>
-    {facets.map(i => <span key={i} style={{ "--facet": i } as CSSProperties} />)}
+  return <span className="print-arc" aria-hidden="true">
+    <img src={src} alt="" loading="lazy" draggable={false} decoding="async"
+      onLoad={({ currentTarget: image }) => {
+        image.closest<HTMLElement>(".photo")?.style.setProperty("--print-ratio", String(image.naturalWidth / image.naturalHeight));
+      }} />
   </span>;
 }
 

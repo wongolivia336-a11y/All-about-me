@@ -13,6 +13,7 @@ import type { EducationFolderId } from "../data/education";
 import { projectText, themeText, useLanguage } from "../i18n";
 import { ContactLinks } from "./ContactLinks";
 import { LeafWorld as LeafCanvas, type ThemeSelectionSource } from "./LeafWorld";
+import { ProjectStamp } from "./ProjectStamp";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { QuickReadPage } from "./QuickReadPage";
 import { JournalSection } from "./journal/JournalSection";
@@ -102,6 +103,8 @@ function ProjectCard({
         <span ref={visualRef} className="project-card__visual">
           {entry.cover ? (
             <img src={entry.cover} alt="" width="1800" height="630" loading="lazy" decoding="async" />
+          ) : entry.desktopIcon ? (
+            <ProjectStamp entry={entry} />
           ) : (
             <span className="project-card__fallback" aria-label={copy.noPublicCover}>
               <span>{definition.label}</span>
@@ -269,6 +272,8 @@ export function ProjectDetail({
               height="1000"
             />
           </figure>
+        ) : entry.desktopIcon ? (
+          <ProjectStamp entry={entry} />
         ) : (
           <div className="archive__project-cover archive__project-cover--empty" aria-label={copy.noPublicCover}>
             <span>{definition.label}</span>
