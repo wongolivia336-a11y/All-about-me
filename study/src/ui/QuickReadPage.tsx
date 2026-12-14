@@ -169,6 +169,7 @@ function WorkPage({ language, entries, onProjectOpen }: {
               data-project-entry={selectedEntry.id}
               data-project-context="quick-read"
               onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
                 const rect = event.currentTarget.getBoundingClientRect();
                 onProjectOpen(selectedEntry, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
               }}

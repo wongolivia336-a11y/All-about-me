@@ -1,3 +1,4 @@
+import { useCompactRoom } from "../interaction/useCompactRoom";
 import { Bloom, EffectComposer, N8AO, Noise, SMAA, Vignette } from "@react-three/postprocessing";
 import { usePostFXLighting } from "../interaction/studyStore";
 import { sceneDebug } from "./debug";
@@ -16,6 +17,7 @@ import { sceneDebug } from "./debug";
  * whole walls.
  */
 export function PostFX() {
+  const compact = useCompactRoom();
   const { isNight, effectiveBrightness } = usePostFXLighting();
   // Time of day establishes the spatial mood. The dimmer only adds a subtle
   // local response, so a daytime task light cannot accidentally turn the
@@ -33,7 +35,7 @@ export function PostFX() {
         aoRadius={0.35}
         distanceFalloff={0.6}
         intensity={aoIntensity}
-        quality="medium"
+        quality={compact ? "low" : "medium"}
         color="#2a2018"
         halfRes
       />}
@@ -42,15 +44,15 @@ export function PostFX() {
         A threshold of 1 therefore gives it a private, warm bloom without
         making whiteboards, windows or interface textures haze over.
       */}
-      {sceneDebug.bloomEnabled && <Bloom
+      {!compact && sceneDebug.bloomEnabled && <Bloom
         intensity={bloomIntensity}
         luminanceThreshold={1}
         luminanceSmoothing={0.16}
         mipmapBlur
       />}
-      <Noise opacity={grainOpacity} />
+      {!compact && <Noise opacity={grainOpacity} />}
       {sceneDebug.vignetteEnabled && <Vignette offset={0.28} darkness={vignetteDarkness} />}
-      {sceneDebug.smaaEnabled && <SMAA />}
+      {!compact && sceneDebug.smaaEnabled && <SMAA />}
     </EffectComposer>
   );
 }

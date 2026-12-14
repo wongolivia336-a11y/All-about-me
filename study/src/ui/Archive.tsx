@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import {
-  library,
+  visibleEntries,
+  featuredEntries,
+  allProjectEntries,
   type ArchiveEntry,
   type ThemeId,
 } from "../data/library";
@@ -36,16 +38,6 @@ interface ArchiveProps {
   onRoomPreload?: () => void;
   roomEntryRef?: RefObject<HTMLButtonElement | null>;
 }
-const visibleEntries = library.filter(
-  (entry) => entry.status === "published" || entry.status === "prototype",
-);
-
-const featuredEntries = visibleEntries
-  .filter((entry) => entry.featured)
-  .sort((a, b) => (a.featuredOrder ?? 99) - (b.featuredOrder ?? 99));
-const allProjectEntries = visibleEntries
-  .filter((entry) => entry.portfolioOrder !== undefined)
-  .sort((a, b) => (a.portfolioOrder ?? 99) - (b.portfolioOrder ?? 99));
 
 function ProjectCard({
   entry,
@@ -179,7 +171,7 @@ function ProjectIndexItem({
   );
 }
 
-function ProjectDetail({
+export function ProjectDetail({
   entry,
   detailRef,
   onBack,
@@ -330,7 +322,7 @@ export function Archive({
   const projectReturnScrollTop = useRef<number | null>(null);
   const projectReturnFocusTop = useRef<number | null>(null);
   const indexProjectBackdrop = useRef(!initialFocused && !showThemeArchive);
-  const projectFromQuickRead = useRef(false);
+  const [projectReader, setProjectReader] = useState<QuickReadPageId>();
   const previousProjectId = useRef(selectedProjectId);
   const previousJournalId = useRef(journalId);
   const journalReturnFocus = useRef<HTMLElement | null>(null);
@@ -347,9 +339,10 @@ export function Archive({
     if (!container || !target) return;
     // The archive is the scroll root; window.scrollTo/scrollIntoView can leave
     // this nested scroll position unchanged after fixed overlay transitions.
-    const destination = id === "top"
+    const navHeight = container.querySelector<HTMLElement>(".nav")?.offsetHeight ?? 96;
+    const destination = id === "top" || id === "index"
       ? 0
-      : container.scrollTop + target.getBoundingClientRect().top - container.getBoundingClientRect().top - 96;
+      : container.scrollTop + target.getBoundingClientRect().top - container.getBoundingClientRect().top - navHeight;
     container.scrollTo({
       top: Math.max(0, destination),
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
@@ -445,7 +438,7 @@ export function Archive({
     closeProjectTimer.current = window.setTimeout(() => {
       setSelectedProjectId(undefined);
       closeProjectTimer.current = null;
-    }, reducedMotion ? 0 : 420);
+    }, reducedMotion ? 0 : 210);
   }, [projectId]);
 
   const selectedProject = selectedProjectId
@@ -453,17 +446,17 @@ export function Archive({
     : undefined;
   const journalArticle = getJournalArticle(journalId);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (journalId) {
       previousJournalId.current = journalId;
       return;
     }
     if (!previousJournalId.current) return;
     previousJournalId.current = undefined;
+    if (journalReturnScrollTop.current !== null) {
+      archiveRef.current?.scrollTo({ top: journalReturnScrollTop.current, behavior: "instant" });
+    }
     const frame = requestAnimationFrame(() => {
-      if (journalReturnScrollTop.current !== null && archiveRef.current) {
-        archiveRef.current.scrollTop = journalReturnScrollTop.current;
-      }
       const target = journalReturnFocus.current?.isConnected
         ? journalReturnFocus.current
         : archiveRef.current?.querySelector<HTMLElement>("#journal-title");
@@ -490,7 +483,7 @@ export function Archive({
     return () => cancelAnimationFrame(frame);
   }, [selectedProject]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (selectedProject) {
       const frame = requestAnimationFrame(() => {
         detailRef.current?.focus({ preventScroll: true });
@@ -501,16 +494,17 @@ export function Archive({
 
     if (!previousProjectId.current) return;
 
+    // A history traversal to #index can reposition the underlying scrollport.
+    // Restore it before the first uncovered frame. The reader owns its own scroll.
+    const quickReadReturn = Boolean(projectReader);
+    const scrollRoot = quickReadReturn
+      ? document.querySelector<HTMLElement>(".quick-read-page")
+      : archiveRef.current;
+    if (projectReturnScrollTop.current !== null) {
+      scrollRoot?.scrollTo({ top: projectReturnScrollTop.current, behavior: "instant" });
+    }
     let followupFrame: number | null = null;
     const restoreProjectContext = () => {
-      if (projectReturnScrollTop.current !== null && archiveRef.current) {
-        archiveRef.current.scrollTop = projectReturnScrollTop.current;
-      }
-      const quickReadReturn = projectReturnTarget.current?.context === "quick-read";
-      if (quickReadReturn && projectReturnScrollTop.current !== null) {
-        const quickReadPage = document.querySelector<HTMLElement>(".quick-read-page");
-        if (quickReadPage) quickReadPage.scrollTop = projectReturnScrollTop.current;
-      }
       const target = projectReturnFocus.current?.isConnected
         ? projectReturnFocus.current
         : projectReturnTarget.current
@@ -519,7 +513,7 @@ export function Archive({
             )
           : null;
       if (!quickReadReturn && target && archiveRef.current && projectReturnFocusTop.current !== null) {
-        archiveRef.current.scrollTop += target.getBoundingClientRect().top - projectReturnFocusTop.current;
+        archiveRef.current.scrollBy({ top: target.getBoundingClientRect().top - projectReturnFocusTop.current, behavior: "instant" });
       }
       (target ?? archiveRef.current?.querySelector<HTMLElement>("#worlds"))?.focus({ preventScroll: true });
       projectReturnFocus.current = null;
@@ -535,7 +529,7 @@ export function Archive({
       cancelAnimationFrame(frame);
       if (followupFrame !== null) cancelAnimationFrame(followupFrame);
     };
-  }, [selectedProject, selectedProjectId]);
+  }, [projectReader, selectedProject, selectedProjectId]);
 
   useEffect(() => {
     if (!active) return;
@@ -562,7 +556,7 @@ export function Archive({
 
   const openProject = (entry: ArchiveEntry, origin?: ThemeZoomOrigin) => {
     indexProjectBackdrop.current = viewMode !== "focused" && !showThemeArchive;
-    projectFromQuickRead.current = Boolean(quickReadId);
+    setProjectReader(quickReadId);
     if (closeProjectTimer.current !== null) window.clearTimeout(closeProjectTimer.current);
     previousRouteProjectId.current = projectId;
     const activeElement = document.activeElement;
@@ -596,9 +590,12 @@ export function Archive({
       setSelectedProjectId(undefined);
       onProjectClose(activeTheme);
       closeProjectTimer.current = null;
-    }, reducedMotion ? 0 : 420);
+    }, reducedMotion ? 0 : 210);
   };
 
+  // Keep the selected poster and its own scrollport alive underneath the project
+  // until both the close animation and history traversal have finished.
+  const reader = quickReadId ?? (projectId || selectedProject ? projectReader : undefined);
   const keepIndexBehindProject = indexProjectBackdrop.current && Boolean(selectedProject || projectId || (projectTransition === "exiting" && !initialFocused));
   const worldFocused = (viewMode === "focused" || showThemeArchive) && !keepIndexBehindProject;
 
@@ -609,8 +606,8 @@ export function Archive({
         className={worldFocused ? "archive" : "archive archive--v9"}
         data-zoom={selectedProject ? "project" : worldFocused ? "world" : "index"}
         aria-label={copy.archiveAria}
-        aria-hidden={Boolean(selectedProject || quickReadId || journalId)}
-        inert={Boolean(selectedProject || quickReadId || journalId)}
+        aria-hidden={Boolean(selectedProject || reader || journalId)}
+        inert={Boolean(selectedProject || reader || journalId)}
       >
         {worldFocused ? (
         <div className="archive__shell">
@@ -807,7 +804,7 @@ export function Archive({
         ) : (
           <IndexV9Page
             rootRef={archiveRef}
-            active={active && !selectedProject && !quickReadId && !journalId}
+            active={active && !selectedProject && !reader && !journalId}
             featuredEntries={featuredEntries}
             allProjectEntries={allProjectEntries}
             allProjects={(
@@ -834,10 +831,10 @@ export function Archive({
           />
         )}
       </main>
-      {quickReadId && (
-        <div className={!worldFocused ? "v9-detail-layer" : undefined} aria-hidden={selectedProject ? true : undefined} inert={Boolean(selectedProject)} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) onQuickReadClose(); }}>
+      {reader && (
+        <div className={!worldFocused ? "v9-detail-layer" : undefined} style={{ visibility: selectedProject ? "hidden" : undefined }} aria-hidden={selectedProject ? true : undefined} inert={Boolean(selectedProject)} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) onQuickReadClose(); }}>
           <QuickReadPage
-            pageId={quickReadId}
+            pageId={reader}
             educationFolder={educationFolder}
             backLabel={!worldFocused ? (language === "zh" ? "返回首页" : "Back to Index") : undefined}
             entries={featuredEntries}
@@ -862,7 +859,7 @@ export function Archive({
             entry={selectedProject}
             detailRef={detailRef}
             onBack={closeProject}
-            backLabel={!worldFocused ? (projectFromQuickRead.current ? (language === "zh" ? "返回快速阅读" : "Back to Quick Read") : (language === "zh" ? "返回首页" : "Back to Index")) : undefined}
+            backLabel={!worldFocused ? (projectReader ? (language === "zh" ? "返回快速阅读" : "Back to Quick Read") : (language === "zh" ? "返回首页" : "Back to Index")) : undefined}
             transition={projectTransition}
             origin={projectOrigin}
           />

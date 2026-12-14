@@ -1,3 +1,4 @@
+import { useCompactRoom } from "../interaction/useCompactRoom";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 
 interface StudioProps {
@@ -6,6 +7,8 @@ interface StudioProps {
 
 /** Soft, directional daylight tuned to the approved Chisel room study. */
 export function Studio({ isNight }: StudioProps) {
+  const compact = useCompactRoom();
+  const shadowSize = compact ? 1024 : 2048;
   const daylight = isNight ? 0.16 : 1;
   const environment = isNight ? 0.22 : 1;
 
@@ -19,7 +22,7 @@ export function Studio({ isNight }: StudioProps) {
         position={[-4.2, 7.4, 3.2]}
         intensity={2.7 * daylight}
         color="#fff1d9"
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[shadowSize, shadowSize]}
         shadow-bias={-0.00035}
         shadow-normalBias={0.018}
         shadow-camera-near={0.1}
@@ -36,7 +39,7 @@ export function Studio({ isNight }: StudioProps) {
         color="#d5e5ee"
       />
 
-      <Environment key={isNight ? "night" : "day"} resolution={256} frames={1}>
+      <Environment key={isNight ? "night" : "day"} resolution={compact ? 128 : 256} frames={1}>
         <Lightformer
           form="rect"
           intensity={2.8 * environment}
@@ -81,7 +84,7 @@ export function Studio({ isNight }: StudioProps) {
         position={[0, 0.002, -0.9]}
         scale={7}
         frames={1}
-        resolution={1024}
+        resolution={compact ? 512 : 1024}
         blur={2.6}
         opacity={isNight ? 0.34 : 0.44}
         far={2.2}

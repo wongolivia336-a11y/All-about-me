@@ -1,6 +1,7 @@
 import { useProgress } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useCompactRoom } from "../interaction/useCompactRoom";
 import { HOME_CAM } from "../data/hotspots";
 import { focus } from "../interaction/studyStore";
 import * as THREE from "three";
@@ -66,13 +67,7 @@ function SceneReady({ onReady }: { onReady?: () => void }) {
  * WebGL/R3F download cost until someone explicitly enters the room.
  */
 export default function RoomScene({ isNight, onReady, onAssetProgress }: RoomSceneProps) {
-  const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 720px)").matches);
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 720px)");
-    const sync = () => setCompact(query.matches);
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
+  const compact = useCompactRoom();
 
   return (
     <Canvas
@@ -85,8 +80,7 @@ export default function RoomScene({ isNight, onReady, onAssetProgress }: RoomSce
       onPointerMissed={() => focus(null)}
     >
       <color attach="background" args={[isNight ? "#31383b" : "#efeee9"]} />
-      <Room isNight={isNight} />
-      <SceneReady onReady={onReady} />
+      <Room isNight={isNight}><SceneReady onReady={onReady} /></Room>
       <SceneAssetProgress onAssetProgress={onAssetProgress} />
     </Canvas>
   );

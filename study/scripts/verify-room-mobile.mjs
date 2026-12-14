@@ -27,7 +27,7 @@ const send = (method, params = {}) => new Promise((resolve, reject) => {
 });
 const evaluate = async (expression) => {
   const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   return result.result.value;
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,7 +40,7 @@ const until = async (expression, timeout = 45000) => {
   throw new Error(`Timed out waiting for ${expression}`);
 };
 const focus = async (id) => {
-  await evaluate(`import('/src/interaction/studyStore.ts').then((store) => store.focus(${JSON.stringify(id)}))`);
+  await evaluate(`import(performance.getEntriesByType('resource').find(r => r.name.includes('/src/interaction/studyStore.ts'))?.name ?? '/src/interaction/studyStore.ts').then((store) => store.focus(${JSON.stringify(id)}))`);
   await sleep(900);
 };
 const tap = async (selector) => {
@@ -69,9 +69,45 @@ try {
   await send("Page.navigate", { url: url.href });
   await until(`document.querySelector('.room-reveal-surface')?.dataset.revealInteractive === 'true'`);
 
-  for (const width of [320, 390, 430]) {
-    await send("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 1, mobile: true });
+  await until("document.querySelector('.mac-invitation') && !document.querySelector('.speech-loader:not(.speech-loader--hidden)')");
+  await tap(".mac-invitation");
+  await until("!!document.querySelector('.mac-files-open')");
+  await tap(".mac-files-open");
+  await until("!!document.querySelector('.mac-files[open]')");
+  assert.equal(await evaluate("document.querySelectorAll('[data-mac-file]').length === document.querySelectorAll('.laptop-os__shortcut').length"), true);
+  await tap("[data-mac-file]");
+  await until("!!document.querySelector('.mac-files .archive__back')");
+  await tap(".mac-files .archive__back");
+  await tap(".mac-files__list header button");
+  await tap(".room-guide__pull-back");
+  await until("document.activeElement === document.querySelector('.room-guide__trigger')");
+  console.log("PASS discover the computer, read a file, return to Room");
+  await tap(".room-guide__trigger");
+  await until("document.activeElement === document.querySelector('.room-guide__close')");
+  assert.equal(await evaluate("!!document.querySelector('.room-guide__sheet[aria-modal=true]') && !window.__studyCameraControls.enabled && document.querySelector('.page-sheet--index').inert"), true);
+  const key = async (key, windowsVirtualKeyCode) => {
+    const data = { key, code: key, windowsVirtualKeyCode };
+    await send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...data });
+    if (key === "Enter") await send("Input.dispatchKeyEvent", { type: "char", text: "\r", ...data });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", ...data });
+  };
+  await key("Escape", 27);
+  await until("document.activeElement === document.querySelector('.room-guide__trigger')");
+  assert.equal(await evaluate("location.hash"), "#room");
+  await key("Enter", 13);
+  await until("!!document.querySelector('.room-guide__sheet')");
+  await sleep(300);
+  await tap("[data-room-target=shelf]");
+  await until("!!document.querySelector('.panel--reading') && document.activeElement === document.querySelector('.panel__close')");
+  await sleep(300);
+  await tap(".panel__close");
+  await until("document.activeElement === document.querySelector('.room-guide__trigger')");
+  console.log("PASS Room directory, keyboard, camera lock and focus return");
+
+  for (const [width, height] of [[320, 568], [360, 800], [390, 844], [430, 932]]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
     await focus("whiteboard");
+    await until(`!!document.querySelector('.research-project--no-cover .research-project__body')`);
     const result = await evaluate(`(() => {
       const panel = document.querySelector('.panel');
       const card = document.querySelector('.research-project--no-cover');
@@ -88,14 +124,59 @@ try {
     assert.equal(result.modal, "true");
     assert.equal(result.cameraEnabled, false);
     assert.equal(result.headingClear, true, `Close control covers the heading at ${width}px`);
-    assert.ok(result.close.top >= 0 && result.close.bottom <= 844 && result.close.width >= 44 && result.close.height >= 44);
+    assert.ok(result.close.top >= 0 && result.close.bottom <= height && result.close.width >= 44 && result.close.height >= 44);
     await tap(".panel__close");
     assert.equal(await evaluate(`!!document.querySelector('.panel')`), false);
     console.log(`PASS research sheet and close control at ${width}px`);
   }
 
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await focus(null);
+  await sleep(1800);
+  await evaluate(`window.__studyCameraControls.rotate(-0.34, 0.1, false)`);
+  await sleep(500);
+  const cameraPose = `(() => { const camera = window.__studyCameraControls; return camera.getPosition(camera.camera.position.clone(), false).toArray(); })()`;
+  const beforeFocus = await evaluate(cameraPose);
   await focus("shelf");
+  await until(`!!document.querySelector('.panel--reading')`);
   assert.equal(await evaluate(`!!document.querySelector('.panel--reading') && !window.__studyCameraControls.enabled`), true);
+  await tap(".panel__close");
+  await sleep(3000);
+  const afterFocus = await evaluate(cameraPose);
+  assert.ok(Math.hypot(...afterFocus.map((value, i) => value - beforeFocus[i])) < 0.12, "Closing a sheet should restore the previous camera view");
+  console.log("PASS camera returns to the visitor's view");
+
+  for (const id of ["phone", "marshall", "posters"]) {
+    await focus(id);
+    await until(`document.querySelector('.panel')?.dataset.roomObject === ${JSON.stringify(id)}`);
+    const state = await evaluate(`({ modal: document.querySelector('.panel')?.getAttribute('aria-modal'),
+      backdrop: !!document.querySelector('.panel-backdrop'), camera: window.__studyCameraControls?.enabled,
+      focused: document.activeElement === document.querySelector('.panel__close') })`);
+    assert.deepEqual(state, { modal: "true", backdrop: true, camera: false, focused: true }, `${id} needs the same touch sheet behaviour`);
+    await tap(".panel__close");
+  }
+  console.log("PASS phone, music and cinema share the touch sheet");
+
+  await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+  await focus("shelf");
+  await until(`!!document.querySelector('.panel--reading')`);
+  const landscape = await evaluate(`(() => {
+    const panel = document.querySelector('.panel');
+    const close = panel.querySelector('.panel__close');
+    const rect = close.getBoundingClientRect();
+    return { coarse: matchMedia('(pointer: coarse)').matches, modal: panel.getAttribute('aria-modal'),
+      backdrop: !!document.querySelector('.panel-backdrop'), camera: window.__studyCameraControls.enabled,
+      hit: document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)?.closest('button') === close,
+      scroll: getComputedStyle(document.querySelector('.reading-panel__books')).overflowY };
+  })()`);
+  assert.deepEqual(landscape, { coarse: true, modal: "true", backdrop: true, camera: false, hit: true, scroll: "visible" });
+  await evaluate(`document.querySelector('.panel').scrollTop = document.querySelector('.panel').scrollHeight`);
+  await sleep(200);
+  assert.equal(await evaluate(`(() => { const panel = document.querySelector('.panel').getBoundingClientRect(); const last = document.querySelector('.reading-book:last-child').getBoundingClientRect(); return last.bottom <= panel.bottom && last.top >= panel.top; })()`), true, "The final book should be reachable in landscape");
+  await tap(".panel__close");
+  console.log("PASS landscape sheet, unobstructed close and last book");
+
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await focus("portfolio");
   await until(`document.activeElement === document.querySelector('.viewer__close')`);
   assert.equal(await evaluate(`document.querySelector('.viewer')?.getAttribute('aria-modal')`), "true");
@@ -105,11 +186,36 @@ try {
   console.log("PASS reading and portfolio dialog focus, camera lock and Escape");
 
   await focus("laptop");
+  await until(`!!document.querySelector('.laptop-os__shortcut')`);
   await sleep(1300);
   await tap(".laptop-os__shortcut");
   await until(`!!document.querySelector('.laptop-os__window--active')`);
   assert.equal(await evaluate(`!!document.querySelector('.laptop-os')`), true);
   console.log("PASS the anchored Macintosh desktop responds to touch");
+  // A missing WebGL context must not strand anyone behind the 20s network timeout.
+  const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", { source: `
+    const nativeContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
+      return /webgl/.test(kind) ? null : nativeContext.call(this, kind, ...options);
+    };
+  ` });
+  try {
+    url.searchParams.set("without-webgl", "1");
+    url.hash = "#index";
+    await send("Page.navigate", { url: url.href });
+    await until("location.hash === '#index' && !!document.querySelector('.desk-print') && !document.querySelector('.speech-loader:not(.speech-loader--hidden)')");
+    await tap(".desk-print");
+    await until("document.querySelectorAll('.room-loading-error').length === 1", 5000);
+    await tap(".room-loading-error button");
+    await until("location.hash === '#index' && document.activeElement.matches('.work .photo')");
+    await tap(".work .photo");
+    await until("!!document.querySelector('.archive__project-detail')");
+    console.log("PASS work is reachable without WebGL");
+  } finally {
+    await send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+    url.searchParams.delete("without-webgl");
+    await send("Page.navigate", { url: url.href });
+  }
   assert.deepEqual(errors, []);
   console.log("PASS no uncaught page exceptions");
 } finally {

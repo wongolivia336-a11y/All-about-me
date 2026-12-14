@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { library } from "../data/library";
+import { allProjectEntries, type ArchiveEntry } from "../data/library";
 import { GITHUB_USER } from "../data/links";
 import { projectText, type Language } from "../i18n";
-import { HAPPY_MAC_BITMAP } from "./theme";
+import { DESK_FACE } from "../brand/deskFace";
 import "./LaptopDesktop.css";
 
 const SCREEN_WIDTH = 548;
@@ -13,15 +13,13 @@ const SKIN_KEY = "four-hearts-desktop-skin";
 const ICON_POSITION_KEY = "four-hearts-desktop-icon-positions";
 
 type Project = {
-  entry: (typeof library)[number];
+  entry: ArchiveEntry;
   website?: string;
   github?: string;
 };
 type WebsiteProject = Project & { website: string };
 
-const projects: Project[] = library
-  .filter((entry) => entry.portfolioOrder !== undefined)
-  .sort((a, b) => (a.portfolioOrder ?? 99) - (b.portfolioOrder ?? 99))
+const projects: Project[] = allProjectEntries
   .map((entry) => ({
     entry,
     website: entry.links.find((link) => /^https:\/\//.test(link.url) && !/github\.com/i.test(link.url))?.url,
@@ -75,7 +73,7 @@ const appGlyphs: Record<AppKind, string> = {
 function HappyMacMark() {
   return (
     <svg className="laptop-os__happy-mac" viewBox="0 0 16 14" aria-hidden="true" shapeRendering="crispEdges">
-      {HAPPY_MAC_BITMAP.flatMap((row, y) => Array.from(row).flatMap((mark, x) => (
+      {DESK_FACE.flatMap((row, y) => Array.from(row).flatMap((mark, x) => (
         mark === "#" ? [<rect key={x + "-" + y} x={x} y={y} width="1" height="1" />] : []
       )))}
     </svg>

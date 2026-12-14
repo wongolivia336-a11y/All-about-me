@@ -34,6 +34,7 @@ export interface ArchiveEntry {
   portfolioOrder?: number;
   desktopIcon?: string;
   featured?: boolean;
+  /** Edit only these ranks to reorder the equal Index slots. URLs and the Mac use independent keys. */
   featuredOrder?: number;
 }
 
@@ -291,3 +292,14 @@ export const library: readonly ArchiveEntry[] = [
 
 export const entriesFor = (collection: Collection) =>
   library.filter((entry) => entry.collection === collection);
+
+export const visibleEntries = library.filter(
+  (entry) => entry.status === "published" || entry.status === "prototype",
+);
+
+export const featuredEntries = visibleEntries
+  .filter((entry) => entry.featured)
+  .sort((a, b) => (a.featuredOrder ?? 99) - (b.featuredOrder ?? 99));
+export const allProjectEntries = visibleEntries
+  .filter((entry) => entry.portfolioOrder !== undefined)
+  .sort((a, b) => (a.portfolioOrder ?? 99) - (b.portfolioOrder ?? 99));

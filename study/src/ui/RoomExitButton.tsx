@@ -10,7 +10,7 @@ export const RoomExitButton = forwardRef<HTMLButtonElement, RoomExitButtonProps>
   { onClick, disabled = false },
   ref,
 ) {
-  const { copy } = useLanguage();
+  const { copy, language } = useLanguage();
   return (
     <button
       ref={ref}
@@ -21,7 +21,7 @@ export const RoomExitButton = forwardRef<HTMLButtonElement, RoomExitButtonProps>
       aria-label={copy.returnToIndex}
       title={copy.returnToIndex}
     >
-      <span aria-hidden="true" />
+      ← {language === "zh" ? "首页" : "Index"}
     </button>
   );
 });

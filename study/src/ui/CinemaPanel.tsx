@@ -1,6 +1,6 @@
 import { TMDB_ATTRIBUTION, films, usingTmdb } from "../data/films";
-import { focus } from "../interaction/studyStore";
 import { useLanguage } from "../i18n";
+import { RoomSheet } from "./Panel";
 
 /**
  * The film wall's index. Grouped by director, because that is how the wall is
@@ -12,14 +12,7 @@ export function CinemaPanel() {
   const hasArtwork = usingTmdb();
 
   return (
-    <aside className="panel">
-      <button className="panel__close" onClick={() => focus(null)} aria-label={copy.closePanel}>
-        ✕
-      </button>
-
-      <p className="panel__kicker">{copy.cinemaKicker}</p>
-      <h2 className="panel__title">{copy.cinemaTitle}</h2>
-      <p className="panel__body">{copy.cinemaBody}</p>
+    <RoomSheet kicker={copy.cinemaKicker} title={copy.cinemaTitle} description={copy.cinemaBody}>
 
       {directors.map((director) => (
         <section key={director} className="cinema__group">
@@ -44,6 +37,6 @@ export function CinemaPanel() {
       ) : (
         <p className="panel__note">{copy.posterFallback}</p>
       )}
-    </aside>
+    </RoomSheet>
   );
 }

@@ -1,3 +1,4 @@
+import { DESK_FACE } from "../brand/deskFace";
 import * as THREE from "three";
 import { phoneAppText, type Language } from "../i18n";
 
@@ -58,52 +59,20 @@ function roundRect(
   ctx.fill();
 }
 
-/** Shared 1-bit Happy Mac artwork for the distant CRT and its interactive desktop. */
-export const HAPPY_MAC_BITMAP = [
-  "....########....",
-  "..############..",
-  ".##..........##.",
-  "##............##",
-  "##............##",
-  "##..##....##..##",
-  "##..##....##..##",
-  "##.......#....##",
-  "##.......#....##",
-  "##....####....##",
-  "##...######...##",
-  "##..########..##",
-  ".##..........##.",
-  "..############..",
-] as const;
-
 export const makeSiteScreen = (_language: Language) => {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 640;
   const context = canvas.getContext("2d")!;
-  context.fillStyle = "#e9e7dc";
+  context.fillStyle = "#35443c";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  // At room scale, the full-resolution pixels and fine scan lines collapse
-  // into moiré. Reduce the existing Happy Mac mark to a bold 8 × 7 silhouette.
   context.imageSmoothingEnabled = false;
-  const columns = HAPPY_MAC_BITMAP[0].length;
-  const rows = HAPPY_MAC_BITMAP.length;
-  const overviewBitmap = Array.from({ length: Math.ceil(rows / 2) }, (_, row) =>
-    Array.from({ length: Math.ceil(columns / 2) }, (_, column) => {
-      let filled = 0;
-      for (let y = row * 2; y < Math.min(row * 2 + 2, rows); y++) {
-        for (let x = column * 2; x < Math.min(column * 2 + 2, columns); x++) {
-          if (HAPPY_MAC_BITMAP[y][x] === "#") filled++;
-        }
-      }
-      return filled >= 2 ? "#" : ".";
-    }).join(""),
-  );
-  const cell = 80;
+  const overviewBitmap = DESK_FACE;
+  const cell = 44;
   const originX = Math.round((canvas.width - overviewBitmap[0].length * cell) / 2);
   const originY = Math.round((canvas.height - overviewBitmap.length * cell) / 2);
-  context.fillStyle = "#263a3d";
+  context.fillStyle = "#eaf3d8";
   overviewBitmap.forEach((line, row) => {
     [...line].forEach((mark, column) => {
       if (mark === "#") {
@@ -114,6 +83,10 @@ export const makeSiteScreen = (_language: Language) => {
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  // MAC_display is a box atlas. Its front face runs left-to-right along V
+  // (0..1/4) and bottom-to-top along U (3/8..5/8). Sample the entire print.
+  texture.matrixAutoUpdate = false;
+  texture.matrix.set(0, 4, 0, 4, 0, -1.5, 0, 0, 1);
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
   texture.generateMipmaps = false;

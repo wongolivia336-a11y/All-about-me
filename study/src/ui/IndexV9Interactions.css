@@ -1,11 +1,11 @@
 /* Index-only motion and interaction refinements. */
 
 .archive--v9 .v9-section-action {
-  flex: 0 0 34px;
+  flex: 0 0 44px;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   align-self: center;
   margin-left: 2px;
   padding: 0;
@@ -54,10 +54,12 @@
 }
 
 .archive--v9 .v9-index-dialog[open] {
-  animation: v9-index-dialog-in .34s cubic-bezier(.18,.72,.2,1) both;
+  animation: v9-index-dialog-in .16s ease-out both;
 }
 
 .archive--v9 .v9-index-dialog__sheet {
+  display: flex;
+  flex-direction: column;
   max-height: min(82svh, 850px);
   overflow: hidden;
   border: 1px solid #e3ded2;
@@ -67,6 +69,7 @@
 }
 
 .archive--v9 .v9-index-dialog__header {
+  flex-shrink: 0;
   position: sticky;
   z-index: 2;
   top: 0;
@@ -95,11 +98,11 @@
 }
 
 .archive--v9 .v9-index-dialog__close {
-  flex: 0 0 34px;
+  flex: 0 0 44px;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   color: #56574f;
   border: 1px solid #e0dbcf;
@@ -112,7 +115,7 @@
 .archive--v9 .v9-index-dialog__close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 
 .archive--v9 .v9-index-dialog__content {
-  max-height: calc(min(82svh, 850px) - 82px);
+  min-height: 0;
   padding: 18px 26px 26px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -190,7 +193,7 @@
 .archive--v9 .cine-shot { will-change: opacity, transform; }
 .archive--v9 .cine-progress b { transition: width .12s linear; }
 
-@keyframes v9-index-dialog-in { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes v9-index-dialog-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes v9-footer-turn { 0% { transform: rotate(0); } 65% { transform: rotate(390deg) scale(1.04); } 100% { transform: rotate(360deg); } }
 @keyframes v9-language-brush-reveal {
   0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
