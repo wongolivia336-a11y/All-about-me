@@ -1389,6 +1389,42 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
   );
 }
 
+function ResumeButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  const { language } = useLanguage();
+  const [peek, setPeek] = useState(false);
+
+  useEffect(() => {
+    if (!peek) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPeek(false);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [peek]);
+
+  return (
+    <button type="button" className="desk-cv" aria-haspopup="dialog" aria-expanded={open}
+      data-peeking={(peek && !open) || undefined}
+      onPointerEnter={event => { if (event.pointerType === "mouse") setPeek(true); }}
+      onPointerLeave={() => setPeek(false)}
+      onFocus={event => { if (event.currentTarget.matches(":focus-visible")) setPeek(true); }}
+      onBlur={() => setPeek(false)}
+      onClick={() => { setPeek(false); tactileFeedback("paper"); onOpen(); }}>
+      {language === "zh" ? "简历" : "Résumé"} <span aria-hidden="true">↗</span>
+    </button>
+  );
+}
+
+// Only the two small public proofs belong here. Keep editable source files off the site.
+function ResumeSheets() {
+  return (
+    <span className="resume-sheets" aria-hidden="true">
+      <img width="357" height="505" src="/visuals/resume/page-2.webp" alt="" draggable={false} />
+      <img width="357" height="505" src="/visuals/resume/page-1.webp" alt="" draggable={false} />
+    </span>
+  );
+}
+
 interface IndexV9PageProps {
   rootRef: RootRef;
   active: boolean;
@@ -1611,7 +1647,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
             : <>I design <strong>AI products</strong> and <strong>user experiences</strong><br /> at Tongji University.<span className="desk-pause">I keep coming back to that pause before you click “Confirm.”</span></>}</p>
           <div className="desk-actions">
             <a href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>{language === "zh" ? "看作品" : "View work"} <span aria-hidden="true">↓</span></a>
-            <button type="button" className="desk-cv" aria-haspopup="dialog" onClick={() => { tactileFeedback("paper"); setResumeOpen(true); }}>{language === "zh" ? "简历" : "Résumé"} <span aria-hidden="true">↗</span></button>
+            <ResumeButton open={resumeOpen} onOpen={() => setResumeOpen(true)} />
             <button type="button" className="desk-explore" aria-controls="lab" onClick={() => {
               tactileFeedback("tick");
               const root = rootRef.current;
@@ -1625,10 +1661,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           </div>
         </div>
         <DeskPrint enter={startRoomEntry} prepare={onRoomPreload} />
+        <ResumeSheets />
       </section>
       <IndexDialog open={resumeOpen} title="Olivia Wong · 王心蕊" eyebrow={language === "zh" ? "简历" : "Résumé"} closeLabel={language === "zh" ? "关闭简历" : "Close résumé"} onClose={() => setResumeOpen(false)}>
         <div className="desk-resume">
-          <p><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> · <a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a></p>
+          <div className="desk-resume__contact">
+            <p><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a><a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a></p>
+            <ResumeSheets />
+          </div>
           <section><h3>{copy.educationLabel}</h3><strong>{copy.educationTitle}</strong><p>{copy.educationBody}</p></section>
           <section><h3>{copy.experienceLabel}</h3><strong>{copy.experienceTitle}</strong><p>{copy.experienceBody}</p></section>
           <section><h3>{copy.selectedWorkLabel}</h3>

@@ -12,6 +12,7 @@
 .archive--v9 .v9-page .language-switch__hint { display: none; }
 .archive--v9 .desk-intro {
   display: grid;
+  position: relative;
   grid-template-columns: 1.04fr 1fr;
   align-items: center;
   gap: 3%;
@@ -364,3 +365,77 @@
 .archive--v9 #about .intro { text-wrap:pretty; }
 .archive--v9 #about .intro a { white-space:nowrap; }
 .archive--v9 .footer-about { text-wrap:pretty; }
+
+/* A little fan of proofs between the introduction and the Macintosh. */
+.resume-sheets {
+  display:block;
+  position:relative;
+  aspect-ratio:357 / 505;
+  pointer-events:none;
+  user-select:none;
+  isolation:isolate;
+  transform-origin:42% 90%;
+}
+.resume-sheets img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  background:#fff;
+  border-radius:1.1%;
+  box-shadow:0 0 0 1px #503e2817, 1px 3px 5px #513f2a1c, 3px 12px 18px #5943251f;
+  transform-origin:40% 92%;
+  transform:rotate(-6deg);
+}
+.resume-sheets img:first-child { transform:translate(14%, -3%) rotate(9deg); }
+/* The rose highlighter under the button reappears on the first sheet. */
+.resume-sheets::after {
+  content:"";
+  position:absolute;
+  top:-4%;
+  left:39%;
+  width:39%;
+  height:7.4%;
+  background:repeating-linear-gradient(88deg, #fff2 0 1px, transparent 1px 3px), #dba29ad6;
+  clip-path:polygon(1% 0,100% 2%,98% 26%,100% 42%,98% 55%,100% 97%,1% 100%,2% 83%,0 61%,2% 43%,0 20%);
+  transform:rotate(-10deg);
+}
+.desk-intro > .resume-sheets {
+  position:absolute;
+  z-index:2;
+  left:46%;
+  bottom:18%;
+  width:min(16%, 25svh, 220px);
+  opacity:0;
+  visibility:hidden;
+  transform:translate(-4%, 12%) rotate(-4deg) scale(.88);
+  transition:opacity .14s, transform .22s ease-in, visibility 0s .23s;
+}
+.desk-intro > .resume-sheets img:first-child {
+  transform:rotate(-2deg);
+  transition:transform .22s ease-in;
+}
+.desk-intro:has(.desk-cv[data-peeking]) > .resume-sheets {
+  visibility:visible;
+  opacity:1;
+  transform:none;
+  transition:visibility 0s, opacity .16s ease-out, transform .36s cubic-bezier(.2,.84,.22,1.13);
+  transition-delay:.055s;
+}
+.desk-intro:has(.desk-cv[data-peeking]) > .resume-sheets img:first-child {
+  transform:translate(14%, -3%) rotate(9deg);
+  transition:transform .43s .095s cubic-bezier(.2,.9,.25,1.16);
+}
+.desk-resume__contact { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.desk-resume__contact p { margin:0; display:flex; flex-wrap:wrap; gap:.3em 1.2em; }
+.desk-resume__contact .resume-sheets { flex:none; width:clamp(46px,7vw,55px); margin-right:max(18px,5%); }
+@media(min-width:741px) and (max-width:960px) {
+  .desk-intro > .resume-sheets { left:51.5%; width:13.7%; bottom:20%; }
+}
+@media(max-width:740px) {
+  .desk-intro > .resume-sheets {
+    left:12%;
+    bottom:10%;
+    width:min(32%, 138px);
+  }
+}
