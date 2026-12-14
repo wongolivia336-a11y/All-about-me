@@ -623,8 +623,8 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "张枣 / 镜子的两面", summary: "以数据可视化探索古典意象如何进入现代经验。", worldSummary: "用数据可视化追踪古典意象如何进入现代经验。", tags: ["数据可视化", "研究", "文化"] },
   },
   qiaopi: {
-    en: { title: "A Letter, After It Arrives", summary: "A data narrative tracing overseas remittance letters to a village in Chaoshan.", worldSummary: "Following remittance letters from overseas to a Chaoshan village.", tags: ["Data story", "Archive", "Geography"] },
-    zh: { title: "一封侨批，抵达之后", summary: "从海外寄批地到潮汕村庄的侨批数据叙事。", worldSummary: "沿着侨批的寄递轨迹，连接海外与潮汕村庄。", tags: ["数据叙事", "档案", "地理"] },
+    en: { title: "Letters on the Tide", summary: "Three posters trace a letter and a remittance from Southeast Asia to a family in Chaoshan.", worldSummary: "The journey home in three posters, from Southeast Asia to Chaoshan.", tags: ["Data story", "Archive", "Geography"] },
+    zh: { title: "潮来有信", summary: "三幅图，追一封侨批从南洋到潮汕家中的路。", worldSummary: "离乡的人、经手的批局、等信的家人。", tags: ["数据叙事", "档案", "地理"] },
   },
   peekaboo: {
     en: { title: "Peekaboo", summary: "A video interpretation of Yuan Zheshen’s novel 《寂寞的游戏》, translating its literary world into moving images.", tags: ["Film", "Literary adaptation", "Moving image"] },

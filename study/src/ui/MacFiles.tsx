@@ -1,8 +1,38 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ProjectDetail } from "./Archive";
 import { projectText, useLanguage } from "../i18n";
 import type { ArchiveEntry } from "../data/library";
 import { projects, siteCount } from "../data/macSites";
+import { onMacFileOpen } from "../interaction/macFile";
+
+/** Keep the room mounted and restore focus to the same file or board button. */
+export function RoomProjectDialog({ entry, backLabel, onBack }: {
+  entry: ArchiveEntry;
+  backLabel: string;
+  onBack: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const detail = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const modal = dialog.current!;
+    modal.showModal();
+    detail.current?.focus({ preventScroll: true });
+    return () => modal.close();
+  }, []);
+
+  return (
+    <dialog ref={dialog} className="mac-files" aria-labelledby="project-detail-title"
+      onKeyDown={(event) => event.stopPropagation()}
+      onCancel={(event) => { event.preventDefault(); onBack(); }}>
+      <div className="v9-detail-layer" onClick={(event) => {
+        if (event.target === event.currentTarget) onBack();
+      }}>
+        <ProjectDetail entry={entry} detailRef={detail} transition="entered" origin={{ x: 0, y: 0 }}
+          backLabel={backLabel} onBack={onBack} />
+      </div>
+    </dialog>
+  );
+}
 
 /** Same files as the CRT, readable without zooming a small projected screen. */
 export function MacFiles({ paper = false }: { paper?: boolean }) {
@@ -12,6 +42,10 @@ export function MacFiles({ paper = false }: { paper?: boolean }) {
   const detail = useRef<HTMLElement>(null);
   const lastFile = useRef<HTMLButtonElement>(null);
   const [entry, setEntry] = useState<ArchiveEntry | null>(null);
+  const [directFile, setDirectFile] = useState<ArchiveEntry | null>(null);
+  useEffect(() => {
+    if (!paper) return onMacFileOpen(setDirectFile);
+  }, [paper]);
   const [live, setLive] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const showSites = (sites: boolean) => {
@@ -26,6 +60,8 @@ export function MacFiles({ paper = false }: { paper?: boolean }) {
   }, [entry]);
 
   return <>
+    {directFile && <RoomProjectDialog entry={directFile}
+      backLabel={zh ? "返回电脑" : "Back to Mac"} onBack={() => setDirectFile(null)} />}
     <button type="button" className="mac-files-open" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
       <span className="mac-files-open__label">{paper ? (zh ? "打开文件" : "Open files") : (zh ? "作品列表" : "Projects") + " (" + projects.length + ")"} <span className="room-guide__arrow" aria-hidden="true">↗</span></span>
     </button>

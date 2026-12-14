@@ -13,6 +13,7 @@ import type { EducationFolderId } from "../data/education";
 import { projectText, themeText, useLanguage } from "../i18n";
 import { ContactLinks } from "./ContactLinks";
 import { LeafWorld as LeafCanvas, type ThemeSelectionSource } from "./LeafWorld";
+import { Qiaopi } from "./Qiaopi";
 import { ProjectStamp } from "./ProjectStamp";
 import { LanguageSwitch } from "./LanguageSwitch";
 import type { BioAZProjectId } from "./BioAZProjects";
@@ -243,7 +244,7 @@ export function ProjectDetail({
         </button>
         <LanguageSwitch className="archive__language" />
       </div>
-      <div className="archive__project-grid">
+      {entry.id === "qiaopi" ? <Qiaopi entry={entry} /> : <div className="archive__project-grid">
         <div>
           <p className="archive__eyebrow">{definition.label} / {localized.type}</p>
           <h2 id="project-detail-title">{localized.title}</h2>
@@ -281,7 +282,7 @@ export function ProjectDetail({
             <small>{copy.noPublicCover}</small>
           </div>
         )}
-      </div>
+      </div>}
     </section>
   );
 }

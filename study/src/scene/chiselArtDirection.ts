@@ -158,13 +158,13 @@ export function makeChiselWhiteboardTexture(language: "en" | "zh" = "zh") {
 
     const cards = language === "zh"
       ? [
-          { title: "一封侨批，抵达之后", tag: "档案 · 地理 · 数据叙事", color: "#e6ece5" },
+          { title: "潮来有信", tag: "档案 · 地理 · 数据叙事", color: "#e6ece5" },
           { title: "镜子的两面", tag: "古典意象 · 文本可视化", color: "#f0e8dc" },
           { title: "Gamma QGIS", tag: "大学路 · 城市研究", color: "#e5eaf0" },
           { title: "BioAZ Agent Workbench", tag: "DMPK · 报告工作流", color: "#eee4df" },
         ]
       : [
-          { title: "A Letter, After It Arrives", tag: "Archive · Geography · Data story", color: "#e6ece5" },
+          { title: "Letters on the Tide", tag: "Archive · Geography · Data story", color: "#e6ece5" },
           { title: "Two Sides of a Mirror", tag: "Classical imagery · Text", color: "#f0e8dc" },
           { title: "Gamma QGIS", tag: "University Road · Urban study", color: "#e5eaf0" },
           { title: "BioAZ Agent Workbench", tag: "DMPK · Report workflow", color: "#eee4df" },

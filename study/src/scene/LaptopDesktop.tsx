@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { ArchiveEntry } from "../data/library";
 import { projects, siteCount } from "../data/macSites";
 import { GITHUB_USER } from "../data/links";
+import { openMacFile } from "../interaction/macFile";
 import { projectText, type Language } from "../i18n";
 import { DESK_FACE } from "../brand/deskFace";
 import "./LaptopDesktop.css";
@@ -221,6 +222,11 @@ export function LaptopDesktop({ language }: { language: Language }) {
     const project = selectedProject(projectId);
     const id = app === "browser" && project ? `browser-${projectId}` : app;
     if (app === "browser" && !project) return;
+    if (app === "browser" && project?.entry.id === "qiaopi") {
+      setStartOpen(false);
+      openMacFile(project.entry);
+      return;
+    }
     const z = ++highestZ.current;
     setWindows((items) => {
       if (items.some((item) => item.id === id)) {
@@ -334,13 +340,17 @@ export function LaptopDesktop({ language }: { language: Language }) {
     event.stopPropagation();
   };
 
+  const fileAction = (entry: ArchiveEntry, website?: string) => {
+    if (entry.id === "qiaopi") return zh ? "查看展板" : "View boards";
+    return website ? (zh ? "在线预览" : "Live preview") : (zh ? "项目档案" : "Project file");
+  };
   const finderRows = projects.flatMap(({ entry, sites, website }) => {
     const text = projectText(entry, language);
     const rows = liveOnly
       ? sites.map(({ url, index }, order) => ({
         title: order ? text.title + " · " + text.links[index] : text.title, url, caption: new URL(url).hostname,
       }))
-      : [{ title: text.title, url: null, caption: website ? (zh ? "在线预览" : "Live preview") : (zh ? "项目档案" : "Project file") }];
+      : [{ title: text.title, url: null, caption: fileAction(entry, website) }];
     return rows.filter(({ title, caption }) => [title, caption, text.summary, ...text.tags]
       .join(" ").toLowerCase().includes(finderQuery.trim().toLowerCase()))
       .map(row => ({ ...row, entry }));
@@ -387,7 +397,7 @@ export function LaptopDesktop({ language }: { language: Language }) {
       <div className="laptop-os__shortcuts">
         {projects.map(({ entry, website }, index) => {
           const title = projectText(entry, language).title;
-          const action = website ? (zh ? "在线预览" : "Live preview") : (zh ? "项目档案" : "Project file");
+          const action = fileAction(entry, website);
           const position = iconPositions[entry.id] ?? defaultIconPosition(index);
           return <button
             key={entry.id}

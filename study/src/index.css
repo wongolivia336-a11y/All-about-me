@@ -536,7 +536,8 @@ body {
   color: var(--ink);
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  min-height: 44px;
+  font-size: 13px;
   text-align: left;
 }
 
