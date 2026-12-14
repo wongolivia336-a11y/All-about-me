@@ -26,10 +26,13 @@ const projects: Project[] = allProjectEntries
     github: entry.links.find((link) => /github\.com/i.test(link.url))?.url,
   }));
 
+// The four extra files fill the blank column to the right of the original
+// 3 × 4 desktop. Prefer an empty slot if a visitor dragged an icon there.
 const defaultIconPosition = (index: number): IconPosition => ({
-  x: 12 + (index % 3) * 94,
-  y: 4 + Math.floor(index / 3) * 68,
+  x: 12 + (index < 12 ? index % 3 : 3) * 94,
+  y: 4 + (index < 12 ? Math.floor(index / 3) : index - 12) * 68,
 });
+
 type Skin = "win98" | "system7" | "aqua";
 type AppKind = "browser" | "finder" | "notes" | "settings" | "about";
 type WindowTab = "web" | "info";
@@ -88,11 +91,22 @@ function readIconPositions(): Record<string, IconPosition> {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(ICON_POSITION_KEY) ?? "{}");
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return Object.fromEntries(Object.entries(parsed).flatMap(([id, value]) => {
+    const saved: Record<string, IconPosition> = Object.fromEntries(Object.entries(parsed).flatMap(([id, value]) => {
       if (!value || typeof value !== "object") return [];
       const { x, y } = value as Partial<IconPosition>;
       return Number.isFinite(x) && Number.isFinite(y) ? [[id, { x: x!, y: y! }]] : [];
     }));
+    if (Object.keys(saved).length === 0) return saved;
+    const slots = projects.map((_, index) => defaultIconPosition(index));
+    const occupied = Object.values(saved);
+    const vacant = (p: IconPosition) => !occupied.some(q => Math.abs(q.x - p.x) < 65 && Math.abs(q.y - p.y) < 45);
+    projects.forEach(({ entry }, index) => {
+      if (saved[entry.id]) return;
+      const position = vacant(slots[index]) ? slots[index] : slots.find(vacant) ?? slots[index];
+      occupied.push(position);
+      if (position !== slots[index]) saved[entry.id] = position;
+    });
+    return saved;
   } catch { return {}; }
 }
 
@@ -365,9 +379,10 @@ export function LaptopDesktop({ language }: { language: Language }) {
         href={`https://github.com/${GITHUB_USER}`}
         target="_blank"
         rel="noreferrer"
-        aria-label={`Open GitHub profile ${GITHUB_USER} in a new tab`}
+        title={`github.com/${GITHUB_USER}`}
+        aria-label={zh ? `在新标签页打开 ${GITHUB_USER} 的 GitHub 主页` : `Open GitHub profile ${GITHUB_USER} in a new tab`}
       >
-        github.com/{GITHUB_USER} <span aria-hidden="true">↗</span>
+        GitHub <span aria-hidden="true">↗</span>
       </a>
       <header className="laptop-os__menubar">
         <button type="button" className="laptop-os__brand" onClick={handleBrandClick} aria-expanded={startOpen} title={zh ? "快速点四下，听听机器的问候" : "Tap four times for a little hello"}>✿ <strong>FOUR HEARTS</strong></button>

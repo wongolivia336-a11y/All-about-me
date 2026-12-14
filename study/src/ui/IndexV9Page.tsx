@@ -33,6 +33,7 @@ import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { ContactLinks } from "./ContactLinks";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { IndexDialog, IndexFooterClover, IndexSectionAction } from "./IndexV9Interactions";
+import { mountManifestInk } from "./manifestInk";
 import "./IndexV9Interactions.css";
 
 type RootRef = RefObject<HTMLElement | null>;
@@ -115,24 +116,45 @@ function WorkCard({ entry, index, onOpen, onImage }: {
   const displayCover = indexWorkCover(entry);
   const registration = printOffsets[entry.id] ?? 0;
   const photoRef = useRef<HTMLButtonElement | null>(null);
-  const lensRef = useRef<HTMLSpanElement | null>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [lensOpen, setLensOpen] = useState(false);
-  const positionLens = (x: number, y: number, raised: boolean) => {
+  const sample = useRef({ x: 50, y: 50 });
+  // Older WebViews have ResizeObserver but no CSS container units.
+  useLayoutEffect(() => {
     const photo = photoRef.current;
-    const lens = lensRef.current;
-    if (!photo || !lens || !entry.cover) return;
-    const bounds = photo.getBoundingClientRect();
-    const image = photo.querySelector("img");
-    photo.style.setProperty("--x", `${x}px`);
-    photo.style.setProperty("--y", `${raised ? Math.max(64, y - 58) : y}px`);
-    if (!image) return;
-    const scale = Math.max(bounds.width / (image.naturalWidth || bounds.width), bounds.height / (image.naturalHeight || bounds.height));
-    const width = (image.naturalWidth || bounds.width) * scale;
-    const height = (image.naturalHeight || bounds.height) * scale;
-    const trim = entry.id === "knock-knock" ? "linear-gradient(to right, transparent 68%, #fffefa 68%), " : "";
-    lens.style.backgroundImage = trim + `url("${displayCover}")`;
-    lens.style.backgroundSize = `${width * 1.65}px ${height * 1.65}px`;
-    lens.style.backgroundPosition = `${64 - (x + (width - bounds.width) / 2 - registration * height) * 1.65}px ${64 - (y + (height - bounds.height) / 2) * 1.65}px`;
+    if (!photo || CSS.supports("width", "1cqw")) return;
+    const sizes = new ResizeObserver(([{ contentRect }]) => {
+      photo.style.setProperty("--print-width", contentRect.width + "px");
+      photo.style.setProperty("--print-height", contentRect.height + "px");
+    });
+    sizes.observe(photo);
+    return () => sizes.disconnect();
+  }, []);
+  // Store a position in the print's own coordinates so resizing, rotation
+  // and the touch offset never change which ink is under the glass.
+  const positionLens = (x: number, y: number, raised = false) => {
+    const photo = photoRef.current;
+    if (!photo) return;
+    sample.current = { x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) };
+    photo.style.setProperty("--sample-x", String(sample.current.x / 100));
+    photo.style.setProperty("--sample-y", String(sample.current.y / 100));
+    photo.style.setProperty("--lift", raised ? "54px" : "0px");
+  };
+  const handleLensKey = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (!lensOpen) return;
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      setLensOpen(false);
+      toggleRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target !== toggleRef.current && event.target !== photoRef.current) return;
+    const dx = event.key === "ArrowRight" ? 5 : event.key === "ArrowLeft" ? -5 : 0;
+    const dy = event.key === "ArrowDown" ? 8 : event.key === "ArrowUp" ? -8 : 0;
+    if (!dx && !dy) return;
+    event.preventDefault();
+    event.stopPropagation();
+    positionLens(sample.current.x + dx, sample.current.y + dy);
   };
   const openProject = (target: HTMLElement) => {
     tactileFeedback("paper");
@@ -143,24 +165,37 @@ function WorkCard({ entry, index, onOpen, onImage }: {
   const moveLens = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (!lensOpen) return;
     const bounds = event.currentTarget.getBoundingClientRect();
-    positionLens(event.clientX - bounds.left, event.clientY - bounds.top, event.pointerType !== "mouse");
+    positionLens(100 * (event.clientX - bounds.left) / bounds.width, 100 * (event.clientY - bounds.top) / bounds.height, event.pointerType !== "mouse");
   };
   return (
-    <article className="work" data-v9-work={entry.id} style={{ "--registration": registration } as CSSProperties}>
+    <article className="work" onKeyDown={handleLensKey} data-v9-work={entry.id} style={{ "--registration": registration } as CSSProperties}>
       <div className="work-plane">
         <button ref={photoRef} className="photo" type="button" data-image={index} data-project-entry={entry.id} data-project-context="selected" data-lens-open={lensOpen || undefined} aria-label={title} onClick={(event) => { if (!lensOpen) openProject(event.currentTarget); }} onPointerDown={(event) => { if (lensOpen && event.pointerType !== "mouse") { event.currentTarget.setPointerCapture(event.pointerId); moveLens(event); } }} onPointerMove={moveLens}>
-          {displayCover ? <><img src={displayCover} alt="" loading="lazy" draggable={false} decoding="async" /><BentPrint src={displayCover} /></> : <span className="photo-fallback"><BrandMark variant="color" /><small>{theme.label}</small></span>}
+          {displayCover ? <BentPrint src={displayCover} /> : <span className="photo-fallback"><BrandMark variant="color" /><small>{theme.label}</small></span>}
           <span className="dots" aria-hidden="true" />
-          {entry.cover && <span ref={lensRef} className="lens" aria-hidden="true" />}
+          {entry.cover && <span className="lens" aria-hidden="true" style={{
+            backgroundImage: (entry.id === "knock-knock" ? "linear-gradient(to right, transparent 68%, #fffefa 68%), " : "") + 'url("' + displayCover + '")',
+          }} />}
         </button>
         {lensOpen && <button type="button" className="work-zoom" onClick={() => { setLensOpen(false); onImage(entry); }}>{language === "zh" ? "查看大图" : "Full image"} ↗</button>}
-        {entry.cover && <button className="work-lens-toggle" type="button" aria-pressed={lensOpen} aria-label={language === "zh" ? (lensOpen ? "关闭局部放大" : "局部放大封面") : (lensOpen ? "Close detail lens" : "Magnify cover details")} onClick={() => { if (!lensOpen && photoRef.current) { const bounds = photoRef.current.getBoundingClientRect(); positionLens(bounds.width / 2, bounds.height / 2, false); } setLensOpen((open) => !open); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 4 4M8 10.5h5M10.5 8v5" /></svg></button>}
+        {entry.cover && <button ref={toggleRef} className="work-lens-toggle" type="button" aria-pressed={lensOpen}
+          aria-keyshortcuts={lensOpen ? "ArrowLeft ArrowRight ArrowUp ArrowDown Escape" : undefined}
+          aria-label={language === "zh" ? (lensOpen ? "关闭局部放大" : "局部放大封面") : (lensOpen ? "Close detail lens" : "Magnify cover details")}
+          onClick={() => {
+            if (!lensOpen) positionLens(50, 50);
+            setLensOpen(!lensOpen);
+          }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m15 15 5 5M7.5 10.5h6" /><path className="lens-plus" d="M10.5 7.5v6" />
+          </svg>
+        </button>}
         <div className="work-copy">
           <span className="num">{String(index + 1).padStart(2, "0")}</span>
           <h3><button type="button" onClick={(event) => openProject(event.currentTarget)} data-project-entry={entry.id} data-project-context="selected">{title}</button></h3>
           <p>{localized.summary}</p>
           <span className="work-meta">{theme.label} · {entry.year}</span>
-          <button className="round" type="button" data-work={index} data-project-entry={entry.id} data-project-context="selected" data-cursor="link" aria-label={`${copy.exploreProject}: ${title}`} onClick={(event) => openProject(event.currentTarget)}>→</button>
+          <button className="round" type="button" data-work={index} data-project-entry={entry.id} data-project-context="selected" data-cursor="link" aria-label={`${copy.exploreProject}: ${title}`} onClick={(event) => openProject(event.currentTarget)}><span aria-hidden="true">→</span></button>
         </div>
       </div>
     </article>
@@ -430,8 +465,27 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
         focusLeaf(index, !(s.pinned && s.active === index));
       }
     };
-    const onStageEnter = (event: PointerEvent) => { if (event.pointerType === "mouse") { if (hoverTimerId !== null) clearTimeout(hoverTimerId); stateRef.current.hovered = true; state(); } };
+    // The printed wheel yields under the pointer. Keep this spring separate
+    // from the selected angle so a leaf can't chase a stationary cursor.
+    let give = 0, velocity = 0, rest = 0;
+    const lean = (event: PointerEvent) => {
+      const s = stateRef.current;
+      if (event.pointerType !== "mouse" || reduced || s.drag || s.pinned || s.spinning) return;
+      const box = stage.getBoundingClientRect();
+      const u = (event.clientX - box.left) / box.width;
+      const v = (event.clientY - box.top) / box.height;
+      rest = 17 + (u - v) * 13;
+      schedule();
+    };
+    const onStageEnter = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      if (hoverTimerId !== null) clearTimeout(hoverTimerId);
+      stateRef.current.hovered = true;
+      lean(event);
+      state();
+    };
     const onStageLeave = () => {
+      rest = 0;
       if (stateRef.current.drag && !stateRef.current.drag.moved) stateRef.current.drag = null;
       if (hoverTimerId !== null) clearTimeout(hoverTimerId);
       hoverTimerId = window.setTimeout(() => {
@@ -446,7 +500,8 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
     const onPointerDown = (event: PointerEvent) => { if (event.isPrimary && event.button === 0) { suppressLeafClickUntil = 0; stateRef.current.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, last: event.clientX, lastY: event.clientY, lastTime: performance.now(), moved: false }; } };
     const onPointerMove = (event: PointerEvent) => {
       const s = stateRef.current, drag = s.drag;
-      if (!drag || drag.id !== event.pointerId || (event.pointerType === "mouse" && !event.buttons)) return;
+      if (!drag) { lean(event); return; }
+      if (drag.id !== event.pointerId || (event.pointerType === "mouse" && !event.buttons)) return;
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       if (!drag.moved && (event.pointerType === "mouse" ? Math.hypot(dx, dy) > 7 : Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4)) { drag.moved = true; stage.setPointerCapture(event.pointerId); s.pinned = false; s.hovered = true; s.target = null; s.spinning = true; }
       if (drag.moved) {
@@ -495,10 +550,19 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
         if (Math.abs(s.spin) < 14 && now - s.lastWheel > 160) focusLeaf(closestLeaf(), s.pinned);
         else if (!s.pinned && closestLeaf() !== s.active) paint(closestLeaf());
       }
-      if (paintedAngle === s.angle) return;
-      paintedAngle = s.angle;
-      rotor.setAttribute("transform", `rotate(${s.angle})`);
-      labels.forEach((text) => text.setAttribute("transform", `rotate(${-s.angle} ${text.getAttribute("x")} ${text.getAttribute("y")})`));
+      if (s.spinning || s.drag || s.pinned) rest = 0;
+      if (!reduced && (give !== rest || velocity)) {
+        velocity += ((rest - give) * 185 - velocity * 19) * dt;
+        give += velocity * dt;
+        if (Math.abs(give - rest) < .03 && Math.abs(velocity) < .25) {
+          give = rest;
+          velocity = 0;
+        } else schedule();
+      }
+      if (paintedAngle === s.angle + give) return;
+      paintedAngle = s.angle + give;
+      rotor.setAttribute("transform", `rotate(${paintedAngle})`);
+      labels.forEach((text) => text.setAttribute("transform", `rotate(${-paintedAngle} ${text.getAttribute("x")} ${text.getAttribute("y")})`));
     };
     let settlingUntil = 0;
     let lastLeaf = -1;
@@ -1250,12 +1314,6 @@ const SHOTS = [
   },
 ] as const;
 
-type StoryMark = {
-  x: number; y: number; u: number; v: number; a: number; r: number; q: number;
-  ch: string; gx: number; gy: number; mp: [number,number]; wp: [number,number]; sz: number;
-};
-const storyPose = (progress: number) => SAT((progress - .025) / .87) * (SHOTS.length - 1);
-
 function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: boolean; onSkip: () => void }) {
   const { language } = useLanguage();
   const reduced = useReducedMotion();
@@ -1263,111 +1321,10 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
   const stickyRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [currentChapter, setCurrentChapter] = useState(0);
-  const pointerRef = useRef({ x: -100, y: -100, inside: false });
   useEffect(() => {
     const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current, canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (!active || !root || !section || !sticky || !canvas || !context || reduced) return;
-    let width = 0, height = 0, dpr = 1, particles: StoryMark[] = [], seed = 173, progress = 0, pose = 0, previousTime = performance.now(), velocity = 0, lastScroll = root.scrollTop, initialized = false, chapter = -1, frame = 0;
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(tick); };
-    const colors = ["#899b79", "#bc9195", "#8da3b8", "#bca16c"], letters = ".:+*#@/<>01";
-    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-    const maskPoints = () => {
-      const c = document.createElement("canvas"); c.width = c.height = 220; const g = c.getContext("2d")!; g.translate(110, 110);
-      const sets: [number, number][][] = [];
-      for (const path of PATHS) { g.clearRect(-110, -110, 220, 220); g.fillStyle = "#000"; g.fill(new Path2D(path)); const pixels = g.getImageData(0, 0, 220, 220).data, points: [number, number][] = []; for (let y = 0; y < 220; y += 3) for (let x = 0; x < 220; x += 3) if (pixels[(y * 220 + x) * 4 + 3] > 180) points.push([(x - 110) / 100, (y - 110) / 100]); sets.push(points); }
-      return sets;
-    };
-    const textPoints = () => {
-      const c = document.createElement("canvas"); c.width = 650; c.height = 250; const g = c.getContext("2d")!; g.fillStyle = "black"; g.font = "600 225px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("[ ? ]", 325, 110);
-      const pixels = g.getImageData(0, 0, 650, 250).data, points: [number, number][] = []; for (let y = 0; y < 250; y += 3) for (let x = 0; x < 650; x += 3) if (pixels[(y * 650 + x) * 4 + 3] > 180) points.push([x / 650 - .5, y / 250 - .5]); return points;
-    };
-    let masks: ReturnType<typeof maskPoints> | undefined, word: ReturnType<typeof textPoints> | undefined;
-    // Each chapter is a fixed set of points until the canvas changes size.
-    // Cache only the poses we actually visit, not two new arrays per mark per frame.
-    const poses: ReturnType<typeof target>[][] = [];
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width === width && rect.height === height && particles.length) return;
-      poses.length = 0;
-      width = rect.width; height = rect.height; dpr = Math.min(window.devicePixelRatio || 1, 1.6);
-      const paths = masks ??= maskPoints(), lettersInWord = word ??= textPoints();
-      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      seed = 173; const n = width < 460 ? 310 : Math.max(400, Math.min(860, Math.round(width * height / 570))), cols = Math.ceil(Math.sqrt(n * width / Math.max(height, 1))), rows = Math.ceil(n / cols);
-      particles = Array.from({ length: n }, (_, i) => { const u = rand(), v = rand(), a = rand() * Math.PI * 2, r = Math.sqrt(rand()), q = i % 4; return { x: u * width, y: v * height, u, v, a, r, q, ch: letters[Math.floor(rand() * letters.length)], gx: (i % cols + .5) / cols, gy: (Math.floor(i / cols) + .5) / rows, mp: paths[q][Math.floor(rand() * paths[q].length)], wp: lettersInWord[Math.floor(rand() * lettersInWord.length)], sz: .55 + rand() * 1.4 }; });
-      initialized = false;
-    };
-    const target = (p: StoryMark, scene: number): [number, number, number, number, number] => {
-      const radius = Math.min(width * .41, height * .45), X = width * .5, Y = height * .5;
-      const { a, r, u, v, q } = p; let rad = 0, tx = 0, ty = 0, length = 0, alpha = .6, kind = 0;
-      switch (scene) {
-        case 0: tx = width * (.02 + .96 * u); ty = height * (.40 + .24 * Math.sin(u * 5.7 + q * .16) + (v - .5) * .24); length = 3 + 10 * r; alpha = .15 + .48 * r; break;
-        case 1: tx = width * p.gx; ty = height * p.gy; alpha = .13 + .42 * Math.abs(Math.sin(u * 8 + v * 7)); kind = 1; break;
-        case 2: rad = (.12 + .99 * Math.pow(u, .52)) * Math.hypot(width, height) * .64; tx = width * .5 + Math.cos(a) * rad; ty = height * .49 + Math.sin(a) * rad; length = (14 + 95 * r) * (.42 + u); alpha = .18 + .48 * r; kind = 2; break;
-        case 3: rad = (.45 + p.q * .145) * radius; tx = width * .50 + Math.cos(a) * rad * 1.18 + (u - .5) * 24; ty = height * .49 + Math.sin(a) * rad * .57 + (v - .5) * 17; length = 4 + 12 * r; alpha = .22 + .42 * r; kind = 3; break;
-        case 4: tx = X + p.wp[0] * Math.min(width * .96, height * 1.72); ty = Y + p.wp[1] * Math.min(height * .56, width * .38); alpha = .27 + .55 * r; kind = 1; break;
-        case 5: tx = width * p.gx; ty = height * (.52 + .19 * Math.sin(p.gx * 7 + p.q * .16) + (p.gy - .5) * .68); alpha = .13 + .49 * Math.abs(Math.sin(u * 10 + v * 3)); kind = 1; break;
-        default: tx = X + p.mp[0] * radius; ty = Y + p.mp[1] * radius; alpha = .48 + .5 * r; kind = 1;
-      }
-      return [tx, ty, length, alpha, kind];
-    };
-    const render = (dt: number, sectionBounds: DOMRect) => {
-      const rootBounds = root.getBoundingClientRect(), top = parseFloat(getComputedStyle(sticky).top) || 0;
-      const range = Math.max(1, section.offsetHeight - sticky.offsetHeight);
-      progress = SAT((top - (sectionBounds.top - rootBounds.top)) / range);
-      const goal = storyPose(progress); if (!initialized) { pose = goal; initialized = true; } else pose += (goal - pose) * (1 - Math.exp(-20 * dt));
-      const position = pose, k = Math.min(6, Math.floor(position)), local = position - k, mix = EASE(SAT((local - .32) / .68)), next = Math.min(6, k + 1), chapterIndex = mix > .5 ? next : k;
-      if (chapter !== chapterIndex) {
-        chapter = chapterIndex; setCurrentChapter(chapterIndex);
-      }
-      context.clearRect(0, 0, width, height); const mx = pointerRef.current.x, my = pointerRef.current.y; context.lineCap = "round"; context.font = `${width < 460 ? 11 : 15}px monospace`; context.textAlign = "center"; context.textBaseline = "middle";
-      const from = poses[k] ??= particles.map(p => target(p, k));
-      const to = mix ? (poses[next] ??= particles.map(p => target(p, next))) : from;
-      const gridWeight = (k === 1 ? 1 - mix : 0) + (next === 1 ? mix : 0);
-      const center = (k === 2 ? 1 - mix : 0) + (next === 2 ? mix : 0);
-      for (let i = 0; i < particles.length; i++) {
-        const particle = particles[i], a = from[i], b = to[i]; let tx = LERP(a[0], b[0], mix), ty = LERP(a[1], b[1], mix); let length = LERP(a[2], b[2], mix), alpha = LERP(a[3], b[3], mix), kind = mix < .5 ? a[4] : b[4];
-        const dx = tx - mx, dy = ty - my, distance = pointerRef.current.inside ? Math.hypot(dx, dy) : 0, radius = chapterIndex === 5 ? 180 : chapterIndex === 2 ? 130 : 115;
-        const force = pointerRef.current.inside && !reduced ? Math.pow(Math.max(0, 1 - distance / radius), 2) : 0;
-        if (force && distance > 1) { const strength = chapterIndex === 5 ? 78 : chapterIndex === 2 ? 48 : 28; tx += dx / distance * force * strength; ty += dy / distance * force * strength; alpha *= 1 - force * .82; }
-        if (gridWeight) {
-          const unit = Math.min(width, height) * .32;
-          // Distance to the nearest of the four symmetric openings.
-          const gx = Math.abs(tx - width * .5) / unit - .42, gy = Math.abs(ty - height * .49) / unit - .42;
-          alpha *= 1 - (1 - EASE((Math.hypot(gx, gy) - .38) / .16)) * gridWeight * .96;
-        }
-        if (center) alpha *= 1 - center * .9 * (1 - EASE((Math.hypot((tx - width * .5) / (width * .38), (ty - height * .49) / (height * .26)) - .58) / .55));
-        length += Math.min(1, Math.abs(velocity) / 1700) * length * .25; particle.x = tx; particle.y = ty;
-        context.globalAlpha = SAT(alpha * (chapterIndex === 2 ? .74 : .96)); context.fillStyle = context.strokeStyle = colors[particle.q];
-        if (length > 2.5) { const angle = chapterIndex === 2 ? Math.atan2(ty - height * .49, tx - width * .5) : chapterIndex === 3 ? Math.atan2((ty - height * .49) * 3, -(tx - width * .5)) + .5 : Math.sin(particle.u * 7) * .75; context.lineWidth = chapterIndex === 2 ? Math.max(2.4, particle.sz * 2.1) : Math.max(.8, particle.sz * 1.05); context.beginPath(); context.moveTo(tx, ty); context.lineTo(tx + Math.cos(angle) * length, ty + Math.sin(angle) * length); context.stroke(); }
-        else if (kind === 1 && particle.u > .24) context.fillText(particle.ch, tx, ty);
-        else { context.beginPath(); context.arc(tx, ty, particle.sz * .85, 0, Math.PI * 2); context.fill(); }
-      }
-      context.globalAlpha = 1;
-    };
-    const tick = (time: number) => {
-      frame = 0;
-      const dt = Math.min(.05, (time - previousTime) / 1000 || .016); previousTime = time;
-      const delta = root.scrollTop - lastScroll; velocity += (delta / Math.max(.016, dt) - velocity) * (1 - Math.exp(-9 * dt)); lastScroll = root.scrollTop;
-      const rect = section.getBoundingClientRect();
-      if (rect.top < root.clientHeight && rect.bottom > 0) {
-        if (!particles.length) resize();
-        render(dt, rect);
-        if (Math.abs(storyPose(progress) - pose) > .001 || Math.abs(velocity) > 1) schedule();
-      }
-    };
-    const resizeObserver = new ResizeObserver(() => {
-      if (particles.length) resize();
-      schedule();
-    });
-    resizeObserver.observe(canvas);
-    const pointer = (event: PointerEvent) => { if (event.pointerType === "mouse") { const bounds = canvas.getBoundingClientRect(); pointerRef.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top, inside: true }; schedule(); } };
-    const enter = (event: PointerEvent) => { pointerRef.current.inside = event.pointerType === "mouse"; schedule(); };
-    const leave = () => { pointerRef.current.inside = false; schedule(); };
-    sticky.addEventListener("pointermove", pointer); sticky.addEventListener("pointerenter", enter); sticky.addEventListener("pointerleave", leave);
-    root.addEventListener("scroll", schedule, { passive: true });
-    schedule();
-    return () => { resizeObserver?.disconnect(); root.removeEventListener("scroll", schedule); sticky.removeEventListener("pointermove", pointer); sticky.removeEventListener("pointerenter", enter); sticky.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); context.clearRect(0, 0, width, height); };
+    if (!active || reduced || !root || !section || !sticky || !canvas) return;
+    return mountManifestInk(root, section, sticky, canvas, setCurrentChapter);
   }, [active, reduced, rootRef]);
   const scrollToChapter = (index: number) => {
     const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current;
@@ -1386,6 +1343,42 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
         <div className="cine-bottom"><div className="cine-steps" role="group" aria-label={language === "zh" ? "故事章节" : "Story chapters"}>{SHOTS.map((shot, index) => <button key={shot.label.en} className="cine-dot" data-cue={shot.label[language].split(" / ")[1]} type="button" data-cursor="nav" aria-label={shot.label[language]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => { tactileFeedback("tick"); scrollToChapter(index); }} />)}</div></div>
       </div>
     </section>
+  );
+}
+
+function ResumeButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  const { language } = useLanguage();
+  const [peek, setPeek] = useState(false);
+
+  useEffect(() => {
+    if (!peek) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPeek(false);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [peek]);
+
+  return (
+    <button type="button" className="desk-cv" aria-haspopup="dialog" aria-expanded={open}
+      data-peeking={(peek && !open) || undefined}
+      onPointerEnter={event => { if (event.pointerType === "mouse") setPeek(true); }}
+      onPointerLeave={() => setPeek(false)}
+      onFocus={event => { if (event.currentTarget.matches(":focus-visible")) setPeek(true); }}
+      onBlur={() => setPeek(false)}
+      onClick={() => { setPeek(false); tactileFeedback("paper"); onOpen(); }}>
+      {language === "zh" ? "简历" : "Résumé"} <span aria-hidden="true">↗</span>
+    </button>
+  );
+}
+
+// Only the two small public proofs belong here. Keep editable source files off the site.
+function ResumeSheets() {
+  return (
+    <span className="resume-sheets" aria-hidden="true">
+      <img width="357" height="505" src="/visuals/resume/page-2.webp" alt="" draggable={false} />
+      <img width="357" height="505" src="/visuals/resume/page-1.webp" alt="" draggable={false} />
+    </span>
   );
 }
 
@@ -1611,7 +1604,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
             : <>I design <strong>AI products</strong> and <strong>user experiences</strong><br /> at Tongji University.<span className="desk-pause">I keep coming back to that pause before you click “Confirm.”</span></>}</p>
           <div className="desk-actions">
             <a href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>{language === "zh" ? "看作品" : "View work"} <span aria-hidden="true">↓</span></a>
-            <button type="button" className="desk-cv" aria-haspopup="dialog" onClick={() => { tactileFeedback("paper"); setResumeOpen(true); }}>{language === "zh" ? "简历" : "Résumé"} <span aria-hidden="true">↗</span></button>
+            <ResumeButton open={resumeOpen} onOpen={() => setResumeOpen(true)} />
             <button type="button" className="desk-explore" aria-controls="lab" onClick={() => {
               tactileFeedback("tick");
               const root = rootRef.current;
@@ -1625,10 +1618,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           </div>
         </div>
         <DeskPrint enter={startRoomEntry} prepare={onRoomPreload} />
+        <ResumeSheets />
       </section>
       <IndexDialog open={resumeOpen} title="Olivia Wong · 王心蕊" eyebrow={language === "zh" ? "简历" : "Résumé"} closeLabel={language === "zh" ? "关闭简历" : "Close résumé"} onClose={() => setResumeOpen(false)}>
         <div className="desk-resume">
-          <p><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> · <a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a></p>
+          <div className="desk-resume__contact">
+            <p><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a><a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a></p>
+            <ResumeSheets />
+          </div>
           <section><h3>{copy.educationLabel}</h3><strong>{copy.educationTitle}</strong><p>{copy.educationBody}</p></section>
           <section><h3>{copy.experienceLabel}</h3><strong>{copy.experienceTitle}</strong><p>{copy.experienceBody}</p></section>
           <section><h3>{copy.selectedWorkLabel}</h3>

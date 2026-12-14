@@ -1,0 +1,34 @@
+/* The burst belongs to the viewport. Other poses compose into their own column. */
+.archive--v9 #manifesto:not(.reduced) .manifest-sticky #field {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: none;
+}
+
+.archive--v9 #manifesto:not(.reduced) .manifest-sticky .cine-shot.s2 {
+  inset: var(--reread-y, 50%) 0 auto;
+  translate: 0 -50%;
+  margin: auto;
+  align-items: center;
+  width: min(44%, 32rem);
+  height: max-content;
+  text-align: center;
+}
+
+.archive--v9 #manifesto:not(.reduced) .manifest-sticky .cine-shot.s2 :is(h2, p) {
+  text-align: center;
+  padding: 0;
+}
+
+@media (max-width: 740px) and (min-height: 491px) {
+  .archive--v9 #manifesto:not(.reduced) .manifest-sticky .cine-shot.s2 {
+    width: 72%;
+  }
+}
+
+@media (max-height: 490px) {
+  .archive--v9 #manifesto:not(.reduced) .manifest-sticky .cine-shot.s2 {
+    width: 61%;
+  }
+}

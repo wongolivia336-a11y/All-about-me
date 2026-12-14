@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 210">
+  <defs>
+    <pattern id="screen" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(18)">
+      <circle cx="1.4" cy="1.5" r=".9" fill="#fff" opacity=".36"/>
+    </pattern>
+    <filter id="ink" x="-5%" width="110%" y="-6%" height="112%">
+      <feTurbulence baseFrequency=".29" numOctaves="2" seed="31" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#ink)">
+    <circle fill="#e5ab54" cx="206" cy="54" r="33"/>
+    <path fill="#b9c48b" d="M16 164Q-9 142 24 117C3 93 54 72 58 108Q95 130 61 164Z"/>
+    <path fill="#cf6e53" d="M55 87H246V105H55ZM63 101H77V176H63ZM108 102H119V179H108ZM181 104H194V177H181ZM223 101H237V176H223Z"/>
+    <path fill="#9b4835" d="M52 92H247V99H52ZM60 110H80V117H60ZM106 109H122V116H106ZM177 110H199V117H177ZM220 109H240V116H220Z"/>
+    <path fill="#455e7d" d="M23 74Q62 91 97 26Q150 31 201 26Q233 88 278 74L253 94Q151 105 49 94Z"/>
+    <path d="M88 21L98 27Q152 31 201 26L210 18M25 74Q96 99 277 74M109 38L84 73M152 35L151 75M191 36L215 74" stroke="#344653" stroke-width="4" fill="none"/>
+    <path fill="#8596ac" d="M53 167H249L266 186H36Z"/>
+    <path fill="#dfb665" d="M123 197L132 166H170L181 197Z"/>
+    <path fill="url(#screen)" d="M0 0H300V210H0Z"/>
+  </g>
+</svg>

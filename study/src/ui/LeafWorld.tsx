@@ -4,6 +4,7 @@ import { PaperHeart } from "../brand/PaperHeart";
 import { library, type ArchiveEntry, type ThemeId } from "../data/library";
 import { themeConfig, themeOrder } from "../data/themeConfig";
 import { projectText, themeText, useLanguage } from "../i18n";
+import { ProjectStamp } from "./ProjectStamp";
 import { LanguageSwitch } from "./LanguageSwitch";
 import "./LeafWorld.css";
 
@@ -81,7 +82,7 @@ function WorldCard({ entry, primary, onOpen }: { entry: ArchiveEntry; primary?: 
         }}
       >
         <span className="leaf-world__card-visual">
-          {entry.cover ? <img src={entry.cover} alt="" width="1800" height="630" /> : <span>{copy.noPublicCover}</span>}
+          {entry.cover ? <img src={entry.cover} alt="" width="1800" height="630" /> : entry.desktopIcon ? <ProjectStamp entry={entry} /> : <span>{copy.noPublicCover}</span>}
         </span>
         <span className="leaf-world__card-copy">
           {entry.primaryTheme !== "question" ? (

@@ -2,7 +2,6 @@
 .archive--v9 .desk-works .work-reel #track { perspective:1500px; overflow:clip visible; }
 .archive--v9 .desk-works #track .photo { container-type:size; background:transparent; }
 .archive--v9 #track .photo img { user-select:none; -webkit-user-drag:none; }
-.print-arc { display:none; }
 .zoom-view img[data-art="knock-knock"] { clip-path:inset(0 32% 0 0); }
 .print-pager { display:none; }
 .archive--v9 .reel-handle {
@@ -16,32 +15,71 @@
 .archive--v9 .reel-handle button:hover { transform:scale(1.14); color:#242a1d; }
 .archive--v9 .reel-handle button:active { transform:scale(.87); }
 .archive--v9 .reel-handle .reel-play { width:34px; }
-@supports (width:1cqw) {
-  .archive--v9 .work-reel #track .photo img { object-position:calc(50% + var(--registration) * 100cqh) center; }
-  .archive--v9 [data-v9-work="knock-knock"] .photo > :is(img,.print-arc) {
-    clip-path:inset(0 max(0px,50% - 39.75cqh) 0 0);
+/* Keep the button's edge and focus ring inside the rail, even on the last
+   print. Only the printed arrow moves, never the circular hit area. */
+.archive--v9 #works #track .work-copy { padding-inline-end:7px!important; }
+.archive--v9 #works #track .round { transform:none; }
+.archive--v9 #track .round span { transition:transform .28s var(--ink-ease); }
+.archive--v9 #track .print-arc { display:block; position:absolute; inset:0; pointer-events:none; }
+.archive--v9 #track .photo[data-lens-open] { touch-action:none; cursor:crosshair; }
+.archive--v9 #track .work-lens-toggle svg { stroke-linecap:round; }
+.archive--v9 #track .lens-plus { transform-origin:10.5px 10.5px; transition:transform .2s; }
+.archive--v9 #track .work-lens-toggle[aria-pressed=true] .lens-plus { transform:scaleY(0); }
+.archive--v9 #works #track .work-lens-toggle[aria-pressed=true] svg {
+  color:var(--work-ink); fill:color-mix(in srgb,var(--work-ink) 16%,#fffefa); transform:none;
+}
+.archive--v9 #works #track .work:has(.work-lens-toggle:is(:hover,:focus-visible), .work-zoom:hover, .photo[data-lens-open]:hover) .work-copy {
+  & h3 button { background-size:0% 100%; }
+  & .round { background:transparent; }
+}
+
+/* Both views share the cover crop, colour registration and sample point.
+   Clamp the glass to the edges, leaving the entire drawing inspectable. */
+.archive--v9 .desk-works #track .photo .lens {
+  --zoom:1.65;
+  --w:var(--print-width,100cqw);
+  --h:var(--print-height,100cqh);
+  --radius:min(64px,.37 * var(--h),.24 * var(--w));
+  --art-w:max(var(--w),var(--h) * var(--print-ratio,2.857));
+  --art-h:max(var(--h),var(--w) / var(--print-ratio,2.857));
+  --u:calc(var(--sample-x,.5) * var(--w));
+  --v:calc(var(--sample-y,.5) * var(--h));
+  --cx:clamp(var(--radius),var(--u),var(--w) - var(--radius));
+  --cy:clamp(var(--radius),var(--v) - var(--lift,0px),var(--h) - var(--radius));
+  display:block;
+  width:calc(2 * var(--radius)); height:calc(2 * var(--radius));
+  left:var(--cx); top:var(--cy);
+  /* Unfold from the centre of the magnifier's 44 px target. */
+  transform-origin:calc(50% + var(--w) - var(--cx) - 22px) calc(50% - var(--cy) + 22px);
+  background-color:#fffefa;
+  background-size:calc(var(--art-w) * var(--zoom)) calc(var(--art-h) * var(--zoom));
+  background-position:calc(50% + (.5 * var(--w) - var(--u) + var(--registration) * var(--h)) * var(--zoom))
+                      calc(50% + (.5 * var(--h) - var(--v)) * var(--zoom));
+  border:2px solid #fffefa;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--work-ink) 52%,transparent),0 4px 12px #35302024;
+  opacity:0; transform:translate(-50%,-50%) scale(.16)!important;
+  transition:opacity .16s,transform .24s var(--ink-ease);
+}
+.archive--v9 .desk-works #track .photo[data-lens-open] .lens {
+  opacity:1; transform:translate(-50%,-50%) scale(1)!important;
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .archive--v9 #track .round:hover span { transform:translateX(3px); }
+}
+@media (prefers-reduced-motion:no-preference) and (min-width:741px) {
+  .archive--v9 #track .print-arc {
+    transform:perspective(650px) rotateY(var(--tug,0deg));
+    transition:transform .24s var(--ink-ease);
   }
-  @media (prefers-reduced-motion:no-preference) {
-    .archive--v9 .desk-works #track .photo:not([data-lens-open]) > img { opacity:0; }
-    .archive--v9 .print-arc {
-      display:block; position:absolute; inset:0; pointer-events:none; perspective:260cqw;
-      transform:perspective(210cqw) rotateY(calc(var(--lean,0deg) + var(--tug,0deg))) scale(.96);
-      transition:transform .54s cubic-bezier(.22,.75,.18,1);
-    }
-    .archive--v9 #track .work:first-child { --lean: -21deg; }
-    .archive--v9 #track .work:last-child { --lean: 21deg; }
-    .archive--v9 #track .work:is(:hover,:focus-within) { --lean: 0deg; }
-    .archive--v9 #track .photo[data-lens-open] .print-arc { display:none; }
-    .print-arc > span {
-      position:absolute; inset:0 auto 0 45.83333%; width:calc(8.333333% + .6px); overflow:hidden;
-      transform:translateZ(142cqw) rotateY(calc((5.5 - var(--facet)) * 3.362deg)) translateZ(-142cqw);
-      backface-visibility:hidden;
-    }
-    .print-arc > span::after {
-      content:""; position:absolute; inset:0 auto 0 calc(var(--facet) * -8.333333cqw);
-      width:100cqw; background:var(--art) calc(50% + var(--registration) * 100cqh) center / cover no-repeat;
-    }
-  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .archive--v9 .desk-works #track .photo .lens, .archive--v9 #track .lens-plus { transition:none; }
+}
+.archive--v9 .work-reel #track .photo img {
+  object-position:calc(50% + var(--registration) * var(--print-height,100cqh)) center;
+}
+.archive--v9 [data-v9-work="knock-knock"] .photo .print-arc {
+  clip-path:inset(0 max(0px,50% - .3975 * var(--print-height,100cqh)) 0 0);
 }
 @media (max-width:740px) {
   .archive--v9 .desk-works .work-reel #track { overflow:auto hidden; overscroll-behavior-x:contain; }
@@ -57,16 +95,14 @@
   @media (prefers-reduced-motion:no-preference) {
     .archive--v9 .print-pager button::before { transition:width .24s,background-color .24s; }
     @supports (animation-timeline:view(inline)) {
-      .archive--v9 #track .print-arc { animation:print-turn linear both; animation-timeline:view(inline); }
+      .archive--v9 #track .photo:not([data-lens-open]) .print-arc { animation:print-turn linear both; animation-timeline:view(inline); }
       @keyframes print-turn {
         0% { transform:perspective(210cqw) rotateY(-36deg) scale(.86); }
-        50% { transform:perspective(210cqw) rotateY(0deg) scale(.99); }
+        50% { transform:perspective(210cqw) rotateY(0deg) scale(1); }
         100% { transform:perspective(210cqw) rotateY(36deg) scale(.86); }
       }
     }
   }
-  .archive--v9 #track .work:first-child, .archive--v9 #track .work:last-child { --lean:0deg; }
-  .archive--v9 .desk-works #track .photo[data-lens-open] { touch-action:none; }
 }
 @media(min-width:741px) {
   .archive--v9 .desk-works .work-reel #track { padding:6px 0; margin:-6px 0; }
