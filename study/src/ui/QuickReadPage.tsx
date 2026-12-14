@@ -37,17 +37,13 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
   const zh = language === "zh";
   const items = useMemo<BadgeItem[]>(() => zh
     ? [
-        { title: "BioAZ", role: "AI 产品与 Agent 工作流设计", accent: "#bb8d8c", illustration: "/visuals/quick-read/experience/bioaz-workflow.png", description: "参与 AI 产品界面与 Agent workflow 原型设计，关注信息如何被整理、审阅与交接。" },
-        { title: "第二段经历", role: "公司、职位与时间待补充", accent: "#849eac", placeholder: true, description: "这一格保留给你补充真实经历：公司、职位、时间，以及一件最能代表你的具体成果。" },
-        { title: "第三段经历", role: "公司、职位与时间待补充", accent: "#9aa98e", placeholder: true, description: "这一格保留给你补充真实经历：公司、职位、时间，以及一件最能代表你的具体成果。" },
+        { title: "BioAZ", role: "AI 产品与 Agent 工作流设计", accent: "#8399ad", illustration: "/visuals/quick-read/experience/bioaz-workflow.png", description: "参与 AI 产品界面与 Agent workflow 原型设计，关注信息如何被整理、审阅与交接。" },
       ]
     : [
-        { title: "BioAZ", role: "AI product and agent workflow design", accent: "#bb8d8c", illustration: "/visuals/quick-read/experience/bioaz-workflow.png", description: "Worked across AI product UI and agent workflow prototypes, with attention to how information is organized, reviewed and handed off." },
-        { title: "Next chapter", role: "Company, role and dates to be added", accent: "#849eac", placeholder: true, description: "Reserved for a real chapter: the company, role, dates, and one concrete piece of work that best represents it." },
-        { title: "Another chapter", role: "Company, role and dates to be added", accent: "#9aa98e", placeholder: true, description: "Reserved for a real chapter: the company, role, dates, and one concrete piece of work that best represents it." },
+        { title: "BioAZ", role: "AI product and agent workflow design", accent: "#8399ad", illustration: "/visuals/quick-read/experience/bioaz-workflow.png", description: "Worked across AI product UI and agent workflow prototypes, with attention to how information is organized, reviewed and handed off." },
       ], [zh]);
 
-  const visibleItems = items.filter((item) => !item.placeholder);
+  const visibleItems = items;
   const active = visibleItems[selected] ?? visibleItems[0];
   const selectBadge = (index: number) => { setSelected(index); setFlipped((current) => current !== index ? null : current); };
   const toggleBadge = (index: number) => setFlipped((current) => current === index ? null : index);
@@ -55,8 +51,8 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
     <div className="quick-read-page__content quick-read-page__content--experience">
       <div className="quick-read-page__intro">
         <p className="quick-read-page__eyebrow">01 / {zh ? "实习经历 · 工牌档案" : "EXPERIENCE · BADGE ARCHIVE"}</p>
-        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "一张工牌，一段工作中的学习。" : "A badge, and a chapter of work."}</h1>
-        <p>{zh ? "轻轻拉动挂绳，看工牌随着手势回摆；点击或按 Enter 翻到背面，查看这段经历。" : "Pull a badge gently and feel the lanyard settle. Click or press Enter to turn it over and read the note."}</p>
+        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "在 BioAZ 做设计" : "Designing at BioAZ"}</h1>
+        <p>{zh ? "拉一下挂绳，或点工牌翻面。" : "Pull the cord, or tap the badge to turn it over."}</p>
       </div>
       <div className="quick-read-page__badge-stage">
         <ExperienceBadgeScene items={visibleItems} selectedIndex={selected} flippedIndex={flipped} onSelect={selectBadge}
@@ -69,10 +65,8 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
             {(zh ? ["整理", "审阅", "交接"] : ["Organize", "Review", "Hand off"]).map((label) => <li key={label}>{label}</li>)}
           </ol>
           <p className="quick-read-page__badge-description">{active.description}</p>
-          {active.placeholder && <span className="quick-read-page__pending">{zh ? "待补充" : "DETAILS TO COME"}</span>}
         </article>
       </div>
-      <p className="quick-read-page__experience-pending">{zh ? "更多经历待补充" : "More chapters to come"}</p>
     </div>
   );
 }

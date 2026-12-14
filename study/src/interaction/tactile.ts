@@ -1,6 +1,6 @@
 import { currentTactileMuted } from "./studyStore";
 
-type TactileFeedback = "press" | "tick";
+type TactileFeedback = "press" | "tick" | "paper";
 
 let audioContext: AudioContext | null = null;
 let lastTickAt = -Infinity;
@@ -12,7 +12,7 @@ function getAudioContext() {
   };
   const AudioContextConstructor = window.AudioContext ?? legacyWindow.webkitAudioContext;
   if (!AudioContextConstructor) return null;
-  audioContext ??= new AudioContextConstructor();
+  try { audioContext ??= new AudioContextConstructor(); } catch { return null; }
   return audioContext;
 }
 
@@ -85,12 +85,32 @@ function scheduleTick(context: AudioContext) {
   source.stop(now + 0.016);
 }
 
+// Short, filtered fibre scrape followed by the soft contact of a paper edge.
+function schedulePaper(context: AudioContext) {
+  const now = context.currentTime;
+  const source = context.createBufferSource(), filter = context.createBiquadFilter(), gain = context.createGain();
+  source.buffer = noiseBuffer(context, .098);
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(3300, now);
+  filter.frequency.exponentialRampToValueAtTime(720, now + .086);
+  filter.Q.value = .65;
+  gain.gain.setValueAtTime(.0001, now);
+  gain.gain.linearRampToValueAtTime(.027, now + .009);
+  gain.gain.exponentialRampToValueAtTime(.004, now + .038);
+  gain.gain.linearRampToValueAtTime(.019, now + .05);
+  gain.gain.exponentialRampToValueAtTime(.0001, now + .097);
+  source.connect(filter).connect(gain).connect(context.destination);
+  disconnectWhenFinished(source, source, filter, gain);
+  source.start(now);
+}
+
 function playMechanicalFeedback(kind: TactileFeedback) {
   const context = getAudioContext();
   if (!context) return;
 
   const schedule = () => {
     if (kind === "press") schedulePress(context);
+    else if (kind === "paper") schedulePaper(context);
     else scheduleTick(context);
   };
 

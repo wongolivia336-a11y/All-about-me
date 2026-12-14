@@ -44,9 +44,12 @@
 /* Light opens from the Room entrance and gathers back there on return. */
 .room-reveal-surface::before {
   position: absolute;
-  z-index: 10;
+  z-index: 12;
   inset: 0;
-  background: radial-gradient(ellipse at var(--room-origin, 86% 10%), rgb(255 250 231 / 88%), rgb(222 232 221 / 28%) 32%, transparent 70%);
+  background:
+    radial-gradient(circle at var(--room-origin), #fff 0%, #fff6bcf5 7%, #f8d8a977 24%, transparent 49%),
+    conic-gradient(from 163deg at var(--room-origin), transparent, #fff7da90 18deg, #fffded 36deg, transparent 64deg, transparent 290deg, #fff5c590 328deg, transparent);
+  filter: blur(8px);
   opacity: var(--room-light-strength, 0);
   transform: scale(var(--room-light-scale, 1));
   transform-origin: var(--room-origin, 86% 10%);
@@ -62,7 +65,7 @@
   align-content: center;
   justify-items: center;
   gap: 12px;
-  background: #fbfaf6;
+  background:radial-gradient(ellipse at var(--room-origin),#fff5da 0%,#fffefa 43%,#f6f5ef);
   color: #53605a;
   opacity: 0;
   visibility: hidden;
@@ -311,3 +314,16 @@
   .room-reveal-surface .hud__actions { gap: 4px; }
   .room-reveal-surface .hud .language-switch button { min-width: 36px; padding: 0 5px; }
 }
+
+/* Light softens as the actual room appears. No separate fixed-duration splash. */
+@media (prefers-reduced-motion:no-preference) {
+  .room-reveal-surface[data-scene-ready="true"] .room-wait { transition:opacity .31s ease-out,visibility 0s .31s; }
+  .room-reveal-surface[data-scene-ready="true"] .room-wait__art { transform:scale(.85); transition:transform .31s ease-out; }
+  .room-reveal-surface[data-scene-ready="true"][data-reveal-interactive="true"]::after {
+    content:""; position:absolute; inset:0; z-index:9; pointer-events:none;
+    background:radial-gradient(ellipse at var(--room-origin),#fff6cd 0%,#fff9e5a3 34%,transparent 74%);
+    animation:room-daylight .62s cubic-bezier(.19,.82,.34,1) both;
+  }
+  @keyframes room-daylight { from { opacity:.85; } to { opacity:0; } }
+}
+@media(prefers-reduced-motion:reduce){ .room-reveal-surface::before { display:none; } }

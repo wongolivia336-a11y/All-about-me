@@ -1,0 +1,74 @@
+.archive--v9 .work-reel { position:relative; }
+.archive--v9 .desk-works .work-reel #track { perspective:1500px; overflow:clip visible; }
+.archive--v9 .desk-works #track .photo { container-type:size; background:transparent; }
+.archive--v9 #track .photo img { user-select:none; -webkit-user-drag:none; }
+.print-arc { display:none; }
+.zoom-view img[data-art="knock-knock"] { clip-path:inset(0 32% 0 0); }
+.print-pager { display:none; }
+.archive--v9 .reel-handle {
+  position:absolute; bottom:calc(100% + 23px); right:0;
+  display:flex; align-items:center; color:#626957; gap:0;
+}
+.archive--v9 .reel-handle button {
+  width:44px; height:44px; display:grid; place-items:center; border:0; background:none;
+  font:400 21px/1 var(--sans); color:inherit; transition:transform .23s, color .23s;
+}
+.archive--v9 .reel-handle button:hover { transform:scale(1.14); color:#242a1d; }
+.archive--v9 .reel-handle button:active { transform:scale(.87); }
+.archive--v9 .reel-handle .reel-play { width:34px; }
+@supports (width:1cqw) {
+  .archive--v9 .work-reel #track .photo img { object-position:calc(50% + var(--registration) * 100cqh) center; }
+  .archive--v9 [data-v9-work="knock-knock"] .photo > :is(img,.print-arc) {
+    clip-path:inset(0 max(0px,50% - 39.75cqh) 0 0);
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .archive--v9 .desk-works #track .photo:not([data-lens-open]) > img { opacity:0; }
+    .archive--v9 .print-arc {
+      display:block; position:absolute; inset:0; pointer-events:none; perspective:260cqw;
+      transform:perspective(210cqw) rotateY(calc(var(--lean,0deg) + var(--tug,0deg))) scale(.96);
+      transition:transform .54s cubic-bezier(.22,.75,.18,1);
+    }
+    .archive--v9 #track .work:first-child { --lean: -21deg; }
+    .archive--v9 #track .work:last-child { --lean: 21deg; }
+    .archive--v9 #track .work:is(:hover,:focus-within) { --lean: 0deg; }
+    .archive--v9 #track .photo[data-lens-open] .print-arc { display:none; }
+    .print-arc > span {
+      position:absolute; inset:0 auto 0 45.83333%; width:calc(8.333333% + .6px); overflow:hidden;
+      transform:translateZ(142cqw) rotateY(calc((5.5 - var(--facet)) * 3.362deg)) translateZ(-142cqw);
+      backface-visibility:hidden;
+    }
+    .print-arc > span::after {
+      content:""; position:absolute; inset:0 auto 0 calc(var(--facet) * -8.333333cqw);
+      width:100cqw; background:var(--art) calc(50% + var(--registration) * 100cqh) center / cover no-repeat;
+    }
+  }
+}
+@media (max-width:740px) {
+  .archive--v9 .desk-works .work-reel #track { overflow:auto hidden; overscroll-behavior-x:contain; }
+  .archive--v9 .desk-works #track .work { flex-basis:100%; scroll-snap-align:center; }
+  .archive--v9 .desk-works #track .work .photo { aspect-ratio:1.74; max-width:420px; margin:auto; }
+  .archive--v9 #track .work-copy h3 { text-wrap:balance; }
+  .archive--v9 .print-pager { display:flex; justify-content:center; }
+  .archive--v9 .print-pager button { display:grid; place-items:center; background:none; border:none; width:44px; height:44px; padding:0; }
+  .archive--v9 .print-pager button::before { content:""; background:#c7c7bc; height:2px; width:13px; border-radius:1px; }
+  .archive--v9 .print-pager button[aria-current=true]::before { width:29px; height:3px; background:#758a6f; }
+  .archive--v9 #works .desk-work-links { margin-top:0; gap:clamp(12px,4vw,24px); padding-right:44px; flex-wrap:wrap; }
+  .archive--v9 #works .desk-work-links button { font-size:clamp(12px,3.8vw,15px); min-height:44px; }
+  @media (prefers-reduced-motion:no-preference) {
+    .archive--v9 .print-pager button::before { transition:width .24s,background-color .24s; }
+    @supports (animation-timeline:view(inline)) {
+      .archive--v9 #track .print-arc { animation:print-turn linear both; animation-timeline:view(inline); }
+      @keyframes print-turn {
+        0% { transform:perspective(210cqw) rotateY(-36deg) scale(.86); }
+        50% { transform:perspective(210cqw) rotateY(0deg) scale(.99); }
+        100% { transform:perspective(210cqw) rotateY(36deg) scale(.86); }
+      }
+    }
+  }
+  .archive--v9 #track .work:first-child, .archive--v9 #track .work:last-child { --lean:0deg; }
+  .archive--v9 .desk-works #track .photo[data-lens-open] { touch-action:none; }
+}
+@media(min-width:741px) {
+  .archive--v9 .desk-works .work-reel #track { padding:6px 0; margin:-6px 0; }
+  .archive--v9 .work-reel .work-copy h3 { text-wrap:balance; }
+}
