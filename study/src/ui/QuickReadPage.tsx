@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { ArchiveEntry } from "../data/library";
 import { quickReadPageIds, type QuickReadPageId } from "../data/quickRead";
 import { projectText, themeText, useLanguage } from "../i18n";
@@ -13,6 +13,7 @@ const pageIndex: Record<QuickReadPageId, number> = { experience: 1, education: 2
 
 type QuickReadPageProps = {
   pageId: QuickReadPageId;
+  initialProjectId?: string;
   educationFolder?: EducationFolderId;
   backLabel?: string;
   entries: ArchiveEntry[];
@@ -22,6 +23,7 @@ type QuickReadPageProps = {
 };
 
 function ExperiencePage({ language }: { language: "en" | "zh" }) {
+  const { copy } = useLanguage();
   const [selected, setSelected] = useState(0);
   const [flipped, setFlipped] = useState<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(
@@ -37,11 +39,11 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
   const zh = language === "zh";
   const items = useMemo<BadgeItem[]>(() => zh
     ? [
-        { title: "BioAZ", role: "AI 产品与 Agent 工作流设计", accent: "#8399ad", illustration: "/visuals/quick-read/experience/bioaz-workflow.png", description: "参与 AI 产品界面与 Agent workflow 原型设计，关注信息如何被整理、审阅与交接。" },
+        { title: "BioAZ", role: "AI 产品与 Agent 工作流设计", accent: "#8399ad", illustration: "/visuals/quick-read/experience/bioaz-workflow.png", description: copy.experienceBody },
       ]
     : [
-        { title: "BioAZ", role: "AI product and agent workflow design", accent: "#8399ad", illustration: "/visuals/quick-read/experience/bioaz-workflow.png", description: "Worked across AI product UI and agent workflow prototypes, with attention to how information is organized, reviewed and handed off." },
-      ], [zh]);
+        { title: "BioAZ", role: "AI product and agent workflow design", accent: "#8399ad", illustration: "/visuals/quick-read/experience/bioaz-workflow.png", description: copy.experienceBody },
+      ], [zh, copy.experienceBody]);
 
   const visibleItems = items;
   const active = visibleItems[selected] ?? visibleItems[0];
@@ -52,7 +54,9 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
       <div className="quick-read-page__intro">
         <p className="quick-read-page__eyebrow">01 / {zh ? "实习经历 · 工牌档案" : "EXPERIENCE · BADGE ARCHIVE"}</p>
         <h1 id="quick-read-title" tabIndex={-1}>{zh ? "在 BioAZ 做设计" : "Designing at BioAZ"}</h1>
-        <p>{zh ? "拉一下挂绳，或点工牌翻面。" : "Pull the cord, or tap the badge to turn it over."}</p>
+        <p>{reducedMotion
+          ? (zh ? "点工牌翻面。" : "Tap the badge to turn it over.")
+          : (zh ? "拉拉挂绳，或点工牌翻面。" : "Tug the cord or tap the badge to turn it over.")}</p>
       </div>
       <div className="quick-read-page__badge-stage">
         <ExperienceBadgeScene items={visibleItems} selectedIndex={selected} flippedIndex={flipped} onSelect={selectBadge}
@@ -71,14 +75,15 @@ function ExperiencePage({ language }: { language: "en" | "zh" }) {
   );
 }
 
-function WorkPage({ language, entries, onProjectOpen }: {
+function WorkPage({ language, entries, initialProjectId, onProjectOpen }: {
+  initialProjectId?: string;
   language: "en" | "zh";
   entries: ArchiveEntry[];
   onProjectOpen: QuickReadPageProps["onProjectOpen"];
 }) {
   const zh = language === "zh";
   const featuredEntries = entries.slice(0, 3);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [selectedIndex, setSelectedIndex] = useState(() => Math.max(0, featuredEntries.findIndex(entry => entry.id === initialProjectId)));
   const posterRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const illustrations: Record<string, string> = {
     "bioaz-agent-workbench": "/visuals/quick-read/work/bioaz-agent-workbench.png",
@@ -96,8 +101,8 @@ function WorkPage({ language, entries, onProjectOpen }: {
     <div className="quick-read-page__content quick-read-page__content--work">
       <div className="quick-read-page__intro">
         <p className="quick-read-page__eyebrow">03 / {zh ? "精选作品 · 海报墙" : "SELECTED WORK · POSTER WALL"}</p>
-        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "三张海报，三种不同的靠近方式。" : "Three posters, three ways of getting closer."}</h1>
-        <p>{zh ? "选中海报预览故事，用箭头或方向键翻阅，再打开档案进入完整项目。" : "Select a poster to preview its story. Browse with the arrows or poster keys, then open its project file."}</p>
+        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "从一张海报开始。" : "Pick a poster"}</h1>
+        <p>{zh ? "点海报读简介，也可以用左右方向键翻页。" : "Choose a poster for a preview, or use the left and right arrow keys."}</p>
       </div>
 
       <div className="quick-read-page__poster-grid">
@@ -177,7 +182,7 @@ function WorkPage({ language, entries, onProjectOpen }: {
   );
 }
 
-export function QuickReadPage({ pageId, educationFolder = "tongji", backLabel, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
+export function QuickReadPage({ pageId, initialProjectId, educationFolder = "tongji", backLabel, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
   const { language, copy } = useLanguage();
   const rootRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -190,17 +195,20 @@ export function QuickReadPage({ pageId, educationFolder = "tongji", backLabel, e
     ? { experience: "实习经历", education: "教育与研究", work: "精选作品" }
     : { experience: "Experience", education: "Education", work: "Selected work" };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // A tab has its own beginning. Covering it with a project keeps its place.
+    rootRef.current?.scrollTo({ top: 0, behavior: "instant" });
     rootRef.current?.focus({ preventScroll: true });
-    return () => {
-      const target = returnFocusRef.current;
-      if (!target?.isConnected) return;
-      window.requestAnimationFrame(() => {
-        if (target.closest("[inert], [aria-hidden='true']")) return;
-        target.focus({ preventScroll: true });
-      });
-    };
   }, [pageId]);
+
+  useEffect(() => () => {
+    const target = returnFocusRef.current;
+    if (!target?.isConnected) return;
+    window.requestAnimationFrame(() => {
+      if (target.closest("[inert], [aria-hidden='true']")) return;
+      target.focus({ preventScroll: true });
+    });
+  }, []);
 
   const trapFocus = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
@@ -253,7 +261,7 @@ export function QuickReadPage({ pageId, educationFolder = "tongji", backLabel, e
 
       {pageId === "experience" && <ExperiencePage language={language} />}
       {pageId === "education" && <EducationArchive language={language} initialFolder={educationFolder} />}
-      {pageId === "work" && <WorkPage language={language} entries={entries} onProjectOpen={onProjectOpen} />}
+      {pageId === "work" && <WorkPage language={language} initialProjectId={initialProjectId} entries={entries} onProjectOpen={onProjectOpen} />}
       <footer className="quick-read-page__footer"><span>FOUR HEARTS · OLIVIA WONG</span><span>{String(pageIndex[pageId]).padStart(2, "0")} / 03</span></footer>
     </section>
   );

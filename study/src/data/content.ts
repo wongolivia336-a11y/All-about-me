@@ -31,7 +31,7 @@ export const content: Partial<Record<HotspotId, Section>> = {
   shelf: {
     kicker: "Reading",
     title: "书单与笔记",
-    body: "按阅读方向整理的一组经典书目线索，暂不代表个人阅读进度。",
+    body: "按主题排的一架书，给想接着读的人做个索引。",
   },
   camera: {
     kicker: "Photography",
@@ -73,6 +73,6 @@ export const content: Partial<Record<HotspotId, Section>> = {
   whiteboard: {
     kicker: "Research",
     title: "研究项目",
-    body: "把作品库中已有的研究项目整理到同一块白板上，方便浏览不同主题与实践方向。",
+    body: "我把研究项目钉在一起，方便顺着一个问题，读到下一个。",
   },
 };

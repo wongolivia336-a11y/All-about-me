@@ -1,3 +1,5 @@
+@import "./IndexSheets.css";
+
 /* One pencil mark for local navigation, the return action and language. */
 .v9-detail-layer {
   --read-green: #a8b397;

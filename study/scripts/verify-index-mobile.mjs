@@ -103,6 +103,31 @@ try {
   await sleep(300);
   check("project returns to the correct scroll position", Math.abs(await evaluate("document.querySelector('main.archive').scrollTop") - workOffset) < 4);
 
+  await evaluate("history.forward()");
+  await waitFor("!!document.querySelector('.archive__project-detail')");
+  await sleep(330);
+  await tapSelector(".archive__project-detail .archive__back");
+  await waitFor("location.hash === '#index' && !document.querySelector('.archive__project-detail')");
+  await sleep(250);
+  check("reopening with Forward keeps the same Index bookmark", Math.abs(await evaluate("document.querySelector('main.archive').scrollTop") - workOffset) < 4);
+
+  await tapSelector("#works .v9-section-action");
+  await waitFor("!!document.querySelector('dialog[open] .project-index')");
+  const lastEntry = "dialog[open] .project-index li:last-child button";
+  const directoryTop = () => evaluate("document.querySelector('dialog[open] .v9-index-dialog__content').scrollTop");
+  await evaluate("document.querySelector('" + lastEntry + "').scrollIntoView({block:'center',behavior:'instant'})");
+  await sleep(240);
+  const directoryOffset = await directoryTop();
+  await tapSelector(lastEntry);
+  await waitFor("!!document.querySelector('.archive__project-detail')");
+  await sleep(330);
+  await tapSelector(".archive__project-detail .archive__back");
+  await waitFor("!!document.querySelector('dialog[open] .project-index')");
+  await sleep(250);
+  check("return restores the directory's row, scroll and focus", directoryOffset > 0 && Math.abs(await directoryTop() - directoryOffset) <= 2 && await evaluate("document.activeElement.matches('" + lastEntry + "')"));
+  await tapSelector("dialog[open] .v9-index-dialog__close");
+  await waitFor("!document.querySelector('dialog[open]')");
+
   await tapSelector(".desk-work-links button:last-child");
   await waitFor("!!document.querySelector('.quick-read-page__work-open')");
   await sleep(400);
@@ -170,6 +195,7 @@ try {
   const scrollBefore = await evaluate(`document.querySelector('main.archive').scrollTop`);
   await tapSelector(".note:nth-child(2)"); await sleep(1100);
   check("first paper tap unfolds and centers the selected note", await evaluate(`(() => { const n=document.querySelector('.note.unfolded'), r=document.querySelector('.journal-grid').getBoundingClientRect(); if(!n)return false; const b=n.getBoundingClientRect(); return location.hash==='#index' && b.left>=r.left-1 && b.right<=r.right+1; })()`));
+  check("a single title and excerpt share the unfolding sheet", await evaluate("!!document.querySelector('.note.unfolded .note-letter .note-print strong + small + .note-line') && document.querySelectorAll('.note.unfolded strong').length === 1"));
   await tapSelector(".note.unfolded"); await waitFor("Boolean(document.querySelector('.journal-reader__back'))");
   check("second paper tap opens the reader", await evaluate(`location.hash.startsWith('#index/journal/')`));
   await evaluate(`document.querySelector('.journal-reader__back').click()`); await sleep(500);
