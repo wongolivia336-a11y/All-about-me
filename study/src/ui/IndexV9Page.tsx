@@ -1,3 +1,4 @@
+import { DeskPrint } from "./DeskPrint";
 import { HEART_PETAL } from "../data/heartPalette";
 import {
   useCallback,
@@ -77,12 +78,11 @@ const INDEX_WORK_CUTOUTS: Record<string, string> = {
 };
 const indexWorkCover = (entry: ArchiveEntry) => INDEX_WORK_CUTOUTS[entry.id] ?? entry.cover;
 
-function WorkCard({ entry, index, onOpen, onImage, isLoopClone = false }: {
+function WorkCard({ entry, index, onOpen, onImage }: {
   entry: ArchiveEntry;
   index: number;
   onOpen: (origin: ThemeZoomOrigin) => void;
   onImage: (entry: ArchiveEntry) => void;
-  isLoopClone?: boolean;
 }) {
   const { language, copy } = useLanguage();
   const title = projectText(entry, language).title;
@@ -108,29 +108,31 @@ function WorkCard({ entry, index, onOpen, onImage, isLoopClone = false }: {
     lens.style.backgroundSize = `${width * 1.65}px ${height * 1.65}px`;
     lens.style.backgroundPosition = `${64 - (x + (width - bounds.width) / 2) * 1.65}px ${64 - (y + (height - bounds.height) / 2) * 1.65}px`;
   };
+  const openProject = (target: HTMLElement) => {
+    const bounds = target.getBoundingClientRect();
+    onOpen({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
+  };
   const moveLens = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (event.pointerType !== "mouse" && !lensOpen) return;
+    if (!lensOpen) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     positionLens(event.clientX - bounds.left, event.clientY - bounds.top, event.pointerType !== "mouse");
   };
   return (
-    <article className="work" data-v9-work={entry.id} aria-hidden={isLoopClone || undefined} inert={isLoopClone}>
+    <article className="work" data-v9-work={entry.id}>
       <div className="work-plane">
-        <button ref={photoRef} className="photo" type="button" data-image={index} data-cursor="zoom" data-lens-open={lensOpen || undefined} aria-label={`${title} — ${language === "zh" ? "放大封面" : "Zoom cover"}`} onClick={() => { if (!lensOpen && entry.cover) onImage(entry); }} onPointerDown={(event) => { if (lensOpen && event.pointerType !== "mouse") { event.currentTarget.setPointerCapture(event.pointerId); moveLens(event); } }} onPointerMove={moveLens}>
+        <button ref={photoRef} className="photo" type="button" data-image={index} data-project-entry={entry.id} data-project-context="selected" data-lens-open={lensOpen || undefined} aria-label={title} onClick={(event) => { if (!lensOpen) openProject(event.currentTarget); }} onPointerDown={(event) => { if (lensOpen && event.pointerType !== "mouse") { event.currentTarget.setPointerCapture(event.pointerId); moveLens(event); } }} onPointerMove={moveLens}>
           {displayCover ? <img src={displayCover} alt="" loading="lazy" decoding="async" /> : <span className="photo-fallback"><BrandMark variant="color" /><small>{theme.label}</small></span>}
           <span className="dots" aria-hidden="true" />
           {entry.cover && <span ref={lensRef} className="lens" aria-hidden="true" />}
         </button>
+        {lensOpen && <button type="button" className="work-zoom" onClick={() => { setLensOpen(false); onImage(entry); }}>{language === "zh" ? "查看大图" : "Full image"} ↗</button>}
         {entry.cover && <button className="work-lens-toggle" type="button" aria-pressed={lensOpen} aria-label={language === "zh" ? (lensOpen ? "关闭局部放大" : "局部放大封面") : (lensOpen ? "Close detail lens" : "Magnify cover details")} onClick={() => { if (!lensOpen && photoRef.current) { const bounds = photoRef.current.getBoundingClientRect(); positionLens(bounds.width / 2, bounds.height / 2, false); } setLensOpen((open) => !open); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 4 4M8 10.5h5M10.5 8v5" /></svg></button>}
         <div className="work-copy">
           <span className="num">{String(index + 1).padStart(2, "0")}</span>
-          <h3>{title}</h3>
+          <h3><button type="button" onClick={(event) => openProject(event.currentTarget)} data-project-entry={entry.id} data-project-context="selected">{title}</button></h3>
           <p>{localized.summary}</p>
           <span className="work-meta">{theme.label} · {entry.year}</span>
-          <button className="round" type="button" data-work={index} data-project-entry={entry.id} data-project-context="selected" data-cursor="link" aria-label={`${copy.exploreProject}: ${title}`} onClick={(event) => {
-            const bounds = event.currentTarget.getBoundingClientRect();
-            onOpen({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
-          }}>→</button>
+          <button className="round" type="button" data-work={index} data-project-entry={entry.id} data-project-context="selected" data-cursor="link" aria-label={`${copy.exploreProject}: ${title}`} onClick={(event) => openProject(event.currentTarget)}>→</button>
         </div>
       </div>
     </article>
@@ -354,7 +356,7 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
     let seed = 842;
     const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
     // Keep the same quiet trail on touch screens while avoiding desktop-scale canvas work.
-    const windDots = Array.from({ length: fine ? 1500 : 480 }, () => ({ u: rand(), v: (rand() * 2 - 1) * Math.pow(rand(), .30), size: .45 + rand() * 1.55, phase: rand() * Math.PI * 2, alpha: .12 + rand() * .63 }));
+    const windDots = Array.from({ length: fine ? 270 : 100 }, () => ({ u: rand(), v: (rand() * 2 - 1) * Math.pow(rand(), .30), size: .45 + rand() * 1.55, phase: rand() * Math.PI * 2, alpha: .12 + rand() * .63 }));
     const resize = () => {
       const rect = lab.getBoundingClientRect(); width = rect.width; height = rect.height; dpr = Math.min(fine ? 2 : 1.5, window.devicePixelRatio || 1);
       canvas.width = Math.ceil((width + windBleed * 2) * dpr); canvas.height = Math.ceil(height * dpr);
@@ -414,7 +416,7 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
       else focusLeaf(index, true);
     };
     const onWheel = (event: WheelEvent) => {
-      if (!fine || event.ctrlKey || event.metaKey) return;
+      if (!fine || event.ctrlKey || event.metaKey || !event.shiftKey) return;
       event.preventDefault();
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
       const s = stateRef.current;
@@ -585,7 +587,7 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
     <div id="lab" ref={labRef} className={`hero-visual${hovered || spinning || pinned ? " is-preview" : ""}${pinned ? " is-pinned" : ""}`} data-scheme="AB">
       <canvas ref={windRef} id="wind-light" aria-hidden="true" />
       <div className="clover-touch-hint" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M15 4 5 14m0-7v7h7" /></svg>{language === "zh" ? "轻点一片叶子" : "tap a leaf"}</div>
-      <div ref={stageRef} className="clover-stage" tabIndex={0} role="group" aria-label={language === "zh" ? "四叶草：滚轮或方向键旋转，回车固定或取消固定，Esc 取消固定" : "Four Hearts: scroll or use arrow keys to turn; Enter pins or unpins, Escape unpins"} data-cursor="clover">
+      <div ref={stageRef} className="clover-stage" tabIndex={0} role="group" aria-label={language === "zh" ? "四叶草：Shift + 滚轮或方向键旋转，回车固定或取消固定，Esc 取消固定" : "Four Hearts: Shift + scroll or use arrow keys to turn; Enter pins or unpins, Escape unpins"} data-cursor="clover">
         <span className="beam" aria-hidden="true" />
         <svg className="hero-clover clover-svg" viewBox="-110 -110 220 220" role="img" aria-label="Four Hearts">
           <defs>
@@ -628,10 +630,10 @@ function CloverLab({ active, featuredEntries, articles, onNavigate }: CloverLabP
 
 interface StickerSpec { name: string; selector: string; x: number; zone: "heroBottom" | "heroTop" | "heading" | "bottom" | "cine" | "cineLow"; size: number; rotation: number; dir: number; order: number }
 const STICKER_SPECS: readonly StickerSpec[] = [
-  { name: "hearts", selector: "#index", x: .105, zone: "heroBottom", size: 122, rotation: -14, dir: -1, order: 0 },
-  { name: "whatif", selector: "#index", x: .375, zone: "heroBottom", size: 96, rotation: 7, dir: -1, order: 1 },
-  { name: "eyes", selector: "#index", x: .90, zone: "heroTop", size: 100, rotation: -9, dir: 1, order: 2 },
-  { name: "bubble", selector: "#index", x: .90, zone: "heroBottom", size: 77, rotation: 11, dir: 1, order: 3 },
+  { name: "hearts", selector: "#about", x: .105, zone: "heroBottom", size: 122, rotation: -14, dir: -1, order: 0 },
+  { name: "whatif", selector: "#about", x: .375, zone: "heroBottom", size: 96, rotation: 7, dir: -1, order: 1 },
+  { name: "eyes", selector: "#about", x: .93, zone: "heroTop", size: 100, rotation: -9, dir: 1, order: 2 },
+  { name: "bubble", selector: "#about", x: .90, zone: "heroBottom", size: 77, rotation: 11, dir: 1, order: 3 },
   { name: "hand", selector: "#works", x: .92, zone: "heading", size: 125, rotation: -10, dir: 1, order: 0 },
   { name: "lens", selector: "#works", x: .14, zone: "bottom", size: 83, rotation: 13, dir: -1, order: 1 },
   { name: "cat", selector: "#journal", x: .90, zone: "heading", size: 126, rotation: 7, dir: 1, order: 0 },
@@ -639,9 +641,9 @@ const STICKER_SPECS: readonly StickerSpec[] = [
   { name: "record", selector: "#experience", x: .84, zone: "heading", size: 108, rotation: 13, dir: 1, order: 0 },
   { name: "jobs", selector: "#experience", x: .11, zone: "bottom", size: 98, rotation: -9, dir: -1, order: 1 },
   { name: "door", selector: "#education", x: .90, zone: "heading", size: 96, rotation: 9, dir: 1, order: 0 },
-  { name: "bloom", selector: ".manifest-sticky", x: .16, zone: "cine", size: 158, rotation: -12, dir: -1, order: 0 },
-  { name: "impossible", selector: ".manifest-sticky", x: .85, zone: "cine", size: 120, rotation: 14, dir: 1, order: 1 },
-  { name: "pixelheart", selector: ".manifest-sticky", x: .88, zone: "cineLow", size: 88, rotation: -12, dir: 1, order: 2 },
+  { name: "bloom", selector: "#manifesto", x: .16, zone: "cine", size: 158, rotation: -12, dir: -1, order: 0 },
+  { name: "impossible", selector: "#manifesto", x: .85, zone: "cine", size: 120, rotation: 14, dir: 1, order: 1 },
+  { name: "pixelheart", selector: "#manifesto", x: .88, zone: "cineLow", size: 88, rotation: -12, dir: 1, order: 2 },
 ];
 
 const STICKER_STORAGE_KEY = "four-hearts-stickers-v1";
@@ -674,8 +676,6 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     const ctx = canvas?.getContext("2d");
     if (!root || !canvas || !ctx || !active) return;
     const nav = root.querySelector<HTMLElement>(".nav");
-    const manifest = root.querySelector<HTMLElement>("#manifesto"), sticky = root.querySelector<HTMLElement>(".manifest-sticky");
-    const staticShots = reduced ? Array.from(root.querySelectorAll<HTMLElement>(".manifest-sticky .cine-shot")) : [];
     let sw = 0, sh = 0, dpr = 1, px = -100, py = -100, lastFrameTime = performance.now(), lastScrollAt = -1e5, frame = 0, disposed = false;
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(draw); };
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -740,17 +740,13 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       else if (object.zone === "heroTop") { y = rect.top + (sw < 600 ? 75 : 154); if (sw < 600) return null; }
       else if (object.zone === "heading") { y = (headingRect?.top ?? rect.top + 45) + (headingRect?.height ?? 45) * .5; if (sw < 600) { x = rect.right - width * .5 - 3; width *= .85; height *= .85; if (object.name === "hand") return null; } }
       else if (object.zone === "bottom") { y = rect.bottom - (sw < 600 ? 17 : 38); if (sw < 600) return null; }
-      else if (reduced) {
-        // The reduced-motion chapters are in the document flow, not a single sticky stage.
+      else {
         if (sw < 850) return null;
-        const shotIndex = object.name === "bloom" ? 0 : object.name === "impossible" ? 3 : 6;
-        const shot = staticShots[shotIndex]?.getBoundingClientRect();
-        if (!shot) return null;
-        x = shot.right - Math.max(width * .7, shot.width * .075);
-        y = shot.top + shot.height * .52;
-      } else { if (sw < 600) return null; y = rect.top + rect.height * (object.zone === "cineLow" ? .76 : object.name === "bloom" ? .10 : .27); }
+        y = rect.top + rect.height * (object.zone === "cineLow" ? .68 : .28);
+        width *= .76;
+      }
       x = Math.max(width * .55 + 7, Math.min(sw - width * .55 - 7, x));
-      return { x, y, width, height, rect };
+      return { x, y, width, height };
     };
     const drawBent = (object: Prepared, x: number, y: number, width: number, rotation: number, curl: number, side: number, alpha: number, flight: number) => {
       if (!object.front || !object.edge) return;
@@ -787,14 +783,10 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       lastFrameTime = time;
       ctx.clearRect(0, 0, sw, sh);
       anchorRects.clear();
-      const manifestBounds = manifest?.getBoundingClientRect();
-      const stickyTop = sticky ? parseFloat(getComputedStyle(sticky).top) || 0 : 0;
-      const range = Math.max(1, (manifest?.offsetHeight ?? 1) - (sticky?.offsetHeight ?? 1));
       const rootBounds = root.getBoundingClientRect();
       const navBottom = nav?.getBoundingClientRect().bottom ?? 0;
       const rootScroll = root.scrollTop;
       const rootHeight = root.clientHeight || sh;
-      const progress = manifestBounds ? SAT((stickyTop - (manifestBounds.top - rootBounds.top)) / range) : 0;
       const collectedNow: CollectedSticker[] = [];
       let availableNow = 0, collectionChanged = false;
       const hasOpenDialog = Boolean(document.querySelector('dialog[open], .v9-detail-layer .quick-read-page[role="dialog"]'));
@@ -804,14 +796,14 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       if (!hasOpenDialog) for (const object of stickerObjects) {
         const anchor = stickerAnchor(object); if (!anchor) continue;
         availableNow++;
-        const { x, y, width, height, rect } = anchor;
+        const { x, y, width, height } = anchor;
         const anchorScrollY = y - rootBounds.top + rootScroll;
         const scrollLine = rootScroll + rootHeight * .57;
         const sequenceOffset = object.order * Math.max(24, Math.min(58, rootHeight * .07));
         const peelProgress = SAT((scrollLine - anchorScrollY - sequenceOffset) / (rootHeight * .40));
         // The top sticker must be completely restored at scrollTop 0, even on short viewports.
         const heroTopProgress = SAT((rootScroll - Math.max(0, anchorScrollY - rootHeight * .18)) / (rootHeight * .32));
-        const scrollProgress = object.zone.startsWith("cine") && !reduced ? SAT((progress - .009 - object.order * .013) / .095) : object.zone === "heroTop" ? heroTopProgress : peelProgress;
+        const scrollProgress = object.zone === "heroTop" ? heroTopProgress : peelProgress;
         // Finish a paused peel, and keep that finish through tiny scroll adjustments.
         let targetProgress = scrollProgress;
         if (!reducedMotion.matches) {
@@ -839,14 +831,10 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         }
         if (collectedNamesRef.current.has(object.name)) {
           const sectionId = object.anchor.closest<HTMLElement>("[id]")?.id ?? "index";
-          const returnScrollTop = object.zone.startsWith("cine") && !reduced
-            ? rootScroll + (Math.max(0, .009 + object.order * .013 - .012) - progress) * range
-            : object.zone === "heroTop" ? 0 : anchorScrollY + sequenceOffset - rootHeight * .61;
+          const returnScrollTop = object.zone === "heroTop" ? anchorScrollY - rootHeight * .35 : anchorScrollY + sequenceOffset - rootHeight * .61;
           collectedNow.push({ spec: object, sectionId, returnScrollTop });
         }
-        const offscreen = object.zone.startsWith("cine") && !reduced
-          ? rect.top > sh + height || (manifestBounds?.bottom ?? -1) < 100 - height
-          : y < -height * 2 || y > sh + height * 2;
+        const offscreen = y < -height * 2 || y > sh + height * 2;
         if (!object.ready && !offscreen) prepare(object);
         if (!object.ready || offscreen) continue;
         const t = reducedMotion.matches ? (targetProgress >= .995 ? 1 : 0) : object.peel;
@@ -1047,6 +1035,7 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
     const update = () => {
       frame = 0;
       if (!mobile.matches || wallOpen || focused) { setPocketPosition("center"); return; }
+      if (root.scrollTop < 2) { setPocketPosition("right"); return; }
       const y = toggle.getBoundingClientRect().top;
       const targets = Array.from(root.querySelectorAll<HTMLElement>("button, a[href], [role=button], p, h1, h2, h3, .footer-signature"))
         .filter((node) => !pocketRef.current?.contains(node) && !node.closest("[inert], [aria-hidden='true']"))
@@ -1082,6 +1071,7 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
   };
   const labels: Record<string, { zh: string; en: string }> = {
     index: { zh: "首页", en: "Index" },
+    about: { zh: "关于我", en: "About" },
     works: { zh: "作品", en: "Works" },
     journal: { zh: "手记", en: "Journal" },
     experience: { zh: "实习", en: "Experience" },
@@ -1162,171 +1152,32 @@ function StickerPocket({ rootRef, collected, total, toggleRef, reduced }: {
 }
 
 const SHOTS = [
-  { label: { en: "01 / Collect", zh: "01 / 收集" }, kicker: { en: "Collect / 01", zh: "收集 / 01" }, title: { en: "I start with\nwhat I don’t know.", zh: "我常从\n不懂的地方开始。" }, copy: { en: "A qiaopi letter, a street, a question about AI at work.", zh: "一封侨批、一条街，或一个关于 AI 如何参与工作的疑问。" } },
-  { label: { en: "02 / Observe", zh: "02 / 观察" }, kicker: { en: "Observe / 02", zh: "观察 / 02" }, title: { en: "Look a little\ncloser.", zh: "再多看一会儿。" }, copy: { en: "There’s usually more going on than I notice at first.", zh: "多看一会儿，常能发现第一眼漏掉的东西。" } },
-  { label: { en: "03 / Expand", zh: "03 / 延展" }, kicker: { en: "Expand / 03", zh: "延展 / 03" }, title: { en: "Make something\nsmall enough to try.", zh: "先做一个\n能试试的小东西。" }, copy: { en: "I learn what I’m really asking once there’s something to try.", zh: "做成原型以后，我才看得清自己真正想问什么。" } },
-  { label: { en: "04 / Connect", zh: "04 / 连接" }, kicker: { en: "Connect / 04", zh: "连接 / 04" }, title: { en: "Let the question\nlead me elsewhere.", zh: "顺着问题，\n去别处看看。" }, copy: { en: "An idea from another field can change how I see the work in front of me.", zh: "来自别处的想法，有时会让我重新看眼前的问题。" } },
-  { label: { en: "05 / Feel", zh: "05 / 感受" }, kicker: { en: "Feel / 05", zh: "感受 / 05" }, title: { en: "Remember who will\nuse the thing.", zh: "记得真正要用它的，\n是一个人。" }, copy: { en: "I want the interface to make sense to the person on the other side—and leave them room to choose.", zh: "我希望界面能让屏幕另一边的人看明白，也能自己做主。" } },
-  { label: { en: "06 / Wonder", zh: "06 / 惊奇" }, kicker: { en: "Wonder / 06", zh: "惊奇 / 06" }, title: { en: "Some questions can\nstay open.", zh: "有些问题可以\n先放一放。" }, copy: { en: "I don’t have to turn every thought into a neat conclusion.", zh: "不是每个念头，都得马上整理成结论。" } },
-  { label: { en: "07 / Rest", zh: "07 / 生长" }, kicker: { en: "Rest / 07", zh: "生长 / 07" }, title: { en: "Keep looking\naround.", zh: "继续往外\n看看。" }, copy: { en: "There’s always something I haven’t noticed yet.", zh: "总还有些没注意到的东西，等我再看一眼。" } },
+  { title: { en: "I start with\nwhat I don’t know.", zh: "我常从\n不懂的地方开始。" }, copy: { en: "A qiaopi letter, a street, a question about AI at work.", zh: "一封侨批、一条街，或一个关于 AI 如何参与工作的疑问。" } },
+  { title: { en: "Look a little\ncloser.", zh: "再多看一会儿。" }, copy: { en: "There’s usually more going on than I notice at first.", zh: "多看一会儿，常能发现第一眼漏掉的东西。" } },
+  { title: { en: "Make something\nsmall enough to try.", zh: "先做一个\n能试试的小东西。" }, copy: { en: "I learn what I’m really asking once there’s something to try.", zh: "做成原型以后，我才看得清自己真正想问什么。" } },
+  { title: { en: "Let the question\nlead me elsewhere.", zh: "顺着问题，\n去别处看看。" }, copy: { en: "An idea from another field can change how I see the work in front of me.", zh: "来自别处的想法，有时会让我重新看眼前的问题。" } },
+  { title: { en: "Remember who will\nuse the thing.", zh: "记得真正要用它的，\n是一个人。" }, copy: { en: "I want the interface to make sense to the person on the other side—and leave them room to choose.", zh: "我希望界面能让屏幕另一边的人看明白，也能自己做主。" } },
+  { title: { en: "Some questions can\nstay open.", zh: "有些问题可以\n先放一放。" }, copy: { en: "I don’t have to turn every thought into a neat conclusion.", zh: "不是每个念头，都得马上整理成结论。" } },
+  { title: { en: "Keep looking\naround.", zh: "继续往外\n看看。" }, copy: { en: "There’s always something I haven’t noticed yet.", zh: "总还有些没注意到的东西，等我再看一眼。" } },
 ] as const;
 
-function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: boolean; onSkip: () => void }) {
+function Manifesto() {
   const { language } = useLanguage();
-  const reduced = useReducedMotion();
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const stickyRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [currentChapter, setCurrentChapter] = useState(0);
-  const pointerRef = useRef({ x: -100, y: -100, inside: false });
-  useEffect(() => {
-    const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current, canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (!active || !root || !section || !sticky || !canvas || !context || reduced) return;
-    let width = 0, height = 0, dpr = 1, particles: any[] = [], seed = 173, progress = 0, pose = 0, previousTime = performance.now(), velocity = 0, lastScroll = root.scrollTop, initialized = false, chapter = -1, frame = 0;
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(tick); };
-    const colors = ["#899b79", "#bc9195", "#8da3b8", "#bca16c"], letters = ".:+*#@/<>01";
-    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-    const maskPoints = () => {
-      const c = document.createElement("canvas"); c.width = c.height = 220; const g = c.getContext("2d")!; g.translate(110, 110);
-      const sets: [number, number][][] = [];
-      for (const path of PATHS) { g.clearRect(-110, -110, 220, 220); g.fillStyle = "#000"; g.fill(new Path2D(path)); const pixels = g.getImageData(0, 0, 220, 220).data, points: [number, number][] = []; for (let y = 0; y < 220; y += 3) for (let x = 0; x < 220; x += 3) if (pixels[(y * 220 + x) * 4 + 3] > 180) points.push([(x - 110) / 100, (y - 110) / 100]); sets.push(points); }
-      return sets;
-    };
-    const textPoints = () => {
-      const c = document.createElement("canvas"); c.width = 650; c.height = 250; const g = c.getContext("2d")!; g.fillStyle = "black"; g.font = "600 225px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("feel", 325, 125);
-      const pixels = g.getImageData(0, 0, 650, 250).data, points: [number, number][] = []; for (let y = 0; y < 250; y += 3) for (let x = 0; x < 650; x += 3) if (pixels[(y * 650 + x) * 4 + 3] > 180) points.push([x / 650 - .5, y / 250 - .5]); return points;
-    };
-    const masks = maskPoints(), word = textPoints();
-    const resize = () => {
-      const rect = sticky.getBoundingClientRect(); width = rect.width; height = rect.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      seed = 173; const n = width < 700 ? 520 : Math.min(1500, Math.round(width * height / 720)), cols = Math.ceil(Math.sqrt(n * width / Math.max(height, 1))), rows = Math.ceil(n / cols);
-      particles = Array.from({ length: n }, (_, i) => { const u = rand(), v = rand(), a = rand() * Math.PI * 2, r = Math.sqrt(rand()), q = i % 4; return { x: u * width, y: v * height, u, v, a, r, q, ch: letters[Math.floor(rand() * letters.length)], gx: (i % cols + .5) / cols, gy: (Math.floor(i / cols) + .5) / rows, mp: masks[q][Math.floor(rand() * masks[q].length)], wp: word[Math.floor(rand() * word.length)], sz: .55 + rand() * 1.4 }; });
-      initialized = false;
-    };
-    const target = (p: any, scene: number): [number, number, number, number, number] => {
-      const mobile = width < 700, radius = Math.min(width * .23, height * .37), X = width * (mobile ? .5 : .74), Y = height * (mobile ? .34 : .5);
-      const { a, r, u, v, q } = p; let rad = 0, tx = 0, ty = 0, length = 0, alpha = .6, kind = 0;
-      switch (scene) {
-        case 0: tx = width * (.38 + .65 * u); ty = height * (.40 + .24 * Math.sin(u * 5.7 + q * .16) + (v - .5) * .24); length = 3 + 10 * r; alpha = .15 + .48 * r; break;
-        case 1: tx = width * p.gx; ty = height * p.gy; alpha = .13 + .42 * Math.abs(Math.sin(u * 8 + v * 7)); kind = 1; break;
-        case 2: rad = (.12 + .99 * Math.pow(u, .52)) * Math.hypot(width, height) * .64; tx = width * .5 + Math.cos(a) * rad; ty = height * .49 + Math.sin(a) * rad; length = (48 + 235 * r) * (.42 + u); alpha = .18 + .48 * r; kind = 2; break;
-        case 3: rad = (.45 + p.q * .145) * radius; tx = width * .50 + Math.cos(a) * rad * 1.63 + (u - .5) * 24; ty = height * .49 + Math.sin(a) * rad * .57 + (v - .5) * 17; length = 4 + 12 * r; alpha = .22 + .42 * r; kind = 3; break;
-        case 4: tx = X + p.wp[0] * Math.min(width * .56, height * 1.35); ty = Y + p.wp[1] * Math.min(height * .48, width * .24); alpha = .27 + .55 * r; kind = 1; break;
-        case 5: tx = width * p.gx; ty = height * (.52 + .19 * Math.sin(p.gx * 7 + p.q * .16) + (p.gy - .5) * .68); alpha = .13 + .49 * Math.abs(Math.sin(u * 10 + v * 3)); kind = 1; break;
-        default: tx = X + p.mp[0] * radius; ty = Y + p.mp[1] * radius; alpha = .28 + .52 * r; kind = 1;
-      }
-      return [tx, ty, length, alpha, kind];
-    };
-    const render = (dt: number) => {
-      const sectionBounds = section.getBoundingClientRect(), rootBounds = root.getBoundingClientRect(), top = parseFloat(getComputedStyle(sticky).top) || 0;
-      const range = Math.max(1, section.offsetHeight - sticky.offsetHeight);
-      progress = SAT((top - (sectionBounds.top - rootBounds.top)) / range);
-      const goal = progress * 6; if (!initialized) { pose = goal; initialized = true; } else pose += (goal - pose) * (1 - Math.exp(-15 * dt));
-      const position = pose, k = Math.min(6, Math.floor(position)), local = position - k, mix = EASE(SAT((local - .55) / .45)), next = Math.min(6, k + 1), chapterIndex = mix > .5 ? next : k;
-      if (chapter !== chapterIndex) {
-        chapter = chapterIndex; setCurrentChapter(chapterIndex);
-        // Particle scenes blend with scroll; reading copy always settles on one chapter.
-        root.querySelectorAll<HTMLElement>(".cine-shot").forEach((shot, i) => {
-          const selected = i === chapterIndex;
-          shot.setAttribute("aria-hidden", String(!selected));
-          shot.style.opacity = selected ? "1" : "0";
-          shot.style.transform = selected ? "translate3d(0,0,0)" : `translate3d(0,${i < chapterIndex ? -18 : 18}px,0)`;
-          shot.style.visibility = selected ? "visible" : "hidden";
-        });
-        root.querySelectorAll<HTMLElement>(".cine-dot").forEach((dot, i) => dot.setAttribute("aria-current", i === chapterIndex ? "step" : "false"));
-      }
-      context.clearRect(0, 0, width, height); const mx = pointerRef.current.x, my = pointerRef.current.y; context.lineCap = "round"; context.font = `${width < 700 ? 15 : 23}px monospace`; context.textAlign = "center"; context.textBaseline = "middle";
-      for (const particle of particles) {
-        const a = target(particle, k), b = target(particle, next); let tx = LERP(a[0], b[0], mix), ty = LERP(a[1], b[1], mix); let length = LERP(a[2], b[2], mix), alpha = LERP(a[3], b[3], mix), kind = mix < .5 ? a[4] : b[4];
-        const dx = tx - mx, dy = ty - my, distance = Math.hypot(dx, dy), radius = chapterIndex === 5 ? 180 : chapterIndex === 2 ? 130 : 115;
-        const force = pointerRef.current.inside && !reduced ? Math.pow(Math.max(0, 1 - distance / radius), 2) : 0;
-        if (force && distance > 1) { const strength = chapterIndex === 5 ? 78 : chapterIndex === 2 ? 48 : 28; tx += dx / distance * force * strength; ty += dy / distance * force * strength; alpha *= 1 - force * .82; }
-        const gx = (tx - width * .5) / (Math.min(width, height) * .32), gy = (ty - height * .49) / (Math.min(width, height) * .32); let holes = 0;
-        for (const [ox, oy] of [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42]]) holes = Math.max(holes, 1 - EASE((Math.hypot(gx - ox, gy - oy) - .38) / .16));
-        const gridWeight = (k === 1 ? 1 - mix : 0) + (next === 1 ? mix : 0); alpha *= 1 - holes * gridWeight * .96;
-        const center = (k === 2 ? 1 - mix : 0) + (next === 2 ? mix : 0); alpha *= 1 - center * .9 * (1 - EASE((Math.hypot((tx - width * .5) / (width * .38), (ty - height * .49) / (height * .26)) - .58) / .55));
-        length += Math.min(1, Math.abs(velocity) / 1700) * length * .25; particle.x = tx; particle.y = ty;
-        context.globalAlpha = SAT(alpha * (chapterIndex === 2 ? .75 : .68)); context.fillStyle = context.strokeStyle = colors[particle.q];
-        if (length > 2.5) { const angle = chapterIndex === 2 ? Math.atan2(ty - height * .49, tx - width * .5) : chapterIndex === 3 ? Math.atan2((ty - height * .49) * 3, -(tx - width * .5)) + .5 : Math.sin(particle.u * 7) * .75; context.lineWidth = chapterIndex === 2 ? Math.max(2.4, particle.sz * 2.1) : Math.max(.8, particle.sz * 1.05); context.beginPath(); context.moveTo(tx, ty); context.lineTo(tx + Math.cos(angle) * length, ty + Math.sin(angle) * length); context.stroke(); }
-        else if (kind === 1 && particle.u > .24) context.fillText(particle.ch, tx, ty);
-        else { context.beginPath(); context.arc(tx, ty, particle.sz * .85, 0, Math.PI * 2); context.fill(); }
-      }
-      context.globalAlpha = 1;
-    };
-    const tick = (time: number) => {
-      frame = 0;
-      const dt = Math.min(.05, (time - previousTime) / 1000 || .016); previousTime = time;
-      const delta = root.scrollTop - lastScroll; velocity += (delta / Math.max(.016, dt) - velocity) * (1 - Math.exp(-9 * dt)); lastScroll = root.scrollTop;
-      const rect = section.getBoundingClientRect();
-      if (rect.top < root.clientHeight && rect.bottom > 0) {
-        render(dt);
-        if (Math.abs(progress * 6 - pose) > .001 || Math.abs(velocity) > 1) schedule();
-      }
-    };
-    resize(); const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { resize(); schedule(); }); resizeObserver?.observe(sticky);
-    const pointer = (event: PointerEvent) => { if (event.pointerType === "mouse") { const bounds = sticky.getBoundingClientRect(); pointerRef.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top, inside: true }; schedule(); } };
-    const enter = (event: PointerEvent) => { pointerRef.current.inside = event.pointerType === "mouse"; schedule(); };
-    const leave = () => { pointerRef.current.inside = false; schedule(); };
-    sticky.addEventListener("pointermove", pointer); sticky.addEventListener("pointerenter", enter); sticky.addEventListener("pointerleave", leave);
-    root.addEventListener("scroll", schedule, { passive: true });
-    schedule();
-    return () => { resizeObserver?.disconnect(); root.removeEventListener("scroll", schedule); sticky.removeEventListener("pointermove", pointer); sticky.removeEventListener("pointerenter", enter); sticky.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); context.clearRect(0, 0, width, height); };
-  }, [active, reduced, rootRef]);
-  const scrollToChapter = (index: number) => {
-    const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current;
-    if (!root || !section || !sticky) return;
-    const bounds = section.getBoundingClientRect(), rootBounds = root.getBoundingClientRect(), top = parseFloat(getComputedStyle(sticky).top) || 0, range = Math.max(1, section.offsetHeight - sticky.offsetHeight);
-    root.scrollTo({ top: root.scrollTop + bounds.top - rootBounds.top - top + range * index / 6, behavior: reduced ? "instant" : "smooth" });
-  };
+  const [page, setPage] = useState(0);
+  const note = SHOTS[page];
   return (
-    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label={language === "zh" ? "设计理念" : "Design manifesto"}>
-      <div ref={stickyRef} className="manifest-sticky" data-shot={currentChapter} data-cursor="field">
-        <canvas ref={canvasRef} id="field" aria-hidden="true" />
-        <div className="cine-grid" aria-hidden="true"><i>＋</i><i>＋</i><i>＋</i><i>＋</i><i>＋</i></div>
-        <div id="stickers" className="sticker-field" aria-hidden="true" />
-        <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter].label[language]}</span><button className="cine-skip" type="button" data-cursor="link" onClick={onSkip}><span>{language === "zh" ? "到页尾" : "To the footer"}</span><span className="cine-skip__arrow" aria-hidden="true">↓</span></button></div>
-        <div className="cine-reel">
-          {SHOTS.map((shot, index) => <article key={shot.label.en} className={`cine-shot s${index}`} aria-hidden={!reduced && index !== currentChapter} style={{ opacity: index === 0 ? 1 : undefined }}><div className="shot-kicker">{shot.kicker[language]}</div><h2>{shot.title[language]}</h2><p>{shot.copy[language]}</p>{index === 3 && <><span className="cine-annotation a">{language === "zh" ? "人" : "People"}</span><span className="cine-annotation b">{language === "zh" ? "技术" : "Technology"}</span><span className="cine-annotation c">{language === "zh" ? "情境" : "Context"}</span><span className="cine-annotation d">{language === "zh" ? "体验" : "Experience"}</span></>}</article>)}
-        </div>
-        <div className="cine-bottom"><div className="cine-steps" role="group" aria-label={language === "zh" ? "理念章节导航" : "Manifesto chapters"}>{SHOTS.map((shot, index) => <button key={shot.label.en} className="cine-dot" type="button" data-cursor="nav" aria-label={shot.label[language]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => scrollToChapter(index)} />)}</div></div>
+    <section id="manifesto" className="wrap margin-notes" aria-label={language === "zh" ? "设计理念" : "Design manifesto"}>
+      <div className="margin-notes__page" aria-live="polite" aria-atomic="true">
+        <h2>{note.title[language]}</h2>
+        <p>{note.copy[language]}</p>
+      </div>
+      <div className="margin-notes__steps">
+        <button type="button" aria-label={language === "zh" ? "上一页" : "Previous note"} onClick={() => setPage((page + SHOTS.length - 1) % SHOTS.length)}>←</button>
+        <span>{page + 1} / {SHOTS.length}</span>
+        <button type="button" aria-label={language === "zh" ? "下一页" : "Next note"} onClick={() => setPage((page + 1) % SHOTS.length)}>→</button>
       </div>
     </section>
   );
-}
-
-function SiteCursor({ rootRef, active }: { rootRef: RootRef; active: boolean }) {
-  const cursorRef = useRef<HTMLDivElement | null>(null);
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    const root = rootRef.current, cursor = cursorRef.current;
-    if (!active || !root || !cursor || reduced || !window.matchMedia("(pointer:fine) and (hover:hover)").matches) return;
-    let x = -100, y = -100, currentX = x, currentY = y, frame = 0;
-    const glyph = cursor.querySelector("span")!;
-    const move = (event: PointerEvent) => {
-      x = event.clientX; y = event.clientY;
-      const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cursor]") : null;
-      let next = target?.dataset.cursor ?? "";
-      if (next === "field" && event.target instanceof Element && event.target.closest(".sticker")) next = "drag";
-      const wasVisible = cursor.classList.contains("show");
-      cursor.dataset.mode = next; cursor.dataset.shot = target?.dataset.shot ?? ""; cursor.classList.toggle("show", Boolean(next));
-      if (next) {
-        if (!wasVisible) { currentX = x; currentY = y; }
-        if (!frame) frame = requestAnimationFrame(tick);
-      } else { cancelAnimationFrame(frame); frame = 0; }
-      glyph.textContent = ({ zoom: "⊕", paper: "⌑", file: "↓", folder: "⌑", portal: "↗︎", field: "·", clover: "✤", link: "↗︎", nav: "✳", brush: "✧", drag: "↔", badge: "↶" } as Record<string, string>)[next] ?? "";
-    };
-    const leave = () => { cursor.classList.remove("show"); cancelAnimationFrame(frame); frame = 0; };
-    const tick = () => {
-      frame = 0; currentX += (x - currentX) * .3; currentY += (y - currentY) * .3;
-      cursor.style.transform = `translate(${currentX - 18}px,${currentY - 18}px)`;
-      if (Math.abs(x - currentX) > .15 || Math.abs(y - currentY) > .15) frame = requestAnimationFrame(tick);
-    };
-    root.addEventListener("pointermove", move); root.addEventListener("pointerleave", leave);
-    return () => { root.removeEventListener("pointermove", move); root.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); cursor.classList.remove("show"); cursor.dataset.mode = ""; cursor.dataset.shot = ""; };
-  }, [active, reduced, rootRef]);
-  return <div ref={cursorRef} className="cursor" aria-hidden="true"><span /></div>;
 }
 
 interface IndexV9PageProps {
@@ -1364,9 +1215,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     setLanguage(languageWipe);
     setLanguageWipe(null);
   }, [languageWipe, reduced, setLanguage]);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const trackPositionRef = useRef<{ signature: string; index: number } | null>(null);
-  const glideFrameRef = useRef(0);
+  const [resumeOpen, setResumeOpen] = useState(false);
   const journalRef = useRef<HTMLDivElement | null>(null);
   const badgeRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [imageEntry, setImageEntry] = useState<ArchiveEntry | null>(null);
@@ -1388,14 +1237,6 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
     languageFinishTimerRef.current = window.setTimeout(() => { setLanguageWipe(null); languageFinishTimerRef.current = null; }, 1250);
   }, [languageWipe, reduced, setLanguage]);
   const projects = featuredEntries.length ? featuredEntries : allProjectEntries.slice(0, 3);
-  const projectSignature = projects.map((entry) => entry.id).join("|");
-  const carouselSlides = projects.length > 1
-    ? [
-        { entry: projects[projects.length - 1]!, index: projects.length - 1, key: `loop-before-${projects[projects.length - 1]!.id}` },
-        ...projects.map((entry, index) => ({ entry, index, key: entry.id })),
-        { entry: projects[0]!, index: 0, key: `loop-after-${projects[0]!.id}` },
-      ]
-    : projects.map((entry, index) => ({ entry, index, key: entry.id }));
   const journalList = articles;
   const [previewArticle, setPreviewArticle] = useState<string | null>(null);
   useEffect(() => {
@@ -1435,7 +1276,7 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   useEffect(() => {
     const root = rootRef.current;
     if (!active || !root) return;
-    const ids = ["index", "works", "journal", "experience", "education", "manifesto"];
+    const ids = ["index", "works", "about", "journal", "experience", "education", "manifesto"];
     const sections = ids.map((id) => root.querySelector<HTMLElement>(`#${id}`)).filter((section): section is HTMLElement => Boolean(section));
     const update = () => { const top = root.getBoundingClientRect().top; let selected = "index"; for (const section of sections) if (section.getBoundingClientRect().top - top < root.clientHeight * .37) selected = section.id; setChapter(selected); };
     root.addEventListener("scroll", update, { passive: true }); update();
@@ -1575,142 +1416,11 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
 
   const scrollTo = (id: string) => onNavigate(id);
   const navItems = [["works", language === "zh" ? "作品" : "Works"], ["journal", language === "zh" ? "手记" : "Journal"], ["experience", language === "zh" ? "实习" : "Experience"], ["education", language === "zh" ? "教育" : "Education"]] as const;
-  const startRoomEntry = () => {
+  const startRoomEntry = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus({ preventScroll: true });
     onRoomPreload();
     onRoomOpen();
   };
-  const getSlideIndex = (track: HTMLElement, cards: HTMLElement[]) => {
-    if (!cards.length) return 0;
-    const firstLeft = cards[0].offsetLeft;
-    return cards.reduce((best, card, index) => Math.abs(card.offsetLeft - firstLeft - track.scrollLeft) < Math.abs(cards[best].offsetLeft - firstLeft - track.scrollLeft) ? index : best, 0);
-  };
-  const normalizeCarousel = (track: HTMLElement) => {
-    if (projects.length < 2) return;
-    const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-    const selected = getSlideIndex(track, cards);
-    const realIndex = selected === 0 ? projects.length : selected === cards.length - 1 ? 1 : -1;
-    if (realIndex >= 0) track.scrollLeft = cards[realIndex].offsetLeft - cards[0].offsetLeft;
-  };
-  const scrollCard = (direction: -1 | 1) => {
-    const track = trackRef.current;
-    if (!track || !projects.length) return;
-    const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-    const current = getSlideIndex(track, cards);
-    let destination = current + direction;
-    if (projects.length > 1 && current === 0 && direction < 0) destination = projects.length - 1;
-    else if (projects.length > 1 && current === cards.length - 1 && direction > 0) destination = 2;
-    glideRail(CLAMP(destination, 0, cards.length - 1), 0);
-  };
-  const glideRail = (targetIndex: number, initial = 0) => {
-    const track = trackRef.current;
-    if (!track) return;
-    if (glideFrameRef.current) cancelAnimationFrame(glideFrameRef.current);
-    glideFrameRef.current = 0;
-    track.classList.remove("is-coasting");
-    const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-    if (!cards.length) return;
-    const target = cards[CLAMP(targetIndex, 0, cards.length - 1)];
-    const goal = Math.min(target.offsetLeft - cards[0].offsetLeft, track.scrollWidth - track.clientWidth), start = track.scrollLeft, delta = goal - start;
-    if (reduced || Math.abs(delta) < 1) { track.scrollLeft = goal; normalizeCarousel(track); return; }
-    const begin = performance.now(), duration = CLAMP(390 + Math.abs(delta) * .24, 390, 650), slope = CLAMP(initial * duration / 1000 / (delta || 1), 0, 2.4);
-    track.classList.add("is-coasting");
-    const step = (time: number) => { const u = SAT((time - begin) / duration), easing = slope * u + (3 - 2 * slope) * u * u + (slope - 2) * u * u * u; track.scrollLeft = start + delta * easing; if (u >= 1) { track.scrollLeft = goal; track.classList.remove("is-coasting"); normalizeCarousel(track); glideFrameRef.current = 0; } else glideFrameRef.current = requestAnimationFrame(step); };
-    glideFrameRef.current = requestAnimationFrame(step);
-  };
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track || !active) return;
-    let drag: null | { id: number; x: number; y: number; start: number; last: number; time: number; velocity: number; moved: boolean } = null;
-    let suppress = false, suppressTimer = 0, animation = 0, settleTimer = 0, lastWidth = 0;
-    const renderArc = () => {
-      const width = track.clientWidth;
-      const beforeResize = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-      const selectedBeforeResize = getSlideIndex(track, beforeResize);
-      const slotRatio = width < 650 ? .92 : .32;
-      const slotWidth = Math.round(width * slotRatio);
-      track.style.setProperty("--slot", `${slotWidth}px`);
-      track.style.setProperty("--edge", `${Math.max(0, (width - slotWidth) / 2)}px`);
-      const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-      if (lastWidth && width !== lastWidth && cards.length > 1) track.scrollLeft = cards[CLAMP(selectedBeforeResize, 0, cards.length - 1)].offsetLeft - cards[0].offsetLeft;
-      lastWidth = width;
-      const mid = track.scrollLeft + width / 2;
-      // Give each real project slide a shallow cylinder path while the track keeps its drag, snap, and wrap behavior.
-      const bend = (26 * Math.PI) / 180, radius = width * .72, camera = Math.max(1050, width * 1.28);
-      cards.forEach((card) => {
-        const d = width ? CLAMP((card.offsetLeft + card.offsetWidth / 2 - mid) / (width * .57), -1, 1) : 0, a = Math.abs(d), plane = card.querySelector<HTMLElement>(".work-plane");
-        if (!plane) return;
-        const motion = reduced ? 0 : 1;
-        const theta = d * bend, depth = radius * (1 - Math.cos(theta));
-        plane.style.transform = `perspective(${camera}px) translateY(${a * 8 * motion}px) translateZ(${depth * motion}px) rotateY(${-theta * 180 / Math.PI * motion}deg) scale(${1 - a * .08 * motion},${1 - a * .05 * motion})`;
-        plane.style.setProperty("--arc-opacity", "1"); card.style.zIndex = String(Math.round(10 - a * 5));
-      });
-      const slideIndex = getSlideIndex(track, cards);
-      const activeIndex = projects.length > 1
-        ? slideIndex === 0 ? projects.length - 1 : slideIndex === cards.length - 1 ? 0 : slideIndex - 1
-        : slideIndex;
-      track.closest("#works")?.querySelectorAll<HTMLElement>(".bars i").forEach((bar, i) => bar.classList.toggle("on", i === activeIndex));
-    };
-    const onScroll = () => {
-      renderArc();
-      if (projects.length < 2) return;
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(() => {
-        if (drag || track.classList.contains("is-coasting")) return;
-        normalizeCarousel(track);
-        renderArc();
-      }, 120);
-    };
-    const release = (event: PointerEvent) => {
-      if (!drag || drag.id !== event.pointerId) return;
-      const current = drag; drag = null;
-      if (current.moved) {
-        suppress = true; window.clearTimeout(suppressTimer); suppressTimer = window.setTimeout(() => { suppress = false; }, 400);
-        const cards = Array.from(track.querySelectorAll<HTMLElement>(".work")), projected = track.scrollLeft + CLAMP(current.velocity, -1700, 1700) * .20;
-        const target = cards.reduce((best, card, i) => Math.abs(card.offsetLeft - cards[0].offsetLeft - projected) < Math.abs(cards[best].offsetLeft - cards[0].offsetLeft - projected) ? i : best, 0);
-        const origin = cards.reduce((best, card, i) => Math.abs(card.offsetLeft - cards[0].offsetLeft - current.start) < Math.abs(cards[best].offsetLeft - cards[0].offsetLeft - current.start) ? i : best, 0);
-        const travel = track.scrollLeft - current.start; let destination = target;
-        if (destination === origin && Math.abs(travel) > track.clientWidth * .105) destination = CLAMP(origin + Math.sign(travel), 0, cards.length - 1);
-        glideRail(destination, CLAMP(current.velocity, -1500, 1500));
-      }
-      track.classList.remove("is-dragging");
-    };
-    const down = (event: PointerEvent) => { if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0) || (event.target instanceof Element && event.target.closest(".work-lens-toggle, .photo[data-lens-open]"))) return; if (glideFrameRef.current) cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-coasting"); drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: track.scrollLeft, last: event.clientX, time: performance.now(), velocity: 0, moved: false }; };
-    const move = (event: PointerEvent) => {
-      if (!drag || drag.id !== event.pointerId) return;
-      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-      if (!drag.moved && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy) * 1.25) { drag.moved = true; track.setPointerCapture(event.pointerId); track.classList.add("is-dragging"); }
-      if (!drag.moved) return;
-      const now = performance.now(), dt = Math.max(.008, (now - drag.time) / 1000); drag.velocity = drag.velocity * .6 + (drag.last - event.clientX) / dt * .4; drag.last = event.clientX; drag.time = now; track.scrollLeft = drag.start - dx; event.preventDefault();
-    };
-    const cancel = (event: PointerEvent) => { if (!drag || drag.id !== event.pointerId) return; drag = null; track.classList.remove("is-dragging"); };
-    const click = (event: MouseEvent) => { if (suppress) { suppress = false; window.clearTimeout(suppressTimer); event.preventDefault(); event.stopImmediatePropagation(); } };
-    const wheel = (event: WheelEvent) => { cancelAnimationFrame(animation); if (window.matchMedia("(pointer:fine) and (hover:hover)").matches && event.shiftKey && !event.ctrlKey && !event.metaKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) { event.preventDefault(); track.scrollLeft += event.deltaY; } };
-    const keydown = (event: KeyboardEvent) => { if (event.target !== track || !["ArrowLeft", "ArrowRight"].includes(event.key)) return; event.preventDefault(); scrollCard(event.key === "ArrowRight" ? 1 : -1); };
-    const preventNativeDrag = (event: DragEvent) => event.preventDefault();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(renderArc);
-    observer?.observe(track); window.addEventListener("resize", renderArc); track.addEventListener("scroll", onScroll, { passive: true }); track.addEventListener("keydown", keydown);
-    track.addEventListener("pointerdown", down); track.addEventListener("pointermove", move); track.addEventListener("pointerup", release); track.addEventListener("pointercancel", cancel); window.addEventListener("pointerup", release); track.addEventListener("click", click, true); track.addEventListener("wheel", wheel, { passive: false }); track.addEventListener("dragstart", preventNativeDrag);
-    renderArc();
-    if (projects.length > 1) {
-      const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-      const saved = trackPositionRef.current;
-      const index = saved?.signature === projectSignature ? CLAMP(saved.index, 1, cards.length - 2) : 1;
-      track.scrollLeft = cards[index].offsetLeft - cards[0].offsetLeft;
-      renderArc();
-    }
-    return () => {
-      if (projects.length > 1) {
-        const cards = Array.from(track.querySelectorAll<HTMLElement>(".work"));
-        if (cards.length > 2) {
-          const selected = getSlideIndex(track, cards);
-          const index = selected === 0 ? projects.length : selected === cards.length - 1 ? 1 : selected;
-          trackPositionRef.current = { signature: projectSignature, index };
-        }
-      }
-      observer?.disconnect(); window.removeEventListener("resize", renderArc); track.removeEventListener("scroll", onScroll); track.removeEventListener("keydown", keydown); track.removeEventListener("pointerdown", down); track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", release); track.removeEventListener("pointercancel", cancel); window.removeEventListener("pointerup", release); track.removeEventListener("click", click, true); track.removeEventListener("wheel", wheel); track.removeEventListener("dragstart", preventNativeDrag); window.clearTimeout(settleTimer); window.clearTimeout(suppressTimer); cancelAnimationFrame(animation); cancelAnimationFrame(glideFrameRef.current); glideFrameRef.current = 0; track.classList.remove("is-dragging", "is-coasting");
-    };
-  }, [active, reduced, projects.length, projectSignature]);
 
   return (
     <div className="v9-page">
@@ -1757,33 +1467,55 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           <div className="nav-right"><LanguageSwitch mode="toggle" className={`v9-language${chapter !== "index" ? " is-away" : ""}${languageHintDismissed ? " has-switched" : ""}`} onLanguageChange={switchLanguage} /><button ref={roomEntryRef} className="nav-room" type="button" data-cursor="portal" aria-label={copy.enterRoom} title={copy.enterRoom} onPointerEnter={onRoomPreload} onFocus={onRoomPreload} onClick={startRoomEntry}><span className="nav-door-art" aria-hidden="true"><span className="nav-door-inner"><i className="nav-door-panel" /><i className="nav-door-light" /></span></span><span className="room-name">{language === "zh" ? "空间" : "Room"} <b>↗︎</b></span></button></div>
         </div>
       </header>
-      <section id="index" className="wrap hero">
+      <section id="index" className="wrap desk-intro" aria-labelledby="desk-name">
+        <div className="desk-type">
+          <p className="desk-hello">{language === "zh" ? "你好，我是" : "Hi, I’m"}</p>
+          <h1 id="desk-name">Olivia Wong</h1>
+          <p className="desk-bio">{language === "zh"
+            ? <>我在同济大学做 <strong>AI 产品与用户体验设计</strong>。</>
+            : <>I design <strong>AI products</strong> and <strong>user experiences</strong><br /> at Tongji University.</>}</p>
+          <div className="desk-actions">
+            <a href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>{language === "zh" ? "看作品" : "View work"} <span aria-hidden="true">↓</span></a>
+            <button type="button" className="desk-cv" aria-haspopup="dialog" onClick={() => setResumeOpen(true)}>{language === "zh" ? "简历" : "Résumé"} <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+        <DeskPrint enter={startRoomEntry} prepare={onRoomPreload} />
+      </section>
+      <IndexDialog open={resumeOpen} title="Olivia Wong · 王心蕊" eyebrow={language === "zh" ? "简历" : "Résumé"} closeLabel={language === "zh" ? "关闭简历" : "Close résumé"} onClose={() => setResumeOpen(false)}>
+        <div className="desk-resume">
+          <p><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> · <a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a></p>
+          <section><h3>{copy.educationLabel}</h3><strong>{copy.educationTitle}</strong><p>{copy.educationBody}</p></section>
+          <section><h3>{copy.experienceLabel}</h3><strong>{copy.experienceTitle}</strong><p>{copy.experienceBody}</p></section>
+          <section><h3>{copy.selectedWorkLabel}</h3>
+            {projects.map((entry) => <p key={entry.id}><strong>{projectText(entry, language).title}</strong> · {entry.year}<br />{projectText(entry, language).summary}</p>)}
+          </section>
+        </div>
+      </IndexDialog>
+      <section id="works" className="wrap desk-works">
+        <span id="selected-works" className="section-anchor" aria-hidden="true" />
+        <div className="section-heading"><h2>{language === "zh" ? "精选作品" : "Selected Works"}</h2><span className="line" /><IndexSectionAction kind="works" buttonRef={worksActionRef} label={language === "zh" ? "打开作品目录" : "Open project index"} onClick={() => setSectionDialog("works")} /></div>
+        <div id="track" className="works-track" role="region" aria-label={copy.selectedWorks} tabIndex={0}>
+          {projects.map((entry, index) => <WorkCard key={entry.id} entry={entry} index={index} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
+        </div>
+        <div className="desk-work-links">
+          <button type="button" onClick={() => setSectionDialog("works")}>{language === "zh" ? "全部作品" : "All projects"} ({allProjectEntries.length}) ↗</button>
+          <button type="button" onClick={() => onQuickReadOpen("work")}>{language === "zh" ? "快速阅读" : "Quick Read"} ↗</button>
+        </div>
+      </section>
+      <section id="about" className="wrap hero">
         <div className="hero-copy">
-          <div className="eyebrow">{language === "zh" ? "设计以外，也常常走远一点" : "DESIGN, AND THE PLACES IT LEADS"}</div>
-          <h1>Olivia Wong<small>王心蕊</small></h1>
+          <h2>Olivia Wong <small>王心蕊</small></h2>
           <p className="intro">
-            <span className="roleline">{language === "zh" ? "AI 产品与交互设计" : "AI Product & Interaction Design"}</span>
             {language === "zh" ? (
               <>你好，我是 Olivia。好奇心常把我带去设计以外：一封侨批、一条街，或 AI 怎样参与工作。后来我把这些问题带回设计里，做成 <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗︎</a>，也把暂时想不通的部分记进 <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗︎</a>。代码放在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>。</>
             ) : (
               <>Hi, I’m Olivia. Curiosity takes me beyond design—to a qiaopi letter, a city street, or how AI might fit into work. I bring those questions back into design: some become <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗︎</a>; the parts I haven’t figured out yet go in my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗︎</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>.</>
             )}
           </p>
-          <div className="hero-contact" data-cursor="link"><ContactLinks compact /></div>
+          <div className="hero-contact"><ContactLinks compact /></div>
         </div>
         <CloverLab active={active} featuredEntries={featuredEntries} articles={articles} onNavigate={onNavigate} />
-        <span className="hero-index">{language === "zh" ? "纸张 / 像素 / 玩心" : "PAPER / PIXEL / PLAY"}</span>
       </section>
-      <section id="works" className="wrap section">
-        <span id="selected-works" className="section-anchor" aria-hidden="true" />
-        <div className="section-heading reveal"><h2>{language === "zh" ? "精选作品" : "Selected Works"}</h2><span className="line" /><IndexSectionAction kind="works" buttonRef={worksActionRef} label={language === "zh" ? "打开作品目录" : "Open project index"} onClick={() => setSectionDialog("works")} /></div>
-        <div id="track" ref={trackRef} className="works-track" data-cursor="drag" role="region" aria-roledescription={language === "zh" ? "轮播" : "carousel"} aria-label={copy.selectedWorks} tabIndex={0}>
-          {carouselSlides.map(({ entry, index, key }) => <WorkCard key={key} entry={entry} index={index} isLoopClone={key.startsWith("loop-")} onOpen={(origin) => onProjectOpen(entry, origin)} onImage={setImageEntry} />)}
-          {!projects.length && <p className="track-hint">{copy.noPublicCover}</p>}
-        </div>
-        <div className="track-controls"><span className="track-hint"><i>↔</i><span>{language === "zh" ? "拖动浏览作品" : "Drag to explore projects"}</span><button type="button" className="quick-link" data-cursor="link" onClick={() => onQuickReadOpen("work")}>{language === "zh" ? "快速阅读 ↗︎" : "Quick Read ↗︎"}</button></span><div className="bars" aria-hidden="true">{projects.map((entry, index) => <i key={entry.id} className={index === 0 ? "on" : ""} />)}</div></div>
-      </section>
-      <span className="wind-mark m1" aria-hidden="true">✳</span>
       <section id="journal" className="wrap section">
         <span className="wind-mark m2" aria-hidden="true">↗︎</span>
         <div className="section-heading reveal"><h2><i>{language === "zh" ? "手记" : "Journal"}</i></h2><span className="line" /><span className="count">{String(journalList.length).padStart(2, "0")}</span><IndexSectionAction kind="journal" buttonRef={journalActionRef} label={language === "zh" ? "打开手记目录" : "Open Journal index"} onClick={() => setSectionDialog("journal")} /></div>
@@ -1809,13 +1541,13 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           </div>
         </article>
       </section>
-      <Manifesto rootRef={rootRef} active={active} onSkip={() => scrollTo("closing")} />
+      <Manifesto />
       <footer id="closing" className="wrap footer">
         <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "好奇心还会带我去别处。" : "Still following my curiosity."}</div><h2>{language === "zh" ? "下次再见。" : <>See you<br /><i>around.</i></>}</h2><p className="footer-about">{language === "zh" ? "谢谢你看到这里。我还会继续往外看；做过的事和暂时想不通的部分，也会慢慢放回这里。" : "Thanks for reading this far. I’ll keep looking around, and bring back what I make—and what I’m still figuring out."}</p></div><IndexFooterClover label={language === "zh" ? "转一转四叶草" : "Turn the Four Hearts mark"}><BrandMark variant="color" className="footer-clover-art" /></IndexFooterClover></div>
         <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><a className="footer-contact" href={`mailto:${CONTACT_EMAIL}`} data-cursor="link"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6" /></svg><span>{language === "zh" ? "写信给我" : "Write me a note"}</span></a><button className="footer-back-top" type="button" data-cursor="link" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("index")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
       </footer>
       <StickerCanvas rootRef={rootRef} active={active} />
-      <SiteCursor rootRef={rootRef} active={active} />
+
       {imageEntry && <ImageDialog entry={imageEntry} onClose={onImageClose} />}
       <IndexDialog open={sectionDialog === "works"} eyebrow={language === "zh" ? "作品 / 目录" : "WORKS / INDEX"} title={language === "zh" ? "项目目录" : "Project index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => closeSectionDialog("works")}><div onClickCapture={(event) => { if (!(event.target instanceof Element)) return; const target = event.target.closest<HTMLElement>("[data-project-entry]"); if (target) directoryReturnRef.current = { kind: "works", target }; if (event.target.closest("button, a")) setSectionDialog(null); }}>{allProjects}</div></IndexDialog>
       <IndexDialog open={sectionDialog === "journal"} eyebrow={language === "zh" ? "手记 / 目录" : "JOURNAL / INDEX"} title={language === "zh" ? "手记目录" : "Journal index"} closeLabel={language === "zh" ? "关闭目录" : "Close index"} onClose={() => closeSectionDialog("journal")}>

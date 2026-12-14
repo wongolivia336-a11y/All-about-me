@@ -347,9 +347,10 @@ export function Archive({
     if (!container || !target) return;
     // The archive is the scroll root; window.scrollTo/scrollIntoView can leave
     // this nested scroll position unchanged after fixed overlay transitions.
-    const destination = id === "top"
+    const navHeight = container.querySelector<HTMLElement>(".nav")?.offsetHeight ?? 96;
+    const destination = id === "top" || id === "index"
       ? 0
-      : container.scrollTop + target.getBoundingClientRect().top - container.getBoundingClientRect().top - 96;
+      : container.scrollTop + target.getBoundingClientRect().top - container.getBoundingClientRect().top - navHeight;
     container.scrollTo({
       top: Math.max(0, destination),
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
@@ -445,7 +446,7 @@ export function Archive({
     closeProjectTimer.current = window.setTimeout(() => {
       setSelectedProjectId(undefined);
       closeProjectTimer.current = null;
-    }, reducedMotion ? 0 : 420);
+    }, reducedMotion ? 0 : 210);
   }, [projectId]);
 
   const selectedProject = selectedProjectId
@@ -596,7 +597,7 @@ export function Archive({
       setSelectedProjectId(undefined);
       onProjectClose(activeTheme);
       closeProjectTimer.current = null;
-    }, reducedMotion ? 0 : 420);
+    }, reducedMotion ? 0 : 210);
   };
 
   const keepIndexBehindProject = indexProjectBackdrop.current && Boolean(selectedProject || projectId || (projectTransition === "exiting" && !initialFocused));

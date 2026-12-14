@@ -34,6 +34,7 @@ export interface ArchiveEntry {
   portfolioOrder?: number;
   desktopIcon?: string;
   featured?: boolean;
+  /** Edit only these ranks to reorder the equal Index slots. URLs and the Mac use independent keys. */
   featuredOrder?: number;
 }
 
