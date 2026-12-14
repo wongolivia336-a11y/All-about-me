@@ -17,6 +17,7 @@ export interface JournalArticle {
   date?: string;
   dateLabel?: LocalizedText;
   topics: Record<JournalLanguage, readonly string[]>;
+  originalLanguage?: JournalLanguage;
   body?: LocalizedText;
   blocks?: readonly JournalBlock[];
   sourceUrl?: string;
@@ -25,6 +26,7 @@ export interface JournalArticle {
 const manuscripts: readonly JournalArticle[] = [
   {
     id: "humanism-in-ai",
+    sourceUrl: "https://mp.weixin.qq.com/s/ZhNckAzsemozYz8TKcrgXg",
     status: "published",
     title: {
       zh: "AI时代，我们为什么仍然需要以人为本？",
@@ -53,6 +55,7 @@ const manuscripts: readonly JournalArticle[] = [
   },
   {
     id: "ai-product-organization",
+    sourceUrl: "https://mp.weixin.qq.com/s/k-YCpeVycDPpElfLzz815A",
     status: "published",
     title: {
       zh: "关于 AI 产品、设计和组织的一些混乱思考",
@@ -67,43 +70,83 @@ const manuscripts: readonly JournalArticle[] = [
   },
 ];
 
-const sourceLinks: readonly JournalArticle[] = [
+const fictionTopics = { zh: ["短篇小说"], en: ["Fiction", "In Chinese"] };
+const fiction: readonly JournalArticle[] = [
   {
-    id: "wechat-source-01",
-    status: "source",
-    title: { zh: "微信原文 01", en: "WeChat original 01" },
-    summary: { zh: "这篇写在微信上。", en: "I posted this one on WeChat." },
-    dateLabel: { zh: "原文链接", en: "Original link" },
-    topics: { zh: ["微信原文"], en: ["WeChat original"] },
-    blocks: [],
-    sourceUrl: "https://mp.weixin.qq.com/s/ZhNckAzsemozYz8TKcrgXg",
+    id: "cocoon",
+    status: "published",
+    originalLanguage: "zh",
+    title: { zh: "作茧", en: "Cocoon" },
+    summary: {
+      zh: "他守了五十年的岛，今晚交给一个封笔的诗人。",
+      en: "After fifty years, he leaves the island to a poet gone silent.",
+    },
+    topics: fictionTopics,
   },
   {
-    id: "wechat-source-02",
-    status: "source",
-    title: { zh: "微信原文 02", en: "WeChat original 02" },
-    summary: { zh: "这篇写在微信上。", en: "I posted this one on WeChat." },
-    dateLabel: { zh: "原文链接", en: "Original link" },
-    topics: { zh: ["微信原文"], en: ["WeChat original"] },
-    blocks: [],
-    sourceUrl: "https://mp.weixin.qq.com/s/IySKH1hwDHSlzQhFQmEJBg",
+    id: "blood-sun",
+    status: "published",
+    originalLanguage: "zh",
+    title: { zh: "血日", en: "Blood Sun" },
+    summary: {
+      zh: "伊西多拉的广场上没有鸽子，只有冰窖般的沉默。",
+      en: "No pigeons in Isidora’s square. Only an icehouse silence.",
+    },
+    topics: fictionTopics,
   },
   {
-    id: "wechat-source-03",
-    status: "source",
-    title: { zh: "微信原文 03", en: "WeChat original 03" },
-    summary: { zh: "这篇写在微信上。", en: "I posted this one on WeChat." },
-    dateLabel: { zh: "原文链接", en: "Original link" },
-    topics: { zh: ["微信原文"], en: ["WeChat original"] },
-    blocks: [],
-    sourceUrl: "https://mp.weixin.qq.com/s/k-YCpeVycDPpElfLzz815A",
+    id: "absurdity",
+    status: "published",
+    originalLanguage: "zh",
+    title: { zh: "荒诞一种", en: "A Kind of Absurdity" },
+    summary: {
+      zh: "满场都是单人座。邻座的男人递给你一张纸巾。",
+      en: "All the seats are singles. The man beside you offers a tissue.",
+    },
+    topics: fictionTopics,
+  },
+  {
+    id: "a-dream",
+    status: "published",
+    originalLanguage: "zh",
+    title: { zh: "记一场梦", en: "A Dream" },
+    summary: {
+      zh: "在这个被书本窒息的房间里，没有睡眠，亦无醒来。",
+      en: "In a room smothered in books, there’s no sleeping or waking.",
+    },
+    topics: fictionTopics,
   },
 ];
 
-export const publishedJournalArticles: readonly JournalArticle[] = [...manuscripts, ...sourceLinks];
+const filmReview: JournalArticle = {
+  id: "wechat-source-02",
+  status: "source",
+  title: {
+    zh: "子宫、大洋与toska：一部“烂片”的精神分析",
+    en: "The Womb, the Ocean and Toska — A Psychoanalysis of a “Bad” Film",
+  },
+  summary: {
+    zh: "一部被叫作“烂片”的电影，为什么散场后还让人惦记？从子宫、大洋和一个俄语词说起。",
+    en: "Why does a “bad” film stay with you? A womb, an ocean and a Russian word.",
+  },
+  pullQuote: { zh: "一部被叫作“烂片”的电影，为什么散场后还让人惦记？", en: "Why does a “bad” film stay with you?" },
+  date: "2026-08-21",
+  dateLabel: { zh: "2026.08.21", en: "2026.08.21" },
+  topics: { zh: ["影评", "微信原文"], en: ["Film", "WeChat · In Chinese"] },
+  sourceUrl: "https://mp.weixin.qq.com/s/IySKH1hwDHSlzQhFQmEJBg",
+};
+
+export const publishedJournalArticles: readonly JournalArticle[] = [...manuscripts, ...fiction, filmReview];
 export const journalArticles = publishedJournalArticles;
+
+// Retain incoming links to the former WeChat-only entries.
+const legacyJournalIds: Record<string, string> = {
+  "wechat-source-01": "humanism-in-ai",
+  "wechat-source-03": "ai-product-organization",
+};
 
 export function getJournalArticle(id: string | undefined): JournalArticle | undefined {
   if (!id) return undefined;
-  return journalArticles.find((article) => article.id === id);
+  const canonicalId = legacyJournalIds[id] ?? id;
+  return journalArticles.find((article) => article.id === canonicalId);
 }

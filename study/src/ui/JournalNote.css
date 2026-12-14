@@ -140,16 +140,22 @@
 }
 .note-line,.note-turn { opacity:var(--ink); }
 .note-line {
+  display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical;
+  overflow:hidden; overflow-wrap:anywhere;
   font:550 17px/1.44 var(--sans); text-wrap:balance;
   padding-top:8px;
   background:linear-gradient(94deg, var(--edge),transparent) top left/34px 1.5px no-repeat;
 }
 :lang(en) .note-line { font-size:16px; line-height:1.25; }
 .note-turn {
-  display:flex; align-items:center; gap:5px;
+  display:flex; flex-shrink:0; align-items:center; gap:5px;
   align-self:flex-end; color:var(--edge); font:400 16px/1.1 var(--font-hand);
 }
 .note-turn svg { width:26px; }
+.archive--v9 .v9-index-dialog .v9-journal-index__text small {
+  display:block; white-space:normal; overflow-wrap:anywhere; -webkit-line-clamp:unset;
+}
+.v9-journal-index__edition { color:#9a4a41; font-weight:550; }
 .archive--v9 .journal-grid .note:is(:focus-visible,.unfolded) { --paper-open:1; }
 @media (hover:hover) and (pointer:fine) {
   .archive--v9 .journal-grid:not(.is-dragging) .note:hover {
