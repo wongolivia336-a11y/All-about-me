@@ -79,6 +79,26 @@ try {
   await sleep(300);
   check("project returns to the correct scroll position", Math.abs(await evaluate("document.querySelector('main.archive').scrollTop") - workOffset) < 4);
 
+  await tapSelector(".desk-work-links button:last-child");
+  await waitFor("!!document.querySelector('.quick-read-page__work-open')");
+  await sleep(400);
+  await evaluate("document.querySelector('.quick-read-page__work-open').scrollIntoView({block:'center',behavior:'instant'})");
+  await tapSelector(".quick-read-page__work-turn:nth-of-type(2)");
+  await waitFor("document.querySelector('.quick-read-page__work-open').dataset.projectEntry !== '" + fileId + "'");
+  const poster = await evaluate("document.querySelector('.quick-read-page__work-open').dataset.projectEntry");
+  const readerOffset = await evaluate("document.querySelector('.quick-read-page').scrollTop");
+  await tapSelector(".quick-read-page__work-open");
+  await waitFor("!!document.querySelector('.archive__project-detail')");
+  await evaluate("history.back()");
+  await waitFor("location.hash === '#index/quick/work' && !document.querySelector('.archive__project-detail') && document.activeElement.matches('.quick-read-page__work-open')");
+  check("Quick Read restores the selected poster and reader position",
+    await evaluate("document.activeElement.dataset.projectEntry") === poster
+    && Math.abs(await evaluate("document.querySelector('.quick-read-page').scrollTop") - readerOffset) < 3);
+  await tapSelector(".quick-read-page__back");
+  await waitFor("location.hash === '#index' && !document.querySelector('.quick-read-page')");
+  check("Quick Read does not change the underlying Index position",
+    Math.abs(await evaluate("document.querySelector('main.archive').scrollTop") - workOffset) < 3);
+
   await scrollTo(".clover-stage");
   const leaf = await evaluate(`(() => { const r=document.querySelectorAll('.petal-text')[3].getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);
   await touch(leaf.x, leaf.y); await sleep(800);
