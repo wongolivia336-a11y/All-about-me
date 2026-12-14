@@ -10,6 +10,7 @@ import {
 } from "./interaction/studyStore";
 import { tactileFeedback } from "./interaction/tactile";
 import { Archive } from "./ui/Archive";
+import { captureIndexReturn, currentIndexReturn } from "./ui/useIndexReturn";
 import { LanguageSwitch } from "./ui/LanguageSwitch";
 import { RoomExitButton } from "./ui/RoomExitButton";
 import { RoomNavigator } from "./ui/RoomNavigator";
@@ -126,9 +127,6 @@ export default function App() {
   );
   const viewRef = useRef<View>(initialRoute.view);
   const indexRouteRef = useRef(indexRoute);
-  const projectOriginRoute = useRef<IndexRoute | null>(null);
-  const quickReadOriginRoute = useRef<IndexRoute | null>(null);
-  const journalOriginRoute = useRef<IndexRoute | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const indexTrigger = useRef<HTMLButtonElement>(null);
   const roomExitRef = useRef<HTMLButtonElement>(null);
@@ -232,13 +230,22 @@ export default function App() {
   }, [animateReveal, finishClosing, finishOpening, roomMounted, setTransitionPhase]);
 
   const applyIndexRoute = useCallback((next: IndexRoute, push = true) => {
+    const previous = indexRouteRef.current;
     indexRouteRef.current = next;
     setIndexRoute(next);
     if (viewRef.current === "index") setRoute(next);
     const hash = hashForIndex(next);
     if (window.location.hash !== hash) {
-      if (push) window.history.pushState(null, "", hash);
-      else window.history.replaceState(null, "", hash);
+      if (push) {
+        const section = next.journalId ? "journal" : next.quickReadId === "work" ? "works" : next.quickReadId;
+        const indexReturn = next.projectId || section
+          ? captureIndexReturn(section ?? "works", previous.quickReadId)
+          : undefined;
+        window.history.pushState(indexReturn ? { indexReturn } : null, "", hash);
+      } else {
+        // A Quick Read tab replaces its sibling but retains the original opener.
+        window.history.replaceState(next.quickReadId ? window.history.state : null, "", hash);
+      }
     }
   }, []);
 
@@ -305,7 +312,6 @@ export default function App() {
 
   const handleQuickReadOpen = useCallback((quickReadId: QuickReadPageId) => {
     const current = indexRouteRef.current;
-    if (!current.quickReadId) quickReadOriginRoute.current = { ...current };
     // Switching between the three subpages replaces the current quick-read
     // entry, so its Back button returns to the index instead of stepping back
     // through every tab the visitor opened.
@@ -313,8 +319,7 @@ export default function App() {
   }, [applyIndexRoute]);
 
   const handleQuickReadClose = useCallback(() => {
-    if (quickReadOriginRoute.current) {
-      quickReadOriginRoute.current = null;
+    if (currentIndexReturn()) {
       window.history.back();
       return;
     }
@@ -323,13 +328,11 @@ export default function App() {
 
   const handleJournalOpen = useCallback((journalId: string) => {
     const current = indexRouteRef.current;
-    if (!current.journalId) journalOriginRoute.current = { ...current };
     applyIndexRoute({ ...current, journalId }, !current.journalId);
   }, [applyIndexRoute]);
 
   const handleJournalClose = useCallback(() => {
-    if (journalOriginRoute.current) {
-      journalOriginRoute.current = null;
+    if (currentIndexReturn()) {
       window.history.back();
       return;
     }
@@ -339,17 +342,15 @@ export default function App() {
   }, [applyIndexRoute]);
 
   const handleProjectOpen = useCallback((entry: { id: string; primaryTheme: ThemeId }) => {
-    projectOriginRoute.current = indexRouteRef.current;
     applyIndexRoute({ view: "index", theme: entry.primaryTheme, focused: true, projectId: entry.id });
   }, [applyIndexRoute]);
 
-  const handleProjectClose = useCallback((theme: ThemeId) => {
-    if (projectOriginRoute.current) {
-      projectOriginRoute.current = null;
+  const handleProjectClose = useCallback(() => {
+    if (currentIndexReturn()) {
       window.history.back();
       return;
     }
-    applyIndexRoute({ view: "index", theme, focused: true }, false);
+    applyIndexRoute({ view: "index", theme: "build" }, false);
   }, [applyIndexRoute]);
 
   useEffect(() => {
@@ -358,7 +359,7 @@ export default function App() {
       if (viewRef.current === "index") {
         const current = indexRouteRef.current;
         if (current.projectId) {
-          handleProjectClose(current.theme);
+          handleProjectClose();
           return;
         }
         if (current.quickReadId) {
@@ -517,8 +518,8 @@ export default function App() {
           <Archive
             active={route.view === "index"}
             initialTheme={indexRoute.theme}
-            initialFocused={Boolean(indexRoute.focused || indexRoute.projectId)}
-            showThemeArchive={Boolean(indexRoute.archive || indexRoute.projectId)}
+            initialFocused={indexRoute.projectId ? Boolean(currentIndexReturn()?.world) : Boolean(indexRoute.focused)}
+            showThemeArchive={Boolean(indexRoute.archive)}
             projectId={indexRoute.projectId}
             quickReadId={indexRoute.quickReadId}
             journalId={indexRoute.journalId}

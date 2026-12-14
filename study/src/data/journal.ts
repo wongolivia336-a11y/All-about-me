@@ -13,6 +13,7 @@ export interface JournalArticle {
   status: "published" | "source";
   title: LocalizedText;
   summary: LocalizedText;
+  pullQuote?: LocalizedText;
   date?: string;
   dateLabel?: LocalizedText;
   topics: Record<JournalLanguage, readonly string[]>;
@@ -30,9 +31,10 @@ const manuscripts: readonly JournalArticle[] = [
       en: "Why Do We Still Need Human-Centered Design in the Age of AI?",
     },
     summary: {
-      zh: "从 AI 辅助创作与阅读出发，重新追问人的判断、经验与参与知识生产的意义。",
-      en: "A reflection on AI-assisted making and reading, and on why human judgment, experience, and participation in knowledge still matter.",
+      zh: "我请 AI 帮忙读论文。第二天，合上笔记试着讲一遍，才发现自己卡在哪儿。",
+      en: "AI helped me finish a paper. The next day I closed my notes and tried to explain it.",
     },
+    pullQuote: { zh: "我究竟是在学习，还是在持续消费知识？", en: "Am I learning, or am I continuously consuming knowledge?" },
     topics: { zh: ["人工智能", "设计研究", "人本主义"], en: ["AI", "Design research", "Humanism"] },
   },
   {
@@ -43,9 +45,10 @@ const manuscripts: readonly JournalArticle[] = [
       en: "When Intelligence Becomes a Utility, Who Gets to Turn It On?",
     },
     summary: {
-      zh: "借图书馆、知识基础设施与公平机会，讨论智能能力如何抵达不同的人。",
-      en: "Through the history of public libraries and the idea of capability, this essay asks how access to intelligence can reach people differently situated.",
+      zh: "图书馆把书借给我，也给了我一张能坐下来读书的桌子。用上 AI，还需要些什么？",
+      en: "A library lends you a book and gives you a desk to read at. What else do we need to make use of AI?",
     },
+    pullQuote: { zh: "智力当然不长在地下。", en: "Intelligence does not grow underground." },
     topics: { zh: ["人工智能", "知识公平", "社会基础设施"], en: ["AI", "Access to knowledge", "Social infrastructure"] },
   },
   {
@@ -56,9 +59,10 @@ const manuscripts: readonly JournalArticle[] = [
       en: "Untangling Thoughts on AI Products, Design, and Organizations",
     },
     summary: {
-      zh: "从一次产品结构调整谈起，记录关于 Agent 产品形态、设计判断与组织工作的未完成思考。",
-      en: "A first-person account of reshaping an AI product, and an unfinished inquiry into agentic product forms, design judgment, and organizational work.",
+      zh: "报价、写报告、做审核，各有一个工作空间。可手里明明是同一个项目，为什么要来回跑？",
+      en: "A workspace for quotes, another for reports, a third for reviews. Why keep switching when it’s all one project?",
     },
+    pullQuote: { zh: "一个产品为什么这样组织？", en: "Why is a product organized this way?" },
     topics: { zh: ["AI 产品", "产品结构", "组织"], en: ["AI products", "Product architecture", "Organizations"] },
   },
 ];
@@ -67,8 +71,8 @@ const sourceLinks: readonly JournalArticle[] = [
   {
     id: "wechat-source-01",
     status: "source",
-    title: { zh: "微信原文 01 · 待补标题", en: "WeChat original 01 · title pending" },
-    summary: { zh: "文章标题与正文待补充；可先前往微信查看原文。", en: "Title and article text are pending. Open the original on WeChat in the meantime." },
+    title: { zh: "微信原文 01", en: "WeChat original 01" },
+    summary: { zh: "这篇写在微信上。", en: "I posted this one on WeChat." },
     dateLabel: { zh: "原文链接", en: "Original link" },
     topics: { zh: ["微信原文"], en: ["WeChat original"] },
     blocks: [],
@@ -77,8 +81,8 @@ const sourceLinks: readonly JournalArticle[] = [
   {
     id: "wechat-source-02",
     status: "source",
-    title: { zh: "微信原文 02 · 待补标题", en: "WeChat original 02 · title pending" },
-    summary: { zh: "文章标题与正文待补充；可先前往微信查看原文。", en: "Title and article text are pending. Open the original on WeChat in the meantime." },
+    title: { zh: "微信原文 02", en: "WeChat original 02" },
+    summary: { zh: "这篇写在微信上。", en: "I posted this one on WeChat." },
     dateLabel: { zh: "原文链接", en: "Original link" },
     topics: { zh: ["微信原文"], en: ["WeChat original"] },
     blocks: [],
@@ -87,8 +91,8 @@ const sourceLinks: readonly JournalArticle[] = [
   {
     id: "wechat-source-03",
     status: "source",
-    title: { zh: "微信原文 03 · 待补标题", en: "WeChat original 03 · title pending" },
-    summary: { zh: "文章标题与正文待补充；可先前往微信查看原文。", en: "Title and article text are pending. Open the original on WeChat in the meantime." },
+    title: { zh: "微信原文 03", en: "WeChat original 03" },
+    summary: { zh: "这篇写在微信上。", en: "I posted this one on WeChat." },
     dateLabel: { zh: "原文链接", en: "Original link" },
     topics: { zh: ["微信原文"], en: ["WeChat original"] },
     blocks: [],

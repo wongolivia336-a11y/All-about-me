@@ -59,7 +59,7 @@ export const library: readonly ArchiveEntry[] = [
     type: "project",
     status: "published",
     year: 2026,
-    summary: "将 DMPK 报价和肿瘤报告整理为可审阅的 Agent workflow 原型。",
+    summary: "为 DMPK 报价和肿瘤报告做的 Agent 工作流原型，方便逐项核对。",
     cover: "/portfolio/mono/01_bioaz-research_wide.png",
     detailCover: "/portfolio/mono/01_bioaz-research.png",
     coverKind: "conceptual",

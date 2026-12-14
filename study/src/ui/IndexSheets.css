@@ -1,0 +1,298 @@
+/* The two Index entry points (native directories and routed readers) share
+   one sheet. The Mac in Room has its own frame for ProjectDetail. */
+.archive--v9 .v9-index-dialog,
+.archive--v9 ~ .v9-detail-layer {
+  --sheet-paper: #fffefa;
+  --sheet-ink: #292922;
+  --sheet-line: #50493224;
+  --sheet-pad: clamp(17px, 4vw, 52px);
+  --sheet-gap: clamp(20px, 3.4vw, 36px);
+  --sheet-edge: clamp(10px, 3vw, 44px);
+  --sheet-x: max(var(--sheet-edge), env(safe-area-inset-left), env(safe-area-inset-right));
+  --sheet-y: max(clamp(10px, 4vh, 44px), env(safe-area-inset-top), env(safe-area-inset-bottom));
+  --sheet-height: calc(100vh - 2 * var(--sheet-y));
+  --sheet-radius: clamp(14px, 1.6vw, 22px);
+}
+@supports (height: 100dvh) {
+  .archive--v9 .v9-index-dialog,
+  .archive--v9 ~ .v9-detail-layer { --sheet-height: calc(100dvh - 2 * var(--sheet-y)); }
+}
+@media (max-width: 680px), (max-height: 500px) {
+  .archive--v9 .v9-index-dialog,
+  .archive--v9 ~ .v9-detail-layer { --sheet-y: max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom)); }
+}
+.archive--v9 .v9-index-dialog::backdrop,
+.archive--v9 ~ .v9-detail-layer {
+  background: rgb(43 41 31 / 36%);
+  backdrop-filter: none;
+}
+.archive--v9 .v9-index-dialog {
+  --read-accent: #a8b397;
+  width: min(820px, 100vw - 2 * var(--sheet-x));
+  max-height: var(--sheet-height);
+}
+.archive--v9 .v9-index-dialog:has(.v9-journal-index) { --read-accent: #d9b2b6; }
+.archive--v9 .v9-index-dialog:has(.desk-resume) { --read-accent: #b1bed1; }
+.archive--v9 ~ .v9-detail-layer > [role="dialog"] {
+  inset: var(--sheet-y) var(--sheet-x);
+  margin: auto;
+  max-width: 1080px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-padding-block: 76px 16px;
+  overscroll-behavior: contain;
+}
+.archive--v9 ~ .v9-detail-layer > .journal-reader { max-width: 860px; }
+.archive--v9 ~ .v9-detail-layer > .archive__project-detail {
+  height: fit-content;
+  padding: 0;
+  will-change: auto;
+}
+/* The panel itself receives focus when mounted. Keep focus outlines on its controls. */
+.archive--v9 ~ .v9-detail-layer > .archive__project-detail:focus { outline: none; }
+.archive--v9 .v9-index-dialog .v9-index-dialog__sheet,
+.archive--v9 ~ .v9-detail-layer > [role="dialog"] {
+  max-height: var(--sheet-height);
+  color: var(--sheet-ink);
+  border: 1px solid #534b3624;
+  border-radius: var(--sheet-radius);
+  background: var(--sheet-paper);
+  box-shadow: 0 3px 6px #2c251a12, 0 22px 66px -14px #29231847, inset 0 1px white;
+}
+.archive--v9 .v9-index-dialog .v9-index-dialog__content,
+.archive--v9 ~ .v9-detail-layer > [role="dialog"] {
+  scrollbar-color: #c9c4b7 transparent;
+  scrollbar-width: thin;
+}
+
+/* Matte paper stays opaque behind the tools as the page moves underneath. */
+.archive--v9 .v9-index-dialog .v9-index-dialog__header,
+.archive--v9 ~ .v9-detail-layer :is(.quick-read-page__header, .archive__project-toolbar, .journal-reader__toolbar) {
+  flex: none;
+  min-height: 60px;
+  gap: 12px;
+  margin: 0;
+  padding: 7px var(--sheet-pad);
+  border-bottom: 1px solid var(--sheet-line);
+  background: var(--sheet-paper);
+  backdrop-filter: none;
+}
+.archive--v9 ~ .v9-detail-layer .archive__project-toolbar { justify-content: space-between; }
+.archive--v9 ~ .v9-detail-layer :is(.archive__back, .quick-read-page__back, .journal-reader__back) {
+  order: -1;
+  gap: 7px;
+  padding: 0 3px;
+  border: 0;
+  font: 550 13px/1.25 var(--font-sans) !important;
+  white-space: normal;
+  text-align: left;
+}
+.archive--v9 ~ .v9-detail-layer .quick-read-page__header { grid-template-columns: minmax(max-content,1fr) auto minmax(max-content,1fr); }
+.archive--v9 ~ .v9-detail-layer .quick-read-page__steps { gap: clamp(8px, 1.25vw, 19px); }
+.archive--v9 ~ .v9-detail-layer .quick-read-page__steps button { font-size: 13px !important; }
+.archive--v9 ~ .v9-detail-layer .journal-reader__wordmark { color: #706d62; font-size: 10px; }
+@media (max-width: 780px) {
+  .archive--v9 ~ .v9-detail-layer > .quick-read-page { scroll-padding-top: 108px; }
+  .archive--v9 ~ .v9-detail-layer .quick-read-page__header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0;
+    padding-block: 3px;
+  }
+  .archive--v9 ~ .v9-detail-layer .quick-read-page__steps { padding: 0; }
+}
+@media (max-width: 560px) {
+  .archive--v9 ~ .v9-detail-layer .quick-read-page__steps { gap: 2px; }
+  .archive--v9 ~ .v9-detail-layer .quick-read-page__steps button { font-size: clamp(11px,3.15vw,13px) !important; }
+}
+@media (max-width: 420px) {
+  .archive--v9 ~ .v9-detail-layer .quick-read-page__steps button > span { display: none; }
+  .archive--v9 ~ .v9-detail-layer .archive__project-toolbar { gap: 4px; }
+}
+@media (max-height: 440px) {
+  .archive--v9 ~ .v9-detail-layer .quick-read-page__header { position: relative; }
+  .archive--v9 ~ .v9-detail-layer > .quick-read-page { scroll-padding-top: 12px; }
+}
+
+/* Each section leaves a short swipe of its ink by the title. */
+.archive--v9 .v9-index-dialog .v9-index-dialog__eyebrow,
+.archive--v9 ~ .v9-detail-layer :is(.quick-read-page__intro .quick-read-page__eyebrow, .archive__eyebrow, .journal-reader__eyebrow) {
+  display: flex;
+  gap: 6px 10px;
+  align-items: center;
+  margin: 0 0 10px;
+  color: #65665b;
+  font: 11px/1.45 var(--font-mono);
+  letter-spacing: .045em;
+}
+.archive--v9 .v9-index-dialog__eyebrow::before,
+.archive--v9 ~ .v9-detail-layer :is(.quick-read-page__intro .quick-read-page__eyebrow, .archive__eyebrow, .journal-reader__eyebrow)::before {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 9px;
+  background: var(--read-accent);
+  clip-path: polygon(4% 15%, 96% 0, 92% 21%, 100% 34%, 94% 62%, 97% 81%, 0 100%, 5% 50%, 0 42%);
+}
+.archive--v9 ~ .v9-detail-layer :is(.quick-read-page__content .quick-read-page__intro h1, .archive__project-detail h2, .journal-reader__content h1) {
+  max-width: 100%;
+  margin: 0;
+  color: var(--sheet-ink);
+  font: 630 clamp(28px, 3.65vw, 44px)/var(--leading-title) var(--font-sans);
+  letter-spacing: var(--tracking-title);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.archive--v9 ~ .v9-detail-layer .quick-read-page .quick-read-page__content {
+  width: 100%;
+  padding: var(--sheet-gap) var(--sheet-pad);
+}
+.archive--v9 ~ .v9-detail-layer .quick-read-page .quick-read-page__intro { margin: 0 0 var(--sheet-gap); }
+.archive--v9 ~ .v9-detail-layer .quick-read-page__content .quick-read-page__intro > p:last-child {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #626456;
+}
+.archive--v9 ~ .v9-detail-layer .quick-read-page__footer { width: calc(100% - 2 * var(--sheet-pad)); }
+
+/* Give the artwork and name enough room to avoid stranding a single letter. */
+.archive--v9 ~ .v9-detail-layer .archive__project-grid {
+  width: 100%;
+  margin: 0;
+  padding: var(--sheet-gap) var(--sheet-pad);
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  gap: var(--sheet-gap);
+  align-items: center;
+}
+.archive--v9 ~ .v9-detail-layer .archive__project-grid > div { position: static; }
+.archive--v9 ~ .v9-detail-layer :is(.archive__project-art, .archive__project-cover) { background: none; }
+.archive--v9 ~ .v9-detail-layer .archive__project-art { overflow: hidden; border-radius: 8px; }
+.archive--v9 ~ .v9-detail-layer .archive__project-meta { margin-top: 20px; border-color: var(--sheet-line); font-size: 11px; }
+.archive--v9 ~ .v9-detail-layer .archive__project-links { display: flex; gap: 4px 24px; margin-top: 10px; }
+.archive--v9 ~ .v9-detail-layer .archive__project-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font: 550 14px/1.4 var(--font-sans);
+  text-decoration: underline;
+  text-decoration-color: var(--detail-accent);
+}
+@media (max-width: 780px) {
+  .archive--v9 ~ .v9-detail-layer .archive__project-grid { grid-template-columns: minmax(0,1fr); }
+}
+
+/* One continuous page under the masthead, even on wide screens. */
+.archive--v9 ~ .v9-detail-layer .journal-reader__paper {
+  width: 100%;
+  margin: 0;
+  padding: var(--sheet-gap) var(--sheet-pad) 48px;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  transform: none;
+  opacity: 1;
+  transition: none;
+}
+.archive--v9 ~ .v9-detail-layer .journal-reader__content { --journal-rule: var(--sheet-line); max-width: 38rem; }
+.archive--v9 ~ .v9-detail-layer > .journal-reader[data-source] {
+  max-width: 520px;
+  height: fit-content;
+}
+.archive--v9 ~ .v9-detail-layer .journal-reader[data-source] .journal-reader__paper { padding-bottom: var(--sheet-gap); }
+.archive--v9 ~ .v9-detail-layer .journal-reader[data-source] .journal-reader__body { margin-top: 12px; }
+.archive--v9 ~ .v9-detail-layer .journal-reader__source { margin: 0; padding: 0; border: 0; }
+.archive--v9 ~ .v9-detail-layer .journal-reader__source-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  font: 530 15px/1.5 var(--sans);
+}
+.archive--v9 ~ .v9-detail-layer .journal-reader__summary {
+  max-width: 100%;
+  margin: 18px 0 0;
+  padding-bottom: 20px;
+  color: #656457;
+  text-wrap: pretty;
+}
+.archive--v9 ~ .v9-detail-layer .journal-reader__body { max-width: none; margin-top: 22px; color: #36362f; }
+.archive--v9 ~ .v9-detail-layer .journal-reader__body blockquote { border-color: var(--read-accent); }
+
+/* A directory is a table of contents. Keep the whole row actionable. */
+.archive--v9 .v9-index-dialog .v9-index-dialog__header { padding-block: 17px; }
+.archive--v9 .v9-index-dialog .v9-index-dialog__eyebrow { margin-bottom: 4px; }
+.archive--v9 .v9-index-dialog .v9-index-dialog__header h2 {
+  margin: 0;
+  font: 630 clamp(22px, 3vw, 31px)/1.18 var(--font-sans);
+  letter-spacing: var(--tracking-title);
+  text-wrap: balance;
+}
+.archive--v9 .v9-index-dialog .v9-index-dialog__close {
+  border: 0;
+  margin-right: -9px;
+  background: none;
+  transform: none;
+}
+.archive--v9 .v9-index-dialog .v9-index-dialog__close svg { width: 22px; height: 22px; }
+.archive--v9 .v9-index-dialog .v9-index-dialog__content { padding: 0 var(--sheet-pad) var(--sheet-gap); }
+.archive--v9 .v9-index-dialog .desk-resume { padding-top: var(--sheet-gap); font-size: 15px; line-height: 1.7; }
+.archive--v9 .v9-index-dialog .desk-resume h3 { font-size: 17px; }
+.archive--v9 .v9-index-dialog .v9-index-dialog__content :is(.project-index, .v9-journal-index) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border: none;
+}
+.archive--v9 .v9-index-dialog :is(.project-index__item, .v9-journal-index li) {
+  min-width: 0;
+  padding-block: 3px;
+  border: 0;
+  border-bottom: 1px solid var(--sheet-line);
+}
+.archive--v9 .v9-index-dialog :is(.project-index__item, .v9-journal-index li):last-child { border-bottom: none; }
+.archive--v9 .v9-index-dialog .project-index__open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 14px;
+  align-items: center;
+  min-height: 0;
+  padding: 13px 3px;
+}
+.archive--v9 .v9-index-dialog .project-index__open > span { margin: 0; }
+.archive--v9 .v9-index-dialog .project-index__meta { grid-column: 1 / -1; font-size: 11px; }
+.archive--v9 .v9-index-dialog .project-index__meta > span:last-child { margin: 0; }
+.archive--v9 .v9-index-dialog .project-index__summary { grid-column: 1; min-height: 0; font-size: 13px; }
+.archive--v9 .v9-index-dialog .project-index__tags { grid-column: 1; }
+.archive--v9 .v9-index-dialog .project-index__tags i { font-size: 11px; }
+.archive--v9 .v9-index-dialog .project-index__action { grid-area: 2 / 2 / 4 / 3; gap: 8px; padding: 0; font-size: 12px; }
+/* The localised action already includes its arrow. */
+.archive--v9 .v9-index-dialog .project-index__action > span[aria-hidden] { display: none; }
+.archive--v9 .v9-index-dialog .project-index__links { flex-wrap: wrap; padding: 0 3px; }
+.archive--v9 .v9-index-dialog .project-index__links a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 12px; }
+.archive--v9 .v9-index-dialog :is(.project-index__open > strong, .v9-journal-index__text strong) {
+  margin: 0;
+  font: 600 clamp(16px, 1.6vw, 19px)/1.34 var(--font-sans);
+  letter-spacing: var(--tracking-subhead);
+  overflow-wrap: anywhere;
+}
+.archive--v9 .v9-index-dialog .v9-journal-index button { border: 0; background: none; }
+.archive--v9 .v9-index-dialog .v9-journal-index__text small { font-size: 13px; color: #616357; }
+.archive--v9 .v9-index-dialog .v9-journal-index__number { color: #716c5e; }
+@media (max-width: 560px) {
+  .archive--v9 .v9-index-dialog .project-index__open { grid-template-columns: minmax(0,1fr); }
+  .archive--v9 .v9-index-dialog .project-index__action { grid-area: auto; justify-content: flex-start; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .archive--v9 .v9-index-dialog :is(.v9-journal-index li, .v9-index-dialog__close, .project-index__item):hover {
+    background: color-mix(in srgb, var(--card-accent, var(--read-accent)) 14%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .archive--v9 .v9-index-dialog[open],
+  .archive--v9 ~ .v9-detail-layer > .quick-read-page { animation: sheet-arrive .22s cubic-bezier(.2,.72,.26,1); }
+  .archive--v9 ~ .v9-detail-layer > .journal-reader,
+  .archive--v9 ~ .v9-detail-layer > .archive__project-detail { transition: translate .22s cubic-bezier(.2,.72,.26,1), opacity .18s; }
+  .archive--v9 ~ .v9-detail-layer > :is(.journal-reader[data-entered="false"], .archive__project-detail[data-transition="entering"]) { translate: 0 7px; }
+}
+@keyframes sheet-arrive { from { translate: 0 7px; opacity: 0; } }

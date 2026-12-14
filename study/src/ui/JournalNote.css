@@ -1,0 +1,164 @@
+/* A single reversible motion. The artwork, fold and ink never run on separate timers. */
+@property --paper-open {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.archive--v9 .journal-grid {
+  gap: clamp(10px, 1.5vw, 24px);
+  padding: 14px 6px 22px;
+  scroll-padding-inline: 6px;
+}
+.archive--v9 .journal-grid::after { content:none; }
+.archive--v9 .journal-grid .note {
+  --paper-open:0;
+  --tilt:-8deg;
+  --lean:-1.5deg;
+  --pulp:url("/visuals/four-hearts-v9/journal-paper-unfold.png");
+  --edge:#a94e45;
+  --cut:calc(1 - var(--paper-open));
+  --loose:clamp(0, (var(--paper-open) - .1) / .22, 1);
+  --spread:clamp(0, (var(--paper-open) - .34) / .24, 1);
+  --flat:clamp(0, (var(--paper-open) - .52) / .23, 1);
+  --ink:clamp(0, (var(--paper-open) - .58) / .32, 1);
+  --unroll:clamp(0, (var(--paper-open) - .10) / .74, 1);
+  --fold:calc(1 - clamp(0, (var(--paper-open) - .45) / .55, 1));
+  flex:0 0 clamp(205px,17vw,235px);
+  height:274px;
+  cursor:pointer;
+  transition:--paper-open .54s cubic-bezier(.33,0,.47,1)!important;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+.archive--v9 .journal-grid .note:nth-child(even) {
+  --pulp:url("/visuals/four-hearts-v9/journal-paper-unfold-alt.png");
+  --tilt:11deg; --lean:1.5deg; --edge:#52653d;
+}
+.archive--v9 .journal-grid .note:nth-child(3n) { --tilt:27deg; --lean:-.6deg; --edge:#425d7c; }
+.archive--v9 .journal-grid .note:nth-child(4n) { --tilt:-24deg; --lean:2deg; }
+.archive--v9 .journal-grid .note:nth-child(5n) { --tilt:-39deg; --lean:-2deg; }
+.archive--v9 .journal-grid .note > span.note-art {
+  position:absolute; display:block!important; pointer-events:none;
+}
+.archive--v9 .journal-grid .note > .note-art {
+  inset:0;
+  perspective:580px;
+  transform:rotate(var(--lean));
+  filter:drop-shadow(0 9px 7px #5c4b331f) drop-shadow(1px 2px 2px #523e3012);
+}
+.note-fibre,.note-letter {
+  display:block; position:absolute;
+  background:var(--pulp) no-repeat;
+  transform-origin:50% 54%;
+}
+/* Let the wrinkled edge travel just ahead of the printed title. */
+.note-ruffle {
+  --seam:calc(67% - var(--unroll) * 53%);
+  position:absolute; inset:0; z-index:2;
+  mask-image:linear-gradient(black calc(var(--seam) - 6%), transparent var(--seam));
+}
+.note-fibre {
+  width:100%; aspect-ratio:1; top:calc(46% - 10% * var(--unroll)); left:0;
+  translate:0 -50%;
+  rotate:calc(var(--tilt) * var(--cut));
+  filter:drop-shadow(0 5px 2px #543b2628);
+  transform:scale(calc(.91 + var(--paper-open) * .13));
+}
+.note-fibre--ball {
+  background-size:400% 133.333%; background-position:0 50%;
+  clip-path:inset(0 16% 0 0);
+  opacity:clamp(0,1.3 - var(--loose) * 1.3,1);
+  transform-origin:41% 51%;
+  translate:9% -50%;
+  transform:scale(calc(.92 + var(--loose) * .36));
+}
+.note-fibre--loose {
+  background-size:400% 133.333%; background-position:25% 50%;
+  transform:rotateX(calc(22deg * var(--cut))) scale(calc(.70 + var(--loose) * .28 + var(--spread) * .16));
+  opacity:min(var(--loose),calc(1 - var(--spread)));
+}
+.note-fibre--crease {
+  background-size:400% 144%; background-position:58% 50%;
+  transform:rotateY(calc(17deg * var(--cut))) scale(.99,calc(.76 + var(--spread) * .33 + var(--flat) * .16));
+  opacity:min(var(--spread),calc(1 - var(--flat)));
+}
+.note:nth-child(even) .note-fibre--ball {
+  clip-path:none; transform-origin:50% 51%; translate:0 -50%; transform:scale(calc(.88 + var(--loose) * .32));
+}
+.note:nth-child(even) .note-fibre--loose { background-position:31.8% 50%; }
+.note:nth-child(even) .note-fibre--crease { background-position:65.6% 50%; }
+.note-letter {
+  --dogear:calc(min(var(--spread),var(--fold)) * 20%);
+  inset:6px 0;
+  background-size:418% 143%; background-position:95.7% 50%;
+  filter:brightness(1.075) saturate(.84);
+  --remain:calc(1 - var(--unroll));
+  --bottom:calc(56% * var(--remain));
+  transform:translateY(var(--bottom)) rotateX(calc(7deg * var(--remain))) rotateY(calc(-6deg * var(--remain)));
+  --lip:calc(5.5% * var(--remain));
+  clip-path:polygon(0 var(--lip),20% calc(var(--lip) * .84),32% calc(var(--lip) * .45),44% 0,61% 0,77% calc(var(--lip) * .81),100% var(--lip),100% calc(100% - var(--bottom) - var(--dogear)),calc(100% - var(--dogear)) calc(100% - var(--bottom)),68% calc(100% - var(--bottom) - 1% * var(--remain)),35% calc(100% - var(--bottom)),0 calc(100% - var(--bottom) - 1.3% * var(--remain)));
+  isolation:isolate;
+}
+.note:nth-child(even) .note-letter { background-size:436% 148%; background-position:98.8% 50%; }
+.note-letter::before {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(111deg,#48382230,#fff9 23%,transparent 47%,#73533a59 49%,#fff6 53%,transparent 75%);
+  mask:radial-gradient(ellipse closest-side,black,transparent);
+  opacity:calc(min(var(--spread),var(--fold)) * .72);
+}
+.note-curl {
+  position:absolute; right:0; bottom:var(--bottom); width:var(--dogear); height:var(--dogear);
+  background:linear-gradient(142deg,#fff9ec 10%,#c2ac8f 40%,#fff9ed 54%);
+  filter:drop-shadow(-2px -2px 4px #6a4c2f33);
+  clip-path:polygon(0 0,100% 0,0 100%);
+  opacity:var(--fold);
+}
+.note-print {
+  display:flex; position:absolute; inset:12% 11% 11%;
+  flex-direction:column; align-items:flex-start; justify-content:space-between;
+  opacity:calc(1 - .1 * min(var(--loose),var(--fold)));
+  text-align:left; color:#39352d; mix-blend-mode:multiply;
+}
+.archive--v9 .note .note-print strong {
+  font:635 13px/1.37 var(--sans); color:#3f392e;
+  display:-webkit-box; overflow:hidden;
+  -webkit-line-clamp:calc(2 + 2 * var(--flat)); -webkit-box-orient:vertical;
+  text-wrap:pretty;
+}
+:lang(en) .journal-grid .note .note-print strong { font-size:12px; }
+.archive--v9 .note .note-print small {
+  position:absolute; top:41px;
+  color:#635b48; font:480 11px/1.3 var(--sans);
+  opacity:clamp(0, 1 - var(--loose) * 2, 1);
+}
+.note-line,.note-turn { opacity:var(--ink); }
+.note-line {
+  font:550 17px/1.44 var(--sans); text-wrap:balance;
+  padding-top:8px;
+  background:linear-gradient(94deg, var(--edge),transparent) top left/34px 1.5px no-repeat;
+}
+:lang(en) .note-line { font-size:16px; line-height:1.25; }
+.note-turn {
+  display:flex; align-items:center; gap:5px;
+  align-self:flex-end; color:var(--edge); font:400 16px/1.1 var(--font-hand);
+}
+.note-turn svg { width:26px; }
+.archive--v9 .journal-grid .note:is(:focus-visible,.unfolded) { --paper-open:1; }
+@media (hover:hover) and (pointer:fine) {
+  .archive--v9 .journal-grid:not(.is-dragging) .note:hover {
+    --paper-open:1; transition-duration:.78s!important;
+    transition-timing-function:cubic-bezier(.30,.16,.27,.98)!important;
+  }
+}
+@media (max-width:640px) {
+  .archive--v9 .journal-grid .note { flex-basis:clamp(181px,49vw,209px); height:264px; }
+  .note-line { font-size:16px; }
+  :lang(en) .note-line { font-size:15px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .archive--v9 .journal-grid .note { transition:none!important; }
+}
+@media (forced-colors:active) {
+  .note-print { mix-blend-mode:normal; background:Canvas; color:CanvasText; }
+}

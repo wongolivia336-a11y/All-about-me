@@ -18,6 +18,7 @@ import { QuickReadPage } from "./QuickReadPage";
 import { JournalSection } from "./journal/JournalSection";
 import { JournalReader, type JournalOrigin } from "./journal/JournalReader";
 import { IndexV9Page } from "./IndexV9Page";
+import { currentIndexReturn, useIndexReturn } from "./useIndexReturn";
 import "./ReadingActions.css";
 
 interface ArchiveProps {
@@ -145,6 +146,8 @@ function ProjectIndexItem({
         data-project-entry={entry.id}
         data-project-context="all-projects"
         onClick={(event) => {
+          // Tapping a button on Safari may leave focus on the directory close control.
+          event.currentTarget.focus({ preventScroll: true });
           const bounds = event.currentTarget.getBoundingClientRect();
           onOpen({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
         }}
@@ -231,10 +234,10 @@ export function ProjectDetail({
       } as CSSProperties}
     >
       <div className="archive__project-toolbar">
-        <LanguageSwitch className="archive__language" />
         <button className="archive__back" type="button" onClick={onBack}>
           <span aria-hidden="true">←</span><span>{backLabel ?? copy.backToWorld}</span>
         </button>
+        <LanguageSwitch className="archive__language" />
       </div>
       <div className="archive__project-grid">
         <div>
@@ -323,11 +326,17 @@ export function Archive({
   const projectReturnScrollTop = useRef<number | null>(null);
   const projectReturnFocusTop = useRef<number | null>(null);
   const indexProjectBackdrop = useRef(!initialFocused && !showThemeArchive);
-  const [projectReader, setProjectReader] = useState<QuickReadPageId>();
+  const [projectReader, setProjectReader] = useState<QuickReadPageId | undefined>(() => currentIndexReturn()?.reader);
   const previousProjectId = useRef(selectedProjectId);
   const previousJournalId = useRef(journalId);
   const journalReturnFocus = useRef<HTMLElement | null>(null);
   const journalReturnScrollTop = useRef<number | null>(null);
+  const indexReturn = currentIndexReturn();
+  const fromDirectory = indexReturn?.directory;
+  const overlaySection = journalId ? "journal"
+    : projectId || quickReadId === "work" ? "works"
+    : quickReadId;
+  useIndexReturn(archiveRef, overlaySection);
 
   useEffect(() => {
     setActiveTheme(initialTheme);
@@ -426,6 +435,12 @@ export function Archive({
 
   useEffect(() => {
     if (projectId) {
+      const origin = currentIndexReturn();
+      setProjectReader(origin?.reader);
+      if (origin?.reader) {
+        projectReturnScrollTop.current = origin.readerTop ?? 0;
+        projectReturnTarget.current = { entryId: projectId, context: "quick-read" };
+      }
       previousRouteProjectId.current = projectId;
       if (closeProjectTimer.current !== null) window.clearTimeout(closeProjectTimer.current);
       setSelectedProjectId(projectId);
@@ -454,7 +469,7 @@ export function Archive({
     }
     if (!previousJournalId.current) return;
     previousJournalId.current = undefined;
-    if (journalReturnScrollTop.current !== null) {
+    if (journalReturnScrollTop.current !== null && !archiveRef.current?.classList.contains("archive--v9")) {
       archiveRef.current?.scrollTo({ top: journalReturnScrollTop.current, behavior: "instant" });
     }
     const frame = requestAnimationFrame(() => {
@@ -501,7 +516,7 @@ export function Archive({
     const scrollRoot = quickReadReturn
       ? document.querySelector<HTMLElement>(".quick-read-page")
       : archiveRef.current;
-    if (projectReturnScrollTop.current !== null) {
+    if (projectReturnScrollTop.current !== null && (quickReadReturn || !archiveRef.current?.classList.contains("archive--v9"))) {
       scrollRoot?.scrollTo({ top: projectReturnScrollTop.current, behavior: "instant" });
     }
     let followupFrame: number | null = null;
@@ -513,7 +528,7 @@ export function Archive({
               `[data-project-entry="${projectReturnTarget.current.entryId}"][data-project-context="${projectReturnTarget.current.context}"]`,
             )
           : null;
-      if (!quickReadReturn && target && archiveRef.current && projectReturnFocusTop.current !== null) {
+      if (!quickReadReturn && target && archiveRef.current && !archiveRef.current.classList.contains("archive--v9") && projectReturnFocusTop.current !== null) {
         archiveRef.current.scrollBy({ top: target.getBoundingClientRect().top - projectReturnFocusTop.current, behavior: "instant" });
       }
       (target ?? archiveRef.current?.querySelector<HTMLElement>("#worlds"))?.focus({ preventScroll: true });
@@ -836,8 +851,9 @@ export function Archive({
         <div className={!worldFocused ? "v9-detail-layer" : undefined} style={{ visibility: selectedProject ? "hidden" : undefined }} aria-hidden={selectedProject ? true : undefined} inert={Boolean(selectedProject)} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) onQuickReadClose(); }}>
           <QuickReadPage
             pageId={reader}
+            initialProjectId={projectId}
             educationFolder={educationFolder}
-            backLabel={!worldFocused ? (language === "zh" ? "返回首页" : "Back to Index") : undefined}
+            backLabel={!worldFocused ? (language === "zh" ? "返回" : "Back") : undefined}
             entries={featuredEntries}
             onBack={onQuickReadClose}
             onNavigate={(page) => { if (page === "education" && quickReadId !== "education") setEducationFolder("tongji"); onQuickReadOpen(page); }}
@@ -846,10 +862,11 @@ export function Archive({
         </div>
       )}
       {journalArticle && (
-        <div className={!worldFocused ? "v9-detail-layer" : undefined} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) onJournalClose(); }} onKeyDown={(event) => { if (!worldFocused && event.key === "Escape") onJournalClose(); }}>
+        <div className={!worldFocused ? "v9-detail-layer" : undefined} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) onJournalClose(); }} onKeyDown={(event) => { if (!worldFocused && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onJournalClose(); } }}>
           <JournalReader
             article={journalArticle}
             origin={journalOrigin}
+            backLabel={fromDirectory ? (language === "zh" ? "返回手记目录" : "Back to Journal index") : undefined}
             onBack={onJournalClose}
           />
         </div>
@@ -860,7 +877,10 @@ export function Archive({
             entry={selectedProject}
             detailRef={detailRef}
             onBack={closeProject}
-            backLabel={!worldFocused ? (projectReader ? (language === "zh" ? "返回快速阅读" : "Back to Quick Read") : (language === "zh" ? "返回首页" : "Back to Index")) : undefined}
+            backLabel={worldFocused ? undefined
+              : projectReader ? (language === "zh" ? "返回快速阅读" : "Back to Quick Read")
+              : fromDirectory ? (language === "zh" ? "返回作品目录" : "Back to project index")
+              : language === "zh" ? "返回" : "Back"}
             transition={projectTransition}
             origin={projectOrigin}
           />

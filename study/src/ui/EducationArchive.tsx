@@ -30,8 +30,8 @@ export function EducationArchive({ language, initialFolder }: { language: "zh" |
     <div className="quick-read-page__content quick-read-page__content--education education-archive">
       <div className="quick-read-page__intro education-archive__intro">
         <p className="quick-read-page__eyebrow">02 / {zh ? "教育与研究" : "EDUCATION & RESEARCH"}</p>
-        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "把学过的东西，摊开来看。" : "A folder of things I’ve learned."}</h1>
-        <p>{zh ? "打开一份文件，看看它从哪里开始。" : "Choose a sheet to look a little closer."}</p>
+        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "课桌上的两个文件夹" : "Two folders from my desk"}</h1>
+        <p>{zh ? "选个文件夹，再抽一张出来读。" : "Choose a folder, then pick out a sheet."}</p>
       </div>
 
       <div className="education-archive__tabs" role="group" aria-label={zh ? "选择教育档案" : "Choose an education folder"}>

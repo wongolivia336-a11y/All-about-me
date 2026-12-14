@@ -88,10 +88,12 @@ function renderBodyPart(part: BodyPart, index: number) {
 export function JournalReader({
   article,
   origin,
+  backLabel,
   onBack,
 }: {
   article: JournalArticle;
   origin?: JournalOrigin | null;
+  backLabel?: string;
   onBack: () => void;
 }) {
   const { language, copy } = useLanguage();
@@ -137,6 +139,7 @@ export function JournalReader({
       });
     return () => { cancelled = true; };
   }, [article.id, article.status, article.body, article.blocks]);
+  const sourceOnly = article.status === "source";
   const style = origin
     ? ({
         "--journal-origin-x": `${origin.x}px`,
@@ -148,6 +151,7 @@ export function JournalReader({
     <section
       ref={readerRef}
       className="journal-reader"
+      data-source={sourceOnly || undefined}
       role="dialog"
       aria-modal="true"
       aria-labelledby="journal-reader-title"
@@ -173,34 +177,33 @@ export function JournalReader({
     >
       <header className="journal-reader__toolbar">
         <button className="journal-reader__back" type="button" onClick={onBack}>
-          <span aria-hidden="true">←</span> {copy.journalBack}
+          <span aria-hidden="true">←</span> {backLabel ?? copy.journalBack}
         </button>
         <span className="journal-reader__wordmark">FOUR HEARTS / JOURNAL</span>
         <LanguageSwitch className="journal-reader__language" />
       </header>
       <article className="journal-reader__paper" aria-labelledby="journal-reader-title">
         <div className="journal-reader__content">
-          <p className="journal-reader__eyebrow">
+          {!sourceOnly && <p className="journal-reader__eyebrow">
             {article.topics[language].map((topic) => <span key={topic}>{topic}</span>)}
-          </p>
+          </p>}
           <h1 id="journal-reader-title" ref={titleRef} tabIndex={-1}>{article.title[language]}</h1>
-          {(article.date || article.dateLabel?.[language]) && (
+          {!sourceOnly && (article.date || article.dateLabel?.[language]) && (
             <div className="journal-reader__meta">
               {article.date
                 ? <time dateTime={article.date}>{article.dateLabel?.[language] ?? article.date}</time>
                 : <span>{article.dateLabel?.[language]}</span>}
             </div>
           )}
-          <p className="journal-reader__summary" id="journal-reader-summary">{article.summary[language]}</p>
-          <div className="journal-reader__body" aria-describedby="journal-reader-summary">
-            {article.status === "source" ? (
+          {!sourceOnly && <p className="journal-reader__summary" id="journal-reader-summary">{article.summary[language]}</p>}
+          <div className="journal-reader__body" aria-describedby={sourceOnly ? undefined : "journal-reader-summary"}>
+            {sourceOnly ? (
               <div className="journal-reader__source">
-                <p>{copy.journalArticlePending}</p>
-                {article.sourceUrl && (
+                {article.sourceUrl ? (
                   <a className="journal-reader__source-link" href={article.sourceUrl} target="_blank" rel="noreferrer">
                     {copy.journalOpenOriginal}<span aria-hidden="true"> ↗</span>
                   </a>
-                )}
+                ) : <p>{copy.journalArticlePending}</p>}
               </div>
             ) : body?.[language] ? (
               parseBody(body[language]).map(renderBodyPart)
@@ -214,12 +217,12 @@ export function JournalReader({
               )
             )}
           </div>
-          <footer className="journal-reader__footer">
+          {!sourceOnly && <footer className="journal-reader__footer">
             <button className="journal-reader__back" type="button" onClick={onBack}>
-              <span aria-hidden="true">←</span> {copy.journalBack}
+              <span aria-hidden="true">←</span> {backLabel ?? copy.journalBack}
             </button>
             <span>FOUR HEARTS / J</span>
-          </footer>
+          </footer>}
         </div>
       </article>
     </section>

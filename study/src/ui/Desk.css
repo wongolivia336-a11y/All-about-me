@@ -334,7 +334,7 @@
 .archive--v9 .desk-explore:is(:hover,:focus-visible) svg { transform:rotate(92deg); }
 .archive--v9 #manifesto .cine-shot :is(h2,p) { background:none!important; text-shadow:none!important; }
 .archive--v9 #manifesto .cine-top { justify-content:space-between; align-items:center; }
-.archive--v9 #manifesto:not(.reduced) .cine-shot p { text-wrap:pretty; }
+.archive--v9 #manifesto:not(.reduced) .cine-shot p { text-wrap:balance; }
 .archive--v9 #manifesto.reduced .cine-shot { min-height:auto; }
 .v9-sticker-pocket .v9-sticker-pocket__item { grid-template: minmax(0,1fr) / minmax(0,1fr); }
 .v9-sticker-pocket .v9-sticker-pocket__item img { min-height:0; min-width:0; max-width:100%; max-height:100%; }
@@ -355,3 +355,12 @@
   .archive--v9 #about.hero { padding-top:62px; }
   .archive--v9 #about .hero-copy { padding-bottom:0; }
 }
+
+.archive--v9 .desk-pause {
+  display:block; margin-top:.48em; font-size:.88em; line-height:1.52;
+  color:#5b5c50; max-width:26em; text-wrap:pretty;
+}
+.archive--v9 .desk-bio:lang(en) .desk-pause { text-wrap:balance; }
+.archive--v9 #about .intro { text-wrap:pretty; }
+.archive--v9 #about .intro a { white-space:nowrap; }
+.archive--v9 .footer-about { text-wrap:pretty; }

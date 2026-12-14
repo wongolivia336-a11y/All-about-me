@@ -320,18 +320,6 @@
 .archive--v9 .thread:after{top:24px;height:3px;background:repeating-linear-gradient(90deg,transparent 0 3px,#8f826d22 3px 4px,transparent 4px 7px);opacity:.55}
 .archive--v9 .thread-clip{position:absolute;z-index:6;top:-32px;left:50%;width:9px;height:19px;border:1px solid #b7ab95;border-radius:4px 4px 5px 5px;background:linear-gradient(90deg,#f7f4ec,#d8d0c2 48%,#fffdf8);box-shadow:0 1px 3px #50473520;transform:translateX(-50%) rotate(var(--clip-angle,-4deg))}
 .archive--v9 .thread-clip:before{content:"";position:absolute;left:3px;bottom:100%;width:1px;height:16px;background:linear-gradient(#b9ad98,#d3c8b5)}
-.archive--v9 .paper-wad{position:absolute;z-index:3;left:50%;top:47%;display:block;width:94px;height:77px;overflow:hidden;border:1px solid #e4dfd2;border-radius:44% 56% 49% 53%/55% 47% 60% 44%;background:radial-gradient(ellipse at 34% 24%,#fffefa 0 18%,#f4f0e6 48%,#e6e0d3 100%);box-shadow:0 7px 13px #5047351e;transform:translate(-50%,-50%) rotate(var(--wad-angle,-7deg));transform-origin:54% 48%;transition:opacity .42s var(--ease),transform .62s cubic-bezier(.19,.74,.21,1),filter .42s}
-.archive--v9 .paper-wad img{width:100%;height:100%;object-fit:cover;opacity:.38;mix-blend-mode:multiply;filter:contrast(.86) saturate(.45)}
-.archive--v9 .paper-wad--1{--wad-angle:5deg;border-radius:57% 43% 53% 46%/47% 59% 41% 53%}
-.archive--v9 .paper-wad--2{--wad-angle:-2deg;width:86px;height:82px;border-radius:48% 55% 43% 59%/59% 43% 57% 45%}
-.archive--v9 .paper-wad--3{--wad-angle:8deg;width:101px;height:72px;border-radius:52% 46% 61% 42%/43% 56% 45% 60%}
-.archive--v9 .paper-wad--4{--wad-angle:-10deg;width:89px;height:86px;border-radius:45% 59% 47% 54%/57% 45% 60% 43%}
-.archive--v9 .note .pic{inset:auto!important;left:50%;top:47%;width:94px;height:72px;opacity:0;transform:translate(-50%,-50%) rotate(var(--r)) scale(.74);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transition:opacity .3s,transform .58s cubic-bezier(.19,.74,.21,1),box-shadow .4s,clip-path .4s}
-.archive--v9 .note:hover .pic,.archive--v9 .note:focus-visible .pic,.archive--v9 .note.unfolded .pic{inset:8px 2px 44px!important;left:auto;top:auto;width:auto;height:auto;z-index:2;opacity:1;transform:rotate(0) translateY(-4px) scale(1.018);clip-path:polygon(1% 0,100% 1%,99% 100%,0 98%);box-shadow:0 13px 24px #51462c28}
-.archive--v9 .note:hover .paper-wad,.archive--v9 .note:focus-visible .paper-wad,.archive--v9 .note.unfolded .paper-wad{opacity:0;filter:blur(1px);transform:translate(-50%,-53%) rotate(10deg) scale(1.45,.48)}
-.archive--v9 .note .unfold-content{opacity:0;transform:translateY(11px) scale(.97);transition:opacity .3s .08s,transform .46s var(--ease)}
-.archive--v9 .note:hover .unfold-content,.archive--v9 .note:focus-visible .unfold-content,.archive--v9 .note.unfolded .unfold-content{opacity:1;transform:translateY(0) scale(1)}
-.archive--v9 .note .crumple-mesh{display:none!important}
 .archive--v9 .journal-grid:after{content:"";position:absolute;z-index:8;top:34px;right:0;bottom:23px;width:25px;background:linear-gradient(90deg,transparent,#fff);pointer-events:none}
 @media(max-width:600px){.archive--v9 .nav-right{gap:9px}.archive--v9 .v9-language .language-switch__toggle{min-width:61px}.archive--v9 .v9-language .language-switch__brush{width:42px;height:22px}.archive--v9 .v9-language .language-switch__hint{right:-5px}.archive--v9 .thread-clip{top:-30px}.archive--v9 .paper-wad{width:82px;height:69px}}
 @media(prefers-reduced-motion:reduce){.archive--v9 .nav-logo .nav-wordmark strong,.archive--v9 .nav-logo .nav-mark path,.archive--v9 .nav-door-art:after,.archive--v9 .paper-wad,.archive--v9 .note .pic,.archive--v9 .note .unfold-content,.v9-language-wipe,.v9-language-wipe__brush{transition:none!important;animation:none!important}.archive--v9 .nav-logo .nav-wordmark strong{background-position:100% 50%}.archive--v9 .paper-wad{transform:translate(-50%,-50%) rotate(var(--wad-angle,-7deg))}}
@@ -506,26 +494,6 @@
 .archive--v9 .badge-topline,.archive--v9 .badge-footer { width:100%; display:flex; align-items:center; justify-content:space-between; color:#8a9388; font:9px/1 var(--font-mono); letter-spacing:.05em; }
 .archive--v9 .badge-art { display:block; width:100%; height:clamp(40px,6vw,64px); margin-top:auto; border-radius:4px; object-fit:cover; opacity:.82; }
 .archive--v9 .badge-footer { margin-top:2px; }
-/* The photograph sequence moves through actual crumpled-paper shapes. */
-.archive--v9 .paper-wad { top:43%; width:min(100%,218px); height:230px; overflow:visible; border:0; border-radius:0; background:none; box-shadow:none; filter:none; transform:translate(-50%,-50%) rotate(var(--wad-angle,-3deg)); transition:transform .7s cubic-bezier(.2,.8,.2,1); pointer-events:none; }
-.archive--v9 .paper-frame { position:absolute; inset:0; display:block; background-image:url('/visuals/four-hearts-v9/journal-paper-unfold.png'); background-repeat:no-repeat; background-size:400% 100%; opacity:0; filter:drop-shadow(0 8px 8px #50473520); }
-.archive--v9 .paper-frame--one { background-position:0 50%; opacity:1; clip-path:inset(0 18% 0 0); transform:translateX(9%); }
-.archive--v9 .paper-frame--two { background-position:25% 50%; }
-.archive--v9 .paper-frame--three { background-position:58% 50%; }
-.archive--v9 .paper-frame--four { background-position:96.4% 50%; }
-.archive--v9 .note:hover .paper-wad,.archive--v9 .note:focus-visible .paper-wad,.archive--v9 .note.unfolded .paper-wad { opacity:1; filter:none; transform:translate(-50%,-50%) rotate(0) scale(1.03); }
-.archive--v9 .note:hover .paper-frame--one,.archive--v9 .note:focus-visible .paper-frame--one,.archive--v9 .note.unfolded .paper-frame--one { animation:paper-frame-one .72s ease both; }
-.archive--v9 .note:hover .paper-frame--two,.archive--v9 .note:focus-visible .paper-frame--two,.archive--v9 .note.unfolded .paper-frame--two { animation:paper-frame-two .72s ease both; }
-.archive--v9 .note:hover .paper-frame--three,.archive--v9 .note:focus-visible .paper-frame--three,.archive--v9 .note.unfolded .paper-frame--three { animation:paper-frame-three .72s ease both; }
-.archive--v9 .note:hover .paper-frame--four,.archive--v9 .note:focus-visible .paper-frame--four,.archive--v9 .note.unfolded .paper-frame--four { animation:paper-frame-four .72s ease both; }
-@keyframes paper-frame-one { 0%,12% {opacity:1} 28%,100% {opacity:0} }
-@keyframes paper-frame-two { 0%,10% {opacity:0} 26%,38% {opacity:1} 53%,100% {opacity:0} }
-@keyframes paper-frame-three { 0%,35% {opacity:0} 50%,63% {opacity:1} 78%,100% {opacity:0} }
-@keyframes paper-frame-four { 0%,62% {opacity:0} 86%,100% {opacity:1} }
-.archive--v9 .note > span.pic { display:none!important; }
-.archive--v9 .note .unfold-content { z-index:4; inset:19% 16% 23%; opacity:0; transform:translateY(8px) scale(.97); transition:opacity .24s,transform .35s ease; }
-.archive--v9 .note:hover .unfold-content,.archive--v9 .note:focus-visible .unfold-content,.archive--v9 .note.unfolded .unfold-content { opacity:1; transform:none; transition-delay:.52s; }
-.archive--v9 .note .unfold-content img { height:36%; border-radius:2px; }
 /* One quiet set of chapter markers replaces the duplicate counter and progress bar. */
 .archive--v9 .cine-skip { display:inline-flex; align-items:center; gap:9px; padding:3px 3px 3px 10px; border:0; border-radius:22px; background:#fffdf9d9; color:#5e675b; font:11px/1 var(--sans); box-shadow:0 1px 7px #65705a16; }
 .archive--v9 .cine-skip__arrow { display:grid; width:27px; height:27px; place-items:center; border:1px solid #d7ded0; border-radius:50%; color:#6c7c66; transition:transform .3s ease,background .3s ease; }
@@ -543,41 +511,13 @@
   .archive--v9 .folder-btn { height:145px!important; }
   .archive--v9 .folder-rail { min-height:250px!important; gap:16px!important; padding-top:36px!important; }
   .archive--v9 .experience-rail { min-height:260px!important; }
-  .archive--v9 .paper-wad { width:190px; height:202px; }
   .archive--v9 .cine-bottom .cine-dot { width:39px; height:44px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .archive--v9 .paper-frame,.archive--v9 .note:hover .paper-frame,.archive--v9 .note:focus-visible .paper-frame { animation:none!important; transition:none!important; }
-  .archive--v9 .note:hover .paper-frame--one,.archive--v9 .note:focus-visible .paper-frame--one { opacity:0; }
-  .archive--v9 .note:hover .paper-frame--four,.archive--v9 .note:focus-visible .paper-frame--four { opacity:1; }
-  .archive--v9 .note:hover .unfold-content,.archive--v9 .note:focus-visible .unfold-content { transition:none!important; }
   .archive--v9 .nav-logo .nav-mark path,.archive--v9 .cine-dot:before,.archive--v9 .cine-skip__arrow { transition:none!important; }
 }
 
 
-@media(prefers-reduced-motion:reduce) {
-  .archive--v9 .note.unfolded .paper-frame--one { opacity:0; }
-  .archive--v9 .note.unfolded .paper-frame--four { opacity:1; }
-}
-/* Alternate handmade paper shape for a less repetitive journal rail. */
-.archive--v9 .paper-wad--1 .paper-frame,.archive--v9 .paper-wad--3 .paper-frame { background-image:url('/visuals/four-hearts-v9/journal-paper-unfold-alt.png'); }
-.archive--v9 .paper-wad--1 .paper-frame--one,.archive--v9 .paper-wad--3 .paper-frame--one { clip-path:none; transform:none; }
-.archive--v9 .paper-wad--1 .paper-frame--two,.archive--v9 .paper-wad--3 .paper-frame--two { background-position:31.8% 50%; }
-.archive--v9 .paper-wad--1 .paper-frame--three,.archive--v9 .paper-wad--3 .paper-frame--three { background-position:65.6% 50%; }
-.archive--v9 .paper-wad--1 .paper-frame--four,.archive--v9 .paper-wad--3 .paper-frame--four { background-position:99.3% 50%; }
-.archive--v9 .note .unfold-content small { display:-webkit-box; overflow:hidden; color:#53584e; font:10px/1.45 var(--sans); -webkit-box-orient:vertical; -webkit-line-clamp:3; }
-.archive--v9 .note .unfold-content .note-lines { flex:0 0 8px; min-height:8px; height:8px; }
-
-/* Return through the same paper states when pointer or keyboard focus leaves. */
-@keyframes paper-return-one { 0%,72% {opacity:0} 88%,100% {opacity:1} }
-@keyframes paper-return-two { 0%,47% {opacity:0} 62%,74% {opacity:1} 90%,100% {opacity:0} }
-@keyframes paper-return-three { 0%,22% {opacity:0} 37%,50% {opacity:1} 65%,100% {opacity:0} }
-@keyframes paper-return-four { 0%,14% {opacity:1} 38%,100% {opacity:0} }
-.archive--v9 .note.paper-returning:not(:hover):not(:focus-visible) .paper-frame--one { animation:paper-return-one .72s ease both; }
-.archive--v9 .note.paper-returning:not(:hover):not(:focus-visible) .paper-frame--two { animation:paper-return-two .72s ease both; }
-.archive--v9 .note.paper-returning:not(:hover):not(:focus-visible) .paper-frame--three { animation:paper-return-three .72s ease both; }
-.archive--v9 .note.paper-returning:not(:hover):not(:focus-visible) .paper-frame--four { animation:paper-return-four .72s ease both; }
-@media(prefers-reduced-motion:reduce) { .archive--v9 .note.paper-returning .paper-frame { animation:none!important; } }
 /* Journal notes are loose paper, not paper balls hanging from invisible clips. */
 .archive--v9 .journal-grid { padding-top:12px; }
 .archive--v9 .journal-grid:after { top:4px; }

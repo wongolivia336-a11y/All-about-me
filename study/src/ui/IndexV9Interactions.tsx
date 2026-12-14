@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 export type IndexSectionKind = "works" | "journal" | "experience" | "education";
 
@@ -91,12 +91,11 @@ export function IndexDialog({
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-    return () => { if (dialog.open) dialog.close(); };
+    if (!open || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
   }, [open]);
 
   return (
@@ -104,7 +103,7 @@ export function IndexDialog({
       ref={dialogRef}
       className="v9-index-dialog"
       aria-labelledby={titleId}
-      onClose={onClose}
+      onCancel={event => { event.preventDefault(); onClose(); }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
