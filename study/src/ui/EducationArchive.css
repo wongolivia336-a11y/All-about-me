@@ -146,7 +146,12 @@
   .education-archive__tab-mark::after { transition: none; }
 }
 
-.education-detail__copy > a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; color:#725440; text-underline-offset:4px; }
+.education-detail__research { display:flex; align-items:center; flex-wrap:wrap; column-gap:20px; }
+.education-detail__research :is(button,a) {
+  display:inline-flex; align-items:center; min-height:44px; padding:0; border:none; background:none;
+  font:500 14px/1.4 var(--font-sans); color:#725440; text-decoration:underline; text-underline-offset:4px; cursor:pointer;
+}
+.education-detail__research button { color:#8f3929; }
 @media(max-width:530px) {
   .education-archive__tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
   .education-archive .education-archive__tabs button { justify-content:center; padding:4px; line-height:1.25; white-space:normal; }

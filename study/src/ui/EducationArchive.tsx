@@ -1,16 +1,20 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { educationFolders, type EducationFolderId } from "../data/education";
-import { library } from "../data/library";
+import { library, type ArchiveEntry } from "../data/library";
 import { PaperFolder } from "./PaperFolder";
 import "./EducationArchive.css";
 
-export function EducationArchive({ language, initialFolder }: { language: "zh" | "en"; initialFolder: EducationFolderId }) {
+export function EducationArchive({ language, initialFolder, onProjectOpen }: {
+  language: "zh" | "en";
+  initialFolder: EducationFolderId;
+  onProjectOpen: (entry: ArchiveEntry) => void;
+}) {
   const [folderId, setFolderId] = useState<EducationFolderId>(initialFolder);
   const [fileIndex, setFileIndex] = useState(0);
   const detailRef = useRef<HTMLElement | null>(null);
   const folder = educationFolders.find((item) => item.id === folderId) ?? educationFolders[0];
   const file = folder.files[fileIndex] ?? folder.files[0];
-  const model = folder.id === "zhenru" ? library.find(item => item.id === "zhenru-temple")?.links[0] : undefined;
+  const research = folder.id === "zhenru" ? library.find(item => item.id === "zhenru-temple") : undefined;
   const zh = language === "zh";
 
   const chooseFolder = (id: EducationFolderId) => {
@@ -65,7 +69,16 @@ export function EducationArchive({ language, initialFolder }: { language: "zh" |
           <p className="education-detail__eyebrow">{folder.title[language]} <span aria-hidden="true">/</span> {file.meta[language]}</p>
           <h2>{file.title[language]}</h2>
           <p>{file.description[language]}</p>
-          {model && <a href={model.url} target="_blank" rel="noreferrer">{zh ? "走进大殿" : "Explore the hall"} ↗</a>}
+          {research && <div className="education-detail__research">
+            <button type="button" data-project-entry={research.id} data-project-context="quick-read"
+              aria-haspopup="dialog" onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
+                onProjectOpen(research);
+              }}>
+              {zh ? "翻阅研究与讲稿" : "Read study & notes"} ↗
+            </button>
+            <a href={research.links[0].url} target="_blank" rel="noreferrer">{zh ? "走进大殿" : "Explore the hall"} ↗</a>
+          </div>}
         </div>
         {file.image && <div className="education-detail__image"><img src={file.image} alt="" loading="lazy" decoding="async" /></div>}
       </article>

@@ -631,8 +631,8 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "Peekaboo", summary: "将袁哲生小说《寂寞的游戏》转译为一部影像作品。", tags: ["影像", "文学转译", "视频"] },
   },
   "zhenru-temple": {
-    en: { title: "Zhenru Temple", summary: "Lift the roof, beams and columns apart. Compare the model to photographs and records to see where the evidence runs out.", tags: ["3D modeling", "Interactive space", "Digital world"] },
-    zh: { title: "真如寺", summary: "拆开真如寺大殿的屋面、梁架和柱网，对照照片与史料，辨认模型里仍待验证的部分。", tags: ["3D 建模", "交互空间", "数字世界"] },
+    en: { title: "Zhenru Temple", summary: "The peak inside Zhenru Temple sits out of line with the ridge outside. To model the hall, I went back to restoration drawings and the words carpenters left on the timber.", tags: ["Architectural history", "Archival research", "3D modeling"] },
+    zh: { title: "真如寺", summary: "真如寺大殿里，抬头看见的顶心和殿外的屋脊错开了。带着这个疑问，我从三维模型回到修缮图纸和工匠留在木头上的字。", tags: ["建筑史", "档案研究", "3D 建模"] },
   },
   "so-shaped": {
     en: { title: "Sown & Shaped", summary: "A concept shop that traces everyday objects back to plant materials from Pingdu.", tags: ["Independent store", "Brand", "E-commerce"] },

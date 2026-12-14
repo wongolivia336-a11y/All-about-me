@@ -4,7 +4,7 @@ import { projectText, useLanguage } from "../i18n";
 import { Panel } from "./Panel";
 import { RoomProjectDialog } from "./MacFiles";
 
-const featuredResearchIds = ["qiaopi", "zhang-zao", "gama-qgis", "bioaz-agent-workbench"];
+const featuredResearchIds = ["qiaopi", "zhenru-temple", "zhang-zao", "gama-qgis", "bioaz-agent-workbench"];
 const researchEntries = featuredResearchIds
   .map((id) => library.find((entry) => entry.id === id))
   .filter((entry): entry is ArchiveEntry => Boolean(entry));
@@ -27,6 +27,7 @@ export function ResearchPanel() {
             const cover = entry.id === "qiaopi" ? entry.detailCover : entry.cover;
             const action = entry.id === "qiaopi"
               ? (isZh ? "查看展板" : "View boards")
+              : entry.id === "zhenru-temple" ? (isZh ? "翻阅研究与讲稿" : "Read study & notes")
               : (isZh ? "打开作品" : "View project");
             return (
               <article className={`research-project ${cover ? "" : "research-project--no-cover"}`} key={entry.id}>

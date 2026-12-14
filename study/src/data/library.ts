@@ -208,8 +208,8 @@ export const library: readonly ArchiveEntry[] = [
     type: "project",
     status: "published",
     year: 2026,
-    summary: "拆开真如寺大殿的屋面、梁架和柱网，对照照片与史料，辨认模型里仍待验证的部分。",
-    tags: ["3D modeling", "Interactive space", "Digital world"],
+    summary: "真如寺大殿里，抬头看见的顶心和殿外的屋脊错开了。带着这个疑问，我从三维模型回到修缮图纸和工匠留在木头上的字。",
+    tags: ["Architectural history", "Archival research", "3D modeling"],
     portfolioOrder: 5,
     desktopIcon: "/images/projects/icons/mac-1bit/zhenru-temple.svg",
     links: [

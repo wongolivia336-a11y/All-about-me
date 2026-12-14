@@ -33,8 +33,7 @@
   font: inherit;
   cursor: pointer;
 }
-.qp :is(a,button):focus-visible,
-.qp-reader__view:focus-visible { outline: 2px solid var(--qp-ink); outline-offset: -2px; }
+.qp :is(a,button):focus-visible { outline: 2px solid var(--qp-ink); outline-offset: -2px; }
 .qp__intro { align-self: end; }
 .qp .qp__edition { color: var(--qp-ink); font: 12px/1.5 var(--font-mono); letter-spacing: .04em; margin: 0 0 8px; }
 .archive__project-detail .qp .qp__intro h2 { font: 660 clamp(30px, 3.7vw, 46px)/1.18 var(--font-sans); color: inherit; margin: 0; }
@@ -138,53 +137,4 @@
   .qp .qp__print { display: flex; flex-direction: column-reverse; width: 100%; }
   .qp__print > span { width: 100%; padding: 0 0 9px; }
   .qp__caption { order: 3; }
-}
-.qp .qp-reader {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  width: 100vw;
-  max-width: none;
-  height: 100vh;
-  height: 100dvh;
-  max-height: none;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  border: 0;
-  background: #f3f1eb;
-  color: #302f27;
-  font: 14px/1.5 var(--font-sans);
-  overscroll-behavior: contain;
-}
-.qp-reader[open] { display: flex; flex-direction: column; }
-.qp-reader::backdrop { background: #f3f1eb; }
-.qp-reader__bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px clamp(6px, 3vw, 32px);
-  background: #fffefa;
-  border-bottom: 1px solid var(--qp-line);
-}
-.qp-reader__bar span, .qp-reader__bar output { font: 13px/1 var(--font-mono); }
-.qp-reader__bar span { margin: 0 auto 0 16px; color: #746f60; }
-.qp-reader__bar output { width: 40px; text-align: center; }
-.qp-reader__bar :is(a, button) { display: grid; min-height: 44px; min-width: 44px; place-items: center; padding: 0 5px; }
-.qp-reader__bar button:not(:first-child) { font-size: 22px; }
-.qp-reader__bar button:disabled { opacity: .36; cursor: default; }
-.qp-reader__bar a { margin-left: auto; color: var(--qp-ink); }
-.qp-reader__view { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; cursor: grab; user-select: none; }
-.qp-reader__view:active { cursor: grabbing; }
-.qp-reader__paper { position: relative; aspect-ratio: 3179 / 4494; margin: auto; background: white; }
-.qp-reader__paper img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  pointer-events: none;
-}
-@media (max-width: 500px) {
-  .qp-reader__bar { font-size: 13px; }
-  .qp-reader__bar span { display: none; }
-  .qp-reader__bar button:first-child { margin-right: auto; }
 }
