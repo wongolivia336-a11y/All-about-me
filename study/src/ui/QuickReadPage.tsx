@@ -243,7 +243,7 @@ export function QuickReadPage({ pageId, educationFolder = "tongji", backLabel, e
         </button>
         <nav className="quick-read-page__steps" aria-label={zh ? "快速了解页面" : "Quick read pages"}>
           {quickReadPageIds.map((id) => (
-            <button key={id} type="button" aria-current={id === pageId ? "page" : undefined} onClick={() => onNavigate(id)}>
+            <button key={id} type="button" data-step={id} aria-current={id === pageId ? "page" : undefined} onClick={() => onNavigate(id)}>
               <span>{String(pageIndex[id]).padStart(2, "0")}</span>{titles[id]}
             </button>
           ))}

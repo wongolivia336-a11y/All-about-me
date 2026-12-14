@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { roomInk } from "../ui/roomInk";
 import { Html, useCursor } from "@react-three/drei";
 import type { HotspotId } from "../data/hotspots";
 import { hotspotById } from "../data/hotspots";
@@ -48,7 +49,7 @@ export function Hotspot({
     <group
       onPointerOver={(e) => {
         e.stopPropagation();
-        setHovered(true);
+        setHovered(e.pointerType !== "touch");
       }}
       onPointerOut={(e) => {
         e.stopPropagation();
@@ -64,8 +65,8 @@ export function Hotspot({
       {children}
 
       {invitation && (
-        <Html position={labelAt} zIndexRange={[9, 8]}>
-          <button type="button" className="mac-invitation"
+        <Html position={labelAt} wrapperClass="room-invite-anchor" zIndexRange={[9, 8]}>
+          <button type="button" className="mac-invitation" data-pointed={hovered || undefined}
             onClick={(event) => {
               event.stopPropagation();
               setDiscovered(true);
@@ -79,8 +80,8 @@ export function Hotspot({
         </Html>
       )}
       {showLabel && (
-        <Html position={labelAt} center distanceFactor={2.2} zIndexRange={[20, 0]}>
-          <div className="hotspot-label">
+        <Html position={labelAt} center wrapperClass="room-label-anchor" zIndexRange={[11, 10]}>
+          <div className="hotspot-label" style={roomInk(id)}>
             <span className="hotspot-label__title">{localizedSpot.label}</span>
             <span className="hotspot-label__blurb">{localizedSpot.blurb}</span>
           </div>

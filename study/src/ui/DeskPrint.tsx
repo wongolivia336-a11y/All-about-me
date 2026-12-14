@@ -1,12 +1,25 @@
+import { useRef, type PointerEvent } from "react";
 import { DESK_FACE } from "../brand/deskFace";
 import { useLanguage } from "../i18n";
 
-// A two-pass ink print. Only the CRT and the paper label respond to the pointer.
+// Keep motion outside the paper filter. Only the little pixel face needs
+// repainting as the pointer crosses the desk.
 export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<HTMLButtonElement>; prepare: () => void }) {
   const { language, copy } = useLanguage();
+  const face = useRef<SVGGElement>(null);
+  const look = (event: PointerEvent<HTMLButtonElement>) => {
+    const pixels = face.current;
+    if (event.pointerType !== "mouse" || !pixels || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = Math.round((event.clientX - bounds.left) / bounds.width * 6 - 2.6);
+    const y = Math.round((event.clientY - bounds.top) / bounds.height * 4 - 1.4);
+    const gaze = "translate(" + x * 2.6 + "px," + y * 2.1 + "px)";
+    if (pixels.style.transform !== gaze) pixels.style.transform = gaze;
+  };
   return (
     <button type="button" className="desk-print" aria-label={copy.enterRoom}
-      onClick={enter} onPointerEnter={prepare} onFocus={prepare}>
+      onClick={enter} onPointerEnter={e => { if (e.pointerType !== "touch") prepare(); }}
+      onPointerMove={look} onPointerLeave={() => face.current?.style.removeProperty("transform")} onFocus={prepare}>
       <svg viewBox="0 0 550 360" fill="none" aria-hidden="true">
         <defs>
           <pattern id="desk-dot" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
@@ -46,11 +59,6 @@ export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<H
           <g transform="matrix(1 .113 -.018 1 178 78)">
             <rect className="desk-print__glass" width="115" height="79" rx="12" fill="#35443c" />
             <path d="M6 34Q5 8 13 8L45 7" stroke="#a8b397" strokeWidth="2" />
-            <g className="desk-print__face" fill="#eaf3d8" stroke="none">
-              {DESK_FACE.map((row, y) => [...row].map((pixel, x) =>
-                pixel === "#" && <rect key={x + "-" + y} x={29 + x * 3.6} y={15 + y * 3.6} width="3.9" height="3.9" />
-              ))}
-            </g>
           </g>
           <path d="m236 208 63 8m-4-11 4 1" strokeWidth="5" />
           <path d="m169 218 15 2m-15 3 15 2m-15 3 15 2" strokeWidth="1.4" />
@@ -72,9 +80,17 @@ export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<H
           <ellipse cx="96" cy="185" rx="38" ry="11" fill="#fff8e8" />
           <ellipse cx="96" cy="188" rx="31" ry="6" fill="#41362c" stroke="none" />
           <path d="M94 215q10-14 14-4 4 7-11 18-18-10-14-18 5-7 11 4" fill="#fffae9" stroke="none" />
-          <path d="M85 166q9-8-1-17t1-15m19 25q9-9-1-17t1-20" strokeWidth="2.4" />
+          <path className="desk-steam" d="M85 166q9-8-1-17t1-15m19 25q9-9-1-17t1-20" strokeWidth="2.4" />
           <path d="m124 50-16-15m22-1-3-16m-12 47-20-2" stroke="#d6a142" strokeWidth="4.5" />
           <path d="M448 90q-2 16-14 17 12 0 14 15 0-13 13-17-14-1-13-15zm26 35q-1 9-8 10 7 0 8 9 0-8 8-10-8 0-8-9z" fill="#f5d390" strokeWidth="2" />
+        </g>
+        <g transform="matrix(1 .113 -.018 1 178 78)">
+          <g ref={face} className="desk-print__face" fill="#eaf3d8">
+            {DESK_FACE.map((row, y) => [...row].map((pixel, x) =>
+              pixel === "#" && <rect key={x + "-" + y} x={29 + x * 3.6} y={15 + y * 3.6} width="3.9" height="3.9"
+                className={y >= 2 && y <= 4 && x !== 8 ? "desk-eye" : undefined} />
+            ))}
+          </g>
         </g>
       </svg>
       <span className="desk-print__note">{language === "zh" ? "进我的房间" : "Enter my room"}

@@ -26,13 +26,7 @@
   pointer-events: auto;
 }
 .room-guide[data-focused="true"] .room-guide__trigger { visibility: hidden; pointer-events: none; }
-.room-guide__mark { display: block; width: 16px; height: 16px; fill: #879980; }
-.room-guide__arrow { color: #7c887a; }
-.room-guide__trigger:hover { background: #fff; }
-.room-guide__trigger:focus-visible, .room-guide__close:focus-visible, .room-guide__objects button:focus-visible {
-  outline: 2px solid #647d69;
-  outline-offset: 2px;
-}
+.room-guide__mark { display: block; width: 18px; height: 18px; fill: #879980; }
 
 .room-guide__scrim {
   position: absolute;
@@ -69,8 +63,6 @@
 .room-guide__hint { margin: 8px 0 12px; color: #737e73; font-size: 12px; line-height: 1.5; }
 .room-guide__objects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
 .room-guide__objects button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 2px; border: 0; border-bottom: 1px solid #e3e6dd; background: transparent; color: inherit; font: 13px/1.3 var(--font-sans, system-ui, sans-serif); text-align: left; cursor: pointer; }
-.room-guide__objects button span:last-child { color: #93a08e; }
-.room-guide__objects button:hover { color: #70856b; }
 .app--evening .room-guide__trigger { border-color: rgb(255 255 255 / 22%); background: rgb(40 45 43 / 91%); color: #f4f3ed; }
 @keyframes room-guide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-height: 500px) and (pointer: coarse) {
@@ -117,6 +109,7 @@
   scroll-padding-top: 68px;
 }
 .mac-files__list header {
+  z-index: 1;
   display: flex;
   position: sticky;
   top: 0;
@@ -142,7 +135,150 @@
   font-size: 14px;
   cursor: pointer;
 }
-.mac-files__list button:hover { background: #a8b39720; }
-.mac-files__list button span:last-child { margin-left: auto; color: #757d68; }
+.mac-files__list button span:last-child { margin-left: auto; }
 .mac-files__list header button { justify-content: center; width:44px; height:44px; font-size:22px; border:0; }
 .mac-files__list img { image-rendering: pixelated; }
+
+/* Projected labels keep a legible paper size at every camera distance.
+   The anchor itself must never take a raycast away from the object below. */
+.room-label-anchor,
+.room-invite-anchor { pointer-events: none; }
+.room-label-anchor .hotspot-label {
+  position: relative;
+  width: max-content;
+  max-width: min(204px, 55vw);
+  padding: 9px 14px 10px;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.3;
+  border-radius: 3px 5px 2px 4px;
+  background: #fffdf4;
+  box-shadow: 0 1px 2px #3023191f, 0 5px 14px #30231926;
+  color: #353c30;
+  transform: translateY(-45%) rotate(-2deg);
+  animation: none;
+}
+.room-label-anchor .hotspot-label__title { font-size: 14px; letter-spacing: -.015em; }
+.room-label-anchor .hotspot-label__blurb { opacity: 1; color: #5e645c; font-size: 12px; }
+.room-label-anchor .hotspot-label::before,
+.room-invite-anchor .mac-invitation::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 9px;
+  background: var(--object-ink, #d9b2b6);
+  opacity: .84;
+  transform: rotate(4deg);
+  clip-path: polygon(0 0, 100% 3%, 96% 48%, 100% 100%, 0 96%, 4% 60%);
+}
+
+.room-invite-anchor .mac-invitation {
+  --object-ink: #e8d29e;
+  pointer-events: auto;
+  isolation: isolate;
+}
+.room-invite-anchor .mac-invitation svg { transform-origin: 3px 3px; }
+.room-invite-anchor .mac-invitation::after,
+.room-guide__objects button span:first-child::before,
+.mac-files__list [data-mac-file] span:first-of-type::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 58% -2px 2% -3px;
+  background: var(--object-ink, #a8b397);
+  opacity: .58;
+  clip-path: polygon(1% 15%, 100% 0, 98% 97%, 0 100%);
+  transform: scaleX(var(--room-stroke, 0));
+  transform-origin: left;
+  pointer-events: none;
+}
+.room-invite-anchor .mac-invitation::after { inset: 55% 10px 22%; }
+.room-guide__objects button span:first-child,
+.mac-files__list [data-mac-file] span:first-of-type {
+  position: relative;
+  isolation: isolate;
+  overflow-wrap: anywhere;
+}
+.room-guide__trigger:is(:active,:focus-visible) .room-guide__mark path { fill: var(--petal); }
+.room-guide__arrow,
+.room-back-arrow { display: inline-block; }
+.room-back-arrow { margin-right: 5px; }
+.room-guide__arrow,
+.room-guide__objects button span:last-child,
+.mac-files__list [data-mac-file] span:last-child { color: var(--room-arrow, #6c7769); }
+.app--evening .room-guide__trigger { --room-arrow: #e4e6da; }
+.app--evening .room-reveal-surface .room-exit { background: #282d2be8; color: #f4f3ed; border-color: #ffffff38; }
+
+.room-reveal-surface :is(.room-guide button, .room-exit, .mac-invitation, .hud__btn--icon):focus-visible,
+.room-reveal-surface .hud__light:has(:focus-visible) {
+  outline: 2px solid #48644c;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #fffef2;
+}
+
+/* Touch, keyboard and pointing all leave the same short stroke of ink.
+   Only hover-capable devices keep it after the initial press. */
+.room-reveal-surface :is(.room-guide button, .room-exit, .mac-invitation):is(:focus-visible,:active),
+.room-invite-anchor .mac-invitation[data-pointed] {
+  --room-stroke: 1;
+  --room-reach: 3px;
+  --room-arrow: currentColor;
+}
+@media (hover: hover) and (pointer: fine) {
+  .room-reveal-surface :is(.room-guide button, .room-exit, .mac-invitation):hover {
+    --room-stroke: 1;
+    --room-reach: 3px;
+    --room-arrow: currentColor;
+  }
+  .room-guide__trigger:hover { background: #fff; }
+  .app--evening .room-guide__trigger:hover { background: #393f3b; }
+  .room-guide__trigger:hover .room-guide__mark path { fill: var(--petal); }
+  .room-reveal-surface :is(.room-guide__close, .mac-files__list header button):hover { background: #d9b2b64f; }
+  .room-reveal-surface .hud__btn--icon:hover { box-shadow: 0 0 0 5px #e8d29e40, 0 0 18px #e8d29e55; }
+}
+.room-reveal-surface :is(.room-guide__close, .mac-files__list header button) {
+  transition: background-color 160ms ease;
+  border-radius: 50%;
+}
+.room-reveal-surface :is(.room-guide__close, .mac-files__list header button):is(:focus-visible,:active) { background: #d9b2b64f; }
+.room-reveal-surface :is(.room-guide__trigger, .room-exit, .room-guide__pull-back, .mac-files-open, .mac-invitation):active {
+  box-shadow: inset 0 2px 4px #30231920, 0 1px 2px #30231912;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-label-anchor .hotspot-label { animation: room-tag-in 190ms cubic-bezier(.2,.78,.25,1) both; }
+  .room-guide__mark,
+  .room-back-arrow,
+  .room-guide__arrow,
+  .room-guide__objects button span:last-child,
+  .mac-files__list [data-mac-file] span:last-child,
+  .mac-files__list img,
+  .room-invite-anchor .mac-invitation svg,
+  .room-invite-anchor .mac-invitation::after,
+  .room-guide__objects button span:first-child::before,
+  .mac-files__list [data-mac-file] span:first-of-type::before {
+    transition: transform 320ms cubic-bezier(.23,.82,.25,1.12), color 180ms ease;
+  }
+  .room-guide__mark path { transition: fill 320ms ease; }
+  .room-guide__mark { transform: rotate(calc(var(--room-stroke, 0) * -18deg)); }
+  .room-guide__arrow,
+  .room-guide__objects button span:last-child,
+  .mac-files__list [data-mac-file] span:last-child {
+    transform: translate(var(--room-reach, 0px), calc(-1 * var(--room-reach, 0px)));
+  }
+  .room-back-arrow { transform: translateX(calc(-1 * var(--room-reach, 0px))); }
+  .mac-files__list [data-mac-file] img { transform: rotate(calc(var(--room-stroke, 0) * -7deg)); }
+  .room-invite-anchor .mac-invitation {
+    transition: background-color 200ms ease, box-shadow 260ms ease;
+  }
+  .room-invite-anchor .mac-invitation svg {
+    transform: rotate(calc(22deg + var(--room-stroke, 0) * 8deg)) scale(calc(1 + var(--room-stroke, 0) * .11));
+  }
+}
+@keyframes room-tag-in {
+  from { opacity: 0; transform: translateY(-35%) rotate(1deg); }
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .room-reveal-surface :is(.room-exit, .hud__btn, .hud .language-switch button):is(:hover,:focus-visible) { transform: none; }
+}

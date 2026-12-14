@@ -485,7 +485,23 @@
 .journal-reader__body figure { margin: 2.3em 0; }
 .journal-reader__body img { display: block; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid #e8ece9; }
 .journal-reader__body figcaption { margin-top: 9px; color: #808a83; font: 10px/1.5 var(--font-mono); }
-.journal-reader__body a { color: #516c5a; text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.journal-reader__body a {
+  color: #44604d;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+  background: linear-gradient(#d9b2b676, #d9b2b676) no-repeat 0 94% / 0 35%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size .32s cubic-bezier(.2,.7,.24,1);
+}
+.journal-reader__body a:is(:focus-visible, :active) { background-size: 100% 35%; }
+@media (hover: hover) and (pointer: fine) {
+  .journal-reader__body a:hover { background-size: 100% 35%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-reader__body a { transition: none; }
+}
 .journal-reader__body a:focus-visible { outline: 2px solid var(--control-focus-color); outline-offset: 3px; }
 .journal-reader__source {
   display: grid;

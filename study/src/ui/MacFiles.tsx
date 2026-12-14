@@ -20,7 +20,7 @@ export function MacFiles() {
 
   return <>
     <button type="button" className="mac-files-open" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-      {zh ? "作品列表" : "Projects"} ({allProjectEntries.length}) ↗
+      {zh ? "作品列表" : "Projects"} ({allProjectEntries.length}) <span className="room-guide__arrow" aria-hidden="true">↗</span>
     </button>
     <dialog ref={dialog} className="mac-files" aria-label={label} onClose={() => setEntry(null)}
       onKeyDown={(event) => {

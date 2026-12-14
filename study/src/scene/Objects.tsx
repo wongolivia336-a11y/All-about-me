@@ -223,7 +223,7 @@ function Mug() {
         </mesh>
       ))}
       {hovered && (
-        <Html position={[0, MUG_H + 0.055, 0]} center distanceFactor={2.2} zIndexRange={[20, 0]}>
+        <Html position={[0, MUG_H + 0.055, 0]} center wrapperClass="room-label-anchor" zIndexRange={[11, 10]}>
           <div className="hotspot-label" role="note">
             <span className="hotspot-label__title">Damn Good Coffee</span>
             <span className="hotspot-label__blurb">
