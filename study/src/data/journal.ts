@@ -8,7 +8,15 @@ export type JournalBlock =
   | { type: "image"; src: string; alt: LocalizedText; caption?: LocalizedText }
   | { type: "link"; href: string; label: LocalizedText };
 
+export const journalGenres = {
+  essay: { zh: "AI 随笔", en: "AI essays" },
+  fiction: { zh: "小说", en: "Fiction" },
+  film: { zh: "影评", en: "Film" },
+} as const;
+export type JournalGenre = keyof typeof journalGenres;
+
 export interface JournalArticle {
+  genre: JournalGenre;
   id: string;
   status: "published" | "source";
   title: LocalizedText;
@@ -26,6 +34,7 @@ export interface JournalArticle {
 const manuscripts: readonly JournalArticle[] = [
   {
     id: "humanism-in-ai",
+    genre: "essay",
     sourceUrl: "https://mp.weixin.qq.com/s/ZhNckAzsemozYz8TKcrgXg",
     status: "published",
     title: {
@@ -41,6 +50,7 @@ const manuscripts: readonly JournalArticle[] = [
   },
   {
     id: "intelligence-as-utility",
+    genre: "essay",
     status: "published",
     title: {
       zh: "当智力成为水电煤，谁能打开开关？",
@@ -55,6 +65,7 @@ const manuscripts: readonly JournalArticle[] = [
   },
   {
     id: "ai-product-organization",
+    genre: "essay",
     sourceUrl: "https://mp.weixin.qq.com/s/k-YCpeVycDPpElfLzz815A",
     status: "published",
     title: {
@@ -74,6 +85,7 @@ const fictionTopics = { zh: ["短篇小说"], en: ["Fiction", "In Chinese"] };
 const fiction: readonly JournalArticle[] = [
   {
     id: "cocoon",
+    genre: "fiction",
     status: "published",
     originalLanguage: "zh",
     title: { zh: "作茧", en: "Cocoon" },
@@ -85,6 +97,7 @@ const fiction: readonly JournalArticle[] = [
   },
   {
     id: "blood-sun",
+    genre: "fiction",
     status: "published",
     originalLanguage: "zh",
     title: { zh: "血日", en: "Blood Sun" },
@@ -96,6 +109,7 @@ const fiction: readonly JournalArticle[] = [
   },
   {
     id: "absurdity",
+    genre: "fiction",
     status: "published",
     originalLanguage: "zh",
     title: { zh: "荒诞一种", en: "A Kind of Absurdity" },
@@ -107,6 +121,7 @@ const fiction: readonly JournalArticle[] = [
   },
   {
     id: "a-dream",
+    genre: "fiction",
     status: "published",
     originalLanguage: "zh",
     title: { zh: "记一场梦", en: "A Dream" },
@@ -120,6 +135,7 @@ const fiction: readonly JournalArticle[] = [
 
 const filmReview: JournalArticle = {
   id: "wechat-source-02",
+  genre: "film",
   status: "source",
   title: {
     zh: "子宫、大洋与toska：一部“烂片”的精神分析",

@@ -1,133 +1,64 @@
-# All about me
+<img src="study/public/visuals/four-hearts-v9/hearts.png" width="86" align="right" alt="" />
 
-A personal site built as a 3D study. Every piece of content lives on a physical
-object in the room — the laptop holds web work, the phone holds app work, the
-open book on the desk holds the portfolio, the shelf holds reading notes.
+# FOUR HEARTS
 
-For a complete current-state brief before changing the 3D scene, start with
-[`study/docs/3d-visual-upgrade-handoff.md`](study/docs/3d-visual-upgrade-handoff.md).
+**[Index · 翻作品](https://all-about-me-phi.vercel.app/#index)　/　[Room · 进书房](https://all-about-me-phi.vercel.app/#room)**
 
-The room is assembled entirely from primitives. There are no imported models:
-rounded boxes, cylinders and spheres, carried by material response and a
-softbox lighting rig rather than by geometry detail.
+我是王心蕊，Olivia。这是我的作品集，也是我写东西的地方。
 
-## Running it
+在首页，你可以跟着一封侨批从南洋回到潮汕，也可以展开一张揉皱的纸，读一篇小说。点一下那台笑脸电脑，就进了我的书房。桌上的 Macintosh 里，还能找到刚才那封信。
 
-```bash
-cd study
-npm install
+I keep my projects and writing here. Start on paper in the **Index**, or step into the **Room** and open the Macintosh on the desk. Both paths lead to the same work. You can read the Index without loading the 3D scene.
+
+## A few places to start
+
+- [BioAZ Agent Workbench](https://all-about-me-phi.vercel.app/#index/build/bioaz-agent-workbench) — Trace a quote back to its inputs and review the evidence behind a draft report.
+- [潮来有信 · A Letter, After It Arrives](https://all-about-me-phi.vercel.app/#index/question/qiaopi) — Follow a letter and the money it carried through three illustrated posters.
+- [KNOCK KNOCK](https://all-about-me-phi.vercel.app/#index/play/knock-knock) — How long should a light wait before it answers you?
+- [作茧 · Cocoon](https://all-about-me-phi.vercel.app/#index/journal/cocoon) — A short story in Chinese, told by a young poet and an old forest ranger.
+
+## Run locally
+
+The React and TypeScript app lives in [`study/`](study/). Vite builds the site. Three.js and React Three Fiber render the Room.
+
+```sh
+git clone https://github.com/wongolivia336-a11y/four-hearts.git
+cd four-hearts/study
+npm ci
 npm run dev
 ```
 
-## Deploying
+Open the URL printed by Vite. Append `#room` to enter the study directly. Run `npm run build` for a type check and production build, then `npm run preview` to inspect it locally.
 
-The app is not at the repo root — it lives in `study/` — so `vercel.json` at the
-root tells Vercel where to build and what to serve. Without it Vercel finds no
-package.json, produces no output, and every URL answers 404.
+## Where things live
 
-For that file to be read, the project's **Root Directory** in the Vercel
-dashboard must be the repo root (blank or `.`), not `study`. Setting Root
-Directory to `study` also works, but then `vercel.json` is ignored and Vercel
-auto-detects Vite instead — pick one, not both.
+| Area | Start here |
+| --- | --- |
+| Index, Room and browser history | [App.tsx](study/src/App.tsx) |
+| Paper desk, clover and notes | [IndexV9Page.tsx](study/src/ui/IndexV9Page.tsx) · [DeskPrint.tsx](study/src/ui/DeskPrint.tsx) |
+| Projects and writing | [library.ts](study/src/data/library.ts) · [journal.ts](study/src/data/journal.ts) · [article files](study/src/data/journal-content) |
+| Room objects and close-ups | [layout.ts](study/src/scene/layout.ts) · [hotspots.ts](study/src/data/hotspots.ts) · [CameraRig.tsx](study/src/scene/CameraRig.tsx) |
+| Macintosh and project links | [LaptopDesktop.tsx](study/src/scene/LaptopDesktop.tsx) · [macSites.ts](study/src/data/macSites.ts) |
 
-The catch-all rewrite sends every path to `index.html`. Client routing is not
-wired yet, but the object URLs in `hotspots.ts` (`/cinema`, `/web`, …) need it
-the moment it is.
+For routes, debugging and content conventions, read the [app notes](study/README.md). For lighting and geometry, see the [3D handoff](study/docs/3d-visual-upgrade-handoff.md).
 
-## Layout
+<details>
+<summary>Scene and asset notes for contributors</summary>
 
-```
-study/src/
-  scene/
-    layout.ts      single source of truth for where objects sit
-    theme.ts       palette + procedurally drawn screen and page textures
-    Studio.tsx     lighting rig
-    Shell.tsx      floor, walls, window, desk
-    Devices.tsx    laptop, phone
-    Objects.tsx    lamp, portfolio, mug, camera, prints, plant
-    Shelf.tsx      bookshelf and pinboard
-    Marshall.tsx   desk speaker
-    PosterWall.tsx the film wall
-    Chair.tsx      reading chair, and Domi
-    CameraRig.tsx  camera choreography
-  data/
-    hotspots.ts    object -> content -> URL -> camera pose
-    content.ts     section copy
-    films.ts       the poster wall
-    links.ts       accounts
-  interaction/
-    studyStore.ts  shared state
-    Hotspot.tsx    hover label + click to enter
-  ui/
-    Surface.tsx         picks the panel for the focused object
-    GitHubPanel.tsx     live GitHub
-    PhonePanel.tsx      publishing platforms
-    MusicPanel.tsx      the speaker
-    Panel.tsx           generic content surface
-    PortfolioViewer.tsx spread-by-spread portfolio reader
-scripts/
-  render-portfolio.py   turns the source PDF into web assets
-```
+### Room
 
-Two conventions worth keeping:
+The room is assembled from primitives, procedural textures and lighting. Keep shared positions in `scene/layout.ts` so the camera targets in `data/hotspots.ts` follow the objects. The scene and DOM share [an external store](study/src/interaction/studyStore.ts).
 
-**Object positions live in `layout.ts` only.** The camera close-ups in
-`hotspots.ts` are derived from them, so sliding a prop across the desk brings
-its close-up with it instead of leaving the camera pointed at bare wood.
+Keep the native Three.js soft shadow map when editing lights. A previous Drei `SoftShadows` shader called `unpackRGBAToDepth` and broke material rendering. If metal and clearcoat both turn matte, check the shader console first.
 
-**Shared state is an external store, not React context.** `<Canvas>` mounts its
-own reconciler root, so context from the DOM tree never reaches components
-inside the scene.
+### Media
 
-One trap worth recording: drei's `<SoftShadows>` injects a PCSS shader that
-calls `unpackRGBAToDepth`, which current three.js no longer defines. A failed
-injection breaks shader compilation for *every* material in the scene, and the
-symptom is not an obviously broken image — metalness and clearcoat quietly stop
-working and the whole room reads as matte plastic. The Canvas uses three's own
-soft shadow map instead.
+- Edit account links in [links.ts](study/src/data/links.ts). Keep API keys out of browser code.
+- See [audio](study/public/audio/README.md) and [poster artwork](study/public/posters/README.md) for asset formats and credits. From the repository root, `node scripts/fetch-posters.mjs` reads `TMDB_API_KEY` from your environment and writes poster URLs to `study/src/data/films.json`.
+- From the repository root, `python scripts/render-portfolio.py "path/to/portfolio.pdf"` generates WebP spreads and a smaller PDF for download. This requires PyMuPDF and Pillow. The script handles complex spreads by wrapping them as XObjects.
 
-## Accounts
+### Hosting
 
-Only GitHub is live. It is fetched straight from the browser: the
-unauthenticated REST API allows 60 requests per hour *per visitor IP*, so every
-visitor has their own budget and two calls per page view is nowhere near it. No
-token and no backend.
+The root [vercel.json](vercel.json) installs and builds in `study/`, serves `study/dist` and rewrites paths to the app entry point. Keep the repository root as the Vercel Root Directory when using this configuration.
 
-LinkedIn closed its public API in 2015, and Xiaohongshu, WeChat Official
-Accounts and NetEase Cloud Music expose nothing a static site may read. Those
-are outbound links, and the UI says so rather than dressing a stale cache up as
-live data. URLs go in `src/data/links.ts`.
-
-## Dropping in assets
-
-- `public/audio/now-playing.mp3` — what the speaker plays
-- `public/posters/` — only if you host artwork yourself; see below
-
-Both folders have a README covering the format and the rights question.
-
-Film posters come from TMDB rather than from files in this repo:
-
-```bash
-node scripts/fetch-posters.mjs <tmdb-api-key>
-```
-
-The script writes image URLs into `src/data/films.json` and the page links
-TMDB's CDN. The key is used at build time only and never ships. Official
-posters are copyrighted, and serving copies from your own domain is a step
-beyond displaying them — linking under TMDB's terms avoids that, and their
-required attribution appears automatically once any TMDB URL is present.
-
-## The portfolio
-
-The source PDF is ~398MB: 20 spreads whose photographs are stored as raw
-FlateDecode RGB, which costs about 8MB per photo. It is never served to the
-browser. `scripts/render-portfolio.py` re-encodes those images, rasterises the
-spreads to WebP, and rebuilds a ~7.7MB PDF for download.
-
-```bash
-python scripts/render-portfolio.py "path/to/portfolio.pdf"
-```
-
-Requires PyMuPDF and Pillow. Two spreads carry a vector object complex enough
-that MuPDF cannot pack it into a display list node; the script detects this and
-re-wraps those pages as XObjects, which renders fine.
+</details>

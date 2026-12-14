@@ -17,7 +17,8 @@ socket.onmessage = (event) => {
   if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails.text);
   if (!message.id || !pending.has(message.id)) return;
   const job = pending.get(message.id); pending.delete(message.id);
-  message.error ? job.reject(new Error(message.error.message)) : job.resolve(message.result);
+  if (message.error) job.reject(new Error(message.error.message));
+  else job.resolve(message.result);
 };
 const send = (method, params = {}) => new Promise((resolve, reject) => {
   const id = ++sequence; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params }));
@@ -206,9 +207,33 @@ try {
 
   await scrollTo("#journal");
   const scrollBefore = await evaluate(`document.querySelector('main.archive').scrollTop`);
+  const allNotes = await evaluate("document.querySelectorAll('.journal-grid .note').length");
+  for (const kind of ["essay", "fiction", "film", "all"]) {
+    await tapSelector(`.journal-kinds button[data-genre='${kind}']`);
+    await waitFor(`document.querySelector('.journal-kinds [aria-pressed=true]').dataset.genre === '${kind}'`);
+    check(`journal filter: ${kind}`, await evaluate(`(() => {
+      const rail = document.querySelector('.journal-grid');
+      const notes = [...rail.querySelectorAll('.note')];
+      return rail.scrollLeft <= 1 && notes.length > 0 && ('${kind}' === 'all'
+        ? notes.length === ${allNotes}
+        : notes.every(note => note.dataset.genre === '${kind}'));
+    })()`));
+  }
+  await tapSelector(".journal-paging button:last-child");
+  await waitFor("document.querySelector('.journal-grid').scrollLeft > 100");
+  await waitFor(`(() => {
+    const target = document.querySelector('.note:nth-child(2)').getBoundingClientRect();
+    const rail = document.querySelector('.journal-grid').getBoundingClientRect();
+    return target.right <= rail.right && target.left >= rail.left;
+  })()`);
   await tapSelector(".note:nth-child(2)"); await sleep(1100);
   check("first paper tap unfolds and centers the selected note", await evaluate(`(() => { const n=document.querySelector('.note.unfolded'), r=document.querySelector('.journal-grid').getBoundingClientRect(); if(!n)return false; const b=n.getBoundingClientRect(); return location.hash==='#index' && b.left>=r.left-1 && b.right<=r.right+1; })()`));
-  check("a single title and excerpt share the unfolding sheet", await evaluate("!!document.querySelector('.note.unfolded .note-letter .note-print strong + small + .note-line') && document.querySelectorAll('.note.unfolded strong').length === 1"));
+  check("a single title and excerpt share the unfolding sheet", await evaluate(`(() => {
+    const print = document.querySelector('.note.unfolded .note-letter .note-print');
+    return print?.querySelectorAll('strong').length === 1 && !!print.querySelector('.note-edition')
+      && !!print.querySelector('.note-line')?.textContent && print.querySelector('.note-line').getBoundingClientRect().bottom
+        <= print.querySelector('.note-turn').getBoundingClientRect().top + 1;
+  })()`));
   await tapSelector(".note.unfolded"); await waitFor("Boolean(document.querySelector('.journal-reader__back'))");
   check("second paper tap opens the reader", await evaluate(`location.hash.startsWith('#index/journal/')`));
   await evaluate(`document.querySelector('.journal-reader__back').click()`); await sleep(500);

@@ -75,8 +75,18 @@ export const educationFolders: readonly EducationFolder[] = [
   {
     id: "zhenru",
     title: { zh: "真如寺", en: "Zhenru Temple" },
-    subtitle: { zh: "一殿三时 · 建筑研究", en: "One hall, three eras" },
+    subtitle: { zh: "错位的中心 · 建筑研究", en: "Displaced Centers" },
     files: [
+      {
+        id: "zhenru-lecture",
+        title: { zh: "错位的中心", en: "Displaced Centers" },
+        meta: { zh: "定性历史研究 · 讲稿", en: "Historical study · Chinese" },
+        cardMeta: { zh: "研究讲稿", en: "Lecture" },
+        description: {
+          zh: "站在佛像前，抬头看见的顶心和殿外的屋脊，怎么没对上？为了把大殿做成三维模型，我翻回修缮时留下的剖面图，读到了一座藏在屋里的屋顶。",
+          en: "Standing before the Buddha, I looked up. Why was the peak above me out of line with the ridge outside? Building a model led me back to the restoration drawings and a roof inside a roof.",
+        },
+      },
       {
         id: "zhenru-frame",
         title: { zh: "站在柱子之间", en: "Between columns" },
@@ -90,12 +100,12 @@ export const educationFolders: readonly EducationFolder[] = [
       },
       {
         id: "zhenru-evidence",
-        title: { zh: "多出的一层檐", en: "A second eave?" },
-        meta: { zh: "清代重檐说 · 证据与推演", en: "Qing period · a reconstruction hypothesis" },
+        title: { zh: "多出的一层檐", en: "The lower eaves" },
+        meta: { zh: "晚清扩建 · 修缮前后", en: "Late Qing expansion · restoration" },
         cardMeta: { zh: "史料辨读", en: "Evidence" },
         description: {
-          zh: "清代的大殿，曾经有过两层檐吗？沿着时间轴来回拨动，试着把三件事分开读。史料记下了什么，照片能看见什么，还有哪些地方只是模型给出的一种可能。",
-          en: "Did the hall once have a second set of eaves? Move along the timeline and compare what the records say, what the photographs show and what the model can only suggest.",
+          zh: "1894 至 1897 年间，大殿扩成五开间重檐。1963 至 1964 年大修，修缮者拆去下檐，恢复三开间单檐。旧照留下了那一圈廊檐，为什么要加建它，仍是个问题。",
+          en: "The 1894–1897 expansion gave the hall five bays and double eaves. In 1963–1964, the restoration team removed the lower eaves, returning the hall to three bays. Old photographs show the addition. Its purpose remains open.",
         },
       },
     ],

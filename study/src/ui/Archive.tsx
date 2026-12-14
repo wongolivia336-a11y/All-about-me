@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import {
   visibleEntries,
   featuredEntries,
@@ -23,6 +23,8 @@ import { JournalReader, type JournalOrigin } from "./journal/JournalReader";
 import { IndexV9Page } from "./IndexV9Page";
 import { currentIndexReturn, useIndexReturn } from "./useIndexReturn";
 import "./ReadingActions.css";
+
+const ZhenruStudy = lazy(() => import("./ZhenruStudy"));
 
 interface ArchiveProps {
   active: boolean;
@@ -244,7 +246,11 @@ export function ProjectDetail({
         </button>
         <LanguageSwitch className="archive__language" />
       </div>
-      {entry.id === "qiaopi" ? <Qiaopi entry={entry} /> : <div className="archive__project-grid">
+      {entry.id === "zhenru-temple" ? (
+        <Suspense fallback={<p id="project-detail-title" role="status">{localized.title}</p>}>
+          <ZhenruStudy entry={entry} />
+        </Suspense>
+      ) : entry.id === "qiaopi" ? <Qiaopi entry={entry} /> : <div className="archive__project-grid">
         <div>
           <p className="archive__eyebrow">{definition.label} / {localized.type}</p>
           <h2 id="project-detail-title">{localized.title}</h2>
@@ -892,6 +898,7 @@ export function Archive({
             detailRef={detailRef}
             onBack={closeProject}
             backLabel={worldFocused ? undefined
+              : projectReader === "education" ? (language === "zh" ? "返回教育档案" : "Back to education")
               : projectReader ? (language === "zh" ? "返回快速阅读" : "Back to Quick Read")
               : fromDirectory ? (language === "zh" ? "返回作品目录" : "Back to project index")
               : language === "zh" ? "返回" : "Back"}
