@@ -6,6 +6,7 @@ import "./ui/ArchiveResume.css";
 import "./ui/IndexEditorial.css";
 import "./ui/IndexV9.css";
 import "./ui/Desk.css";
+import "./typography.css";
 import { GlobalLoadingProvider } from "./ui/loading/LoadingManager";
 import { LanguageProvider } from "./i18n";
 

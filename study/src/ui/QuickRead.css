@@ -160,7 +160,7 @@
   align-self: flex-start;
   margin-top: 3px;
   color: #293431;
-  font: 26px/.9 Georgia, serif;
+  font: 26px/.9 var(--font-sans);
   letter-spacing: -.1em;
 }
 
@@ -258,7 +258,7 @@
   align-self: flex-end;
   margin-top: -24px;
   color: #61766a;
-  font: italic 29px/.9 Georgia, serif;
+  font: italic 29px/.9 var(--font-sans);
 }
 .quick-read__paper-tab {
   position: absolute;
@@ -338,7 +338,7 @@
 
 .quick-read__deck i {
   color: rgb(32 35 32 / 65%);
-  font: italic 17px/1 Georgia, serif;
+  font: italic 17px/1 var(--font-sans);
 }
 
 .quick-read__deck--back {
@@ -651,7 +651,7 @@
   max-width: 26ch;
   margin: 0;
   color: #24343b;
-  font: 500 clamp(16px, 1.45vw, 20px)/1.2 var(--font-serif, Georgia, serif);
+  font: 500 clamp(16px, 1.45vw, 20px)/1.2 var(--font-sans);
   letter-spacing: -.025em;
 }
 .archive__resume-grid .quick-read__content > .quick-read__summary {

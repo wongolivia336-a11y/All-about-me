@@ -63,9 +63,9 @@
   animation: room-guide-in 220ms cubic-bezier(.2,.75,.25,1) both;
 }
 .room-guide__header { position: sticky; z-index: 1; top: -20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: -20px -22px 0; padding: 20px 22px 8px; background: #faf9f3; }
-.room-guide__header p { margin: 0 0 7px; color: #819082; font: 10px/1.2 ui-monospace, monospace; letter-spacing: .08em; }
+.room-guide__header p { margin: 0 0 7px; color: #819082; font: 10px/1.2 var(--font-mono); letter-spacing: .08em; }
 .room-guide__header h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.025em; }
-.room-guide__close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -8px -10px 0 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: 24px/1 sans-serif; cursor: pointer; }
+.room-guide__close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -8px -10px 0 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: 24px/1 var(--font-sans); cursor: pointer; }
 .room-guide__hint { margin: 8px 0 12px; color: #737e73; font-size: 12px; line-height: 1.5; }
 .room-guide__objects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
 .room-guide__objects button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 2px; border: 0; border-bottom: 1px solid #e3e6dd; background: transparent; color: inherit; font: 13px/1.3 var(--font-sans, system-ui, sans-serif); text-align: left; cursor: pointer; }

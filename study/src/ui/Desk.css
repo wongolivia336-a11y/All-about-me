@@ -5,7 +5,6 @@
   overflow-x: clip;
   --desk-ink: #252720;
   --desk-pen: #9c5148;
-  --desk-script: "Segoe Print","Bradley Hand","KaiTi","STKaiti",cursive;
   background: #fffefa;
   color: var(--desk-ink);
 }
@@ -27,8 +26,8 @@
   transform: rotate(-6deg);
 }
 .archive--v9 #desk-name {
-  font: 650 clamp(45px,6.9vw,110px)/1.05 var(--sans);
-  letter-spacing: -.079em;
+  font: 665 clamp(45px,6.9vw,110px)/1.04 var(--sans);
+  letter-spacing: -.055em;
   margin: 0 0 .25em;
   color: var(--desk-ink);
 }
@@ -149,7 +148,7 @@
   padding: 0;
   cursor: pointer;
 }
-.archive--v9 .desk-works .work .work-copy p { display: block; overflow: visible; font-size: clamp(13px,1vw,16px); line-height: 1.5; }
+.archive--v9 .desk-works .work .work-copy p { display: block; overflow: visible; font-size: clamp(14px,1.03vw,16px); line-height: 1.6; }
 .archive--v9 .desk-work-links { justify-content: center; }
 .archive--v9 .desk-work-links button { font-size: 15px; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: #a8b397; }
 .archive--v9 .desk-works .work-zoom,
@@ -279,7 +278,7 @@
   border-radius:22px 19px 20px 23px; box-shadow:0 12px 36px #3c352520,0 2px 6px #69573915,inset 0 0 0 1px #6b5e431c;
   animation:press-open .39s cubic-bezier(.21,.89,.27,1.1) both;
 }
-.v9-sticker-pocket .v9-sticker-pocket__heading-copy strong { color:#414a3c; font:600 16px/1.25 "Segoe Print",KaiTi,cursive; }
+.v9-sticker-pocket .v9-sticker-pocket__heading-copy strong { color:#414a3c; font:600 16px/1.25 var(--font-hand); }
 .v9-sticker-pocket .v9-sticker-pocket__heading-copy small { font-size:11px; color:#656858; }
 .v9-sticker-pocket .v9-sticker-pocket__items { padding:11px 0 0; gap:6px; }
 .v9-sticker-pocket .v9-sticker-pocket__item img { filter:drop-shadow(0 1.3px .7px #76634a51) drop-shadow(1px 4px 3px #54462e1e); }
@@ -310,7 +309,7 @@
 .press-sound[aria-pressed=false] path { transform:scaleY(.14); }
 .press-sound[aria-pressed=true]:hover path:nth-child(2n+1) { transform:scaleY(.64); }
 .press-sound[aria-pressed=true]:hover path:nth-child(2n) { transform:scaleY(1.4); }
-.archive--v9 #about .hero-copy h2 { font-family:var(--desk-script)!important; font-weight:600!important; }
+.archive--v9 #about .hero-copy h2 { font-family:var(--desk-script)!important; font-weight:400; }
 .archive--v9 #about .clover-stage { cursor:grab; touch-action:pan-y pinch-zoom; }
 .archive--v9 #about .clover-stage:active { cursor:grabbing; }
 .archive--v9 .hero-clover .petal-text { user-select:none; }
