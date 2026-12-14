@@ -1,0 +1,137 @@
+/* A sans for reading and a marker for asides. Keep the ASCII grid fixed pitch. */
+@import "./fonts/reading.css";
+
+@font-face {
+  font-family: "FH Figtree";
+  src: url("./fonts/figtree.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "FH Sans SC";
+  src: url("./fonts/noto-sc.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+3000-303F, U+3400-9FFF, U+FF01-FFEF;
+}
+
+/* The switch and signature are also present on English pages. */
+@font-face {
+  font-family: "FH Sans SC";
+  src: url("./fonts/noto-label.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+4E2D, U+6587, U+738B, U+5FC3, U+854A;
+}
+
+@font-face {
+  font-family: "FH Marker";
+  src: url("./fonts/shantell.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "FH Hand SC";
+  src: url("./fonts/xiaolai.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+3000-303F, U+3400-9FFF, U+FF01-FFEF;
+}
+
+:root {
+  --font-sc: "FH Reading", "FH Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "FH Figtree", var(--font-sc);
+  --font-hand: "FH Marker", "FH Hand SC", var(--font-sans);
+  --sans: var(--font-sans);
+  --desk-script: var(--font-hand);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "FH Reading", "FH Sans SC", monospace;
+  --tracking-title: -.047em;
+  --tracking-subhead: -.028em;
+  --tracking-copy: -.007em;
+  --leading-title: 1.08;
+  font-synthesis-weight: none;
+  font-kerning: normal;
+}
+
+:root:lang(zh) {
+  --tracking-title: -.023em;
+  --tracking-subhead: -.008em;
+  --tracking-copy: .012em;
+  --leading-title: 1.21;
+}
+
+.archive--v9 .desk-bio,
+.archive--v9 #about .intro,
+.archive--v9 .work-copy p,
+.archive--v9 .note .meta,
+.quick-read-page__content p,
+.archive__project-detail p {
+  letter-spacing: var(--tracking-copy);
+}
+.archive--v9 .desk-bio strong { font-weight: 625; }
+.archive--v9 .desk-actions > *,
+.archive--v9 .desk-work-links button { font-weight: 595; letter-spacing: var(--tracking-copy); }
+.archive--v9 .nav-inner .nav-links a { font-weight: 500; font-size: 14px; }
+.archive--v9 .nav-inner .nav-links a[aria-current] { font-weight: 640; }
+.archive--v9 .section-heading h2,
+.archive--v9 .footer h2,
+.archive--v9 #manifesto .cine-shot h2,
+.archive__project-detail h2,
+.quick-read-page .quick-read-page__intro h1,
+.journal-reader .journal-reader__content h1 {
+  font-weight: 630;
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+  text-wrap: balance;
+}
+.archive--v9 .work-copy h3,
+.archive--v9 .work-copy h3 button,
+.archive--v9 .hero-visual .preview h2,
+.quick-read-page__content h2,
+.journal-reader__body :is(h2,h3) {
+  font-weight: 570;
+  letter-spacing: var(--tracking-subhead);
+}
+.archive--v9 .desk-hello,
+.archive--v9 .desk-print__note,
+.archive--v9 #about .hero-copy h2,
+.archive--v9 #manifesto #chapter,
+.v9-sticker-pocket .v9-sticker-pocket__heading-copy strong,
+.mac-invitation {
+  letter-spacing: -.018em;
+  font-weight: 400;
+}
+.archive--v9 .desk-hello { font-size: clamp(21px, 2.25vw, 34px); }
+.archive--v9 .desk-print__note { font-size: clamp(13px, 1.25vw, 20px); }
+.archive--v9 #about .preview-tags span { font-size: 12px; line-height: 1.5; font-style: normal; }
+.archive--v9 #about .hero-visual .preview-explore { font-weight: 520; }
+.archive--v9 .v9-language .language-switch__toggle > span:first-of-type { font-size: 11px; }
+:root:lang(zh) :is(.quick-read-page__content, .archive__project-detail) h1,
+:root:lang(zh) .archive__project-detail h2 { letter-spacing: var(--tracking-title); line-height: 1.21; }
+:root:lang(zh) .journal-reader .journal-reader__content h1 { max-width: 14em; }
+:root:lang(zh) .journal-reader__body > h2 { line-height: 1.35; }
+.archive--v9 .hero-clover .petal-text { font-weight: 400; }
+.archive--v9 .footer-signature span:last-child { font: 400 17px/1.35 var(--font-hand); letter-spacing: .02em; }
+:root:lang(zh) .archive--v9 .desk-hello { font-size: clamp(24px, 2.55vw, 36px); }
+:root:lang(zh) .archive--v9 .desk-print__note { font-size: clamp(15px, 1.5vw, 21px); }
+:root:lang(zh) .archive--v9 .desk-bio { line-height: 1.65; }
+:root:lang(zh) .archive--v9 #about .hero-copy h2 { letter-spacing: .02em; }
+:root:lang(zh) .archive--v9 #about .hero-clover .petal-text { font-size: 10px!important; }
+:root:lang(zh) .archive--v9 #about .preview-tags span { font-size: 14px; }
+:root:lang(zh) .archive--v9 #manifesto #chapter { font-size: 16px; }
+.journal-reader .journal-reader__body {
+  font-size: clamp(16px, 1.35vw, 19px);
+  letter-spacing: var(--tracking-copy);
+  line-height: 1.75;
+}
+:lang(zh) .journal-reader .journal-reader__body { line-height: 1.95; }
+@media (max-width: 740px) {
+  .archive--v9 .nav-inner .nav-links a { font-size: clamp(11px, 3.15vw, 13px); }
+  .archive--v9 .desk-print__note { left: 69%; }
+  .archive--v9 #about .preview-tags span { font-size: 10px; }
+  :root:lang(zh) .archive--v9 #about .preview-tags span { font-size: 12px; }
+  :root:lang(zh) .archive--v9 .desk-bio { font-size: clamp(15px, 4.25vw, 20px); }
+}
+@media (max-width: 680px) {
+  :root:lang(zh) .archive--v9 #about .hero-clover .petal-text { font-size: 16px!important; }
+}

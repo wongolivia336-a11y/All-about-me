@@ -32,8 +32,8 @@
 .education-file:after { content:""; position:absolute; top:0; right:0; width:19px; height:19px; background:linear-gradient(225deg,#ebe6dc 0 48%,#fffefa 51%); }
 .education-file:hover, .education-file:focus-visible { transform:translateY(-5px); border-color:#b6c3ae; box-shadow:0 12px 20px #665b4628; }
 .education-file[aria-pressed="true"] { border-color:#98a98e; box-shadow:0 8px 17px #66725c25,inset 0 0 0 1px #b5c3ad55; }
-.education-file__top { display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:18px; color:#a2a497; font:10px/1 ui-monospace,Consolas,monospace; }
-.education-file__top span:last-child { color:#a6b69c; font:15px/1 Georgia,serif; }
+.education-file__top { display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:18px; color:#a2a497; font:10px/1 var(--font-mono); }
+.education-file__top span:last-child { color:#a6b69c; font:15px/1 var(--font-sans); }
 .education-file strong { max-width:100%; color:#3f473e; font-size:14px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
 .education-file small { margin-top:7px; color:#868b80; font-size:10px; line-height:1.45; overflow-wrap:anywhere; }
 .education-file__lines { display:grid; gap:6px; width:82%; margin-top:auto; padding-top:12px; }
@@ -41,7 +41,7 @@
 .education-file__lines i:last-child { width:63%; }
 .education-detail { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:143px; margin-top:18px; padding:20px 24px; border-top:1px solid #e1e2d9; background:#ffffffa6; }
 .education-detail__copy { min-width:0; }
-.education-detail__eyebrow { margin:0 0 8px; color:#8b9385; font:10px/1.4 ui-monospace,Consolas,monospace; }
+.education-detail__eyebrow { margin:0 0 8px; color:#8b9385; font:10px/1.4 var(--font-mono); }
 .education-detail__eyebrow span { padding:0 4px; color:#bbc3b2; }
 .education-detail h2 { margin:0; color:#303a30; font:550 22px/1.25 var(--font-sans,Arial,'Microsoft YaHei',sans-serif); }
 .education-detail__copy > p:last-child { max-width:58ch; margin:9px 0 0; color:#697167; font-size:13px; line-height:1.7; }

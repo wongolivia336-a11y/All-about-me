@@ -97,7 +97,7 @@
   max-width: 38ch;
   margin-top: clamp(20px, 2.5vw, 34px);
   color: #555a52;
-  font-family: var(--font-serif, Georgia, "Songti SC", serif);
+  font-family: var(--font-sans);
   font-size: clamp(17px, 1.6vw, 22px);
   line-height: 1.62;
 }
@@ -310,7 +310,7 @@
 }
 .archive .selected-grid .project-card--featured .project-card__body strong {
   margin-top: 22px;
-  font-family: var(--font-serif, Georgia, "Songti SC", serif);
+  font-family: var(--font-sans);
   font-size: clamp(24px, 3vw, 38px);
   line-height: 1.12;
 }
@@ -361,7 +361,7 @@
 .archive__about > p {
   max-width: 38ch;
   color: #62675f;
-  font-family: var(--font-serif, Georgia, "Songti SC", serif);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.68;
 }
@@ -476,7 +476,7 @@
 .archive__path-art--work em { background: linear-gradient(145deg, #ead9d5, #faf8f0 62%); transform: translateX(-65%) rotate(-2deg); }
 .archive__path-copy { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding-right: 18px; }
 .archive__path-copy small { color: #9a9d94; font: 9px/1.2 var(--font-mono); }
-.archive__path-copy strong { overflow: hidden; color: var(--index-ink); font: 14px/1.25 var(--font-serif, Georgia, "Songti SC", serif); text-overflow: ellipsis; white-space: nowrap; }
+.archive__path-copy strong { overflow: hidden; color: var(--index-ink); font: 14px/1.25 var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
 .archive__path-arrow { position: absolute; right: 10px; bottom: 12px; color: #858a80; font: normal 12px/1 var(--font-mono); transition: transform 180ms ease; }
 .archive__about-paths button:hover .archive__path-arrow,
 .archive__about-paths button:focus-visible .archive__path-arrow { transform: translate(2px, -2px); }
@@ -530,7 +530,7 @@
   box-shadow: 0 12px 30px rgb(39 43 35 / 10%);
   transform: translateY(-3px) rotate(-.5deg);
 }
-.archive .journal-paper-slot__button strong { color: var(--index-ink); font-family: var(--font-serif, Georgia, "Songti SC", serif); }
+.archive .journal-paper-slot__button strong { color: var(--index-ink); font-family: var(--font-sans); }
 .archive .journal-paper-slot__summary { color: #6b7068; }
 .archive .journal-index__collect { color: #66745e; }
 

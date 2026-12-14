@@ -17,7 +17,7 @@
   border: 2px solid #293740;
   background: #c6d9d2;
   color: var(--os-ink);
-  font: 12px/1.3 "Segoe UI", Tahoma, Arial, sans-serif;
+  font: 12px/1.3 var(--font-sans);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 72%);
   user-select: none;
   pointer-events: auto;
@@ -31,7 +31,7 @@
   --os-muted: #555;
   --os-line: #717171;
   --os-title: #393939;
-  font-family: Geneva, "Helvetica Neue", Arial, sans-serif;
+  font-family:var(--font-sans);
 }
 
 .laptop-os[data-skin="aqua"] {
@@ -41,7 +41,7 @@
   --os-muted: #536879;
   --os-line: #a3b6c1;
   --os-title: #557c96;
-  font-family: "Helvetica Neue", Arial, sans-serif;
+  font-family:var(--font-sans);
 }
 
 .laptop-os button,
@@ -87,7 +87,7 @@
   border-radius: 3px;
   background: rgb(15 19 20 / 58%);
   color: #fff;
-  font: 8px/1.2 ui-monospace, "SF Mono", Consolas, monospace;
+  font: 8px/1.2 var(--font-mono);
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -123,8 +123,8 @@
 .laptop-os__menubar button:hover,
 .laptop-os__menubar button[aria-expanded="true"] { background: rgb(54 78 89 / 14%); color: #1b3039; }
 .laptop-os__menubar .laptop-os__brand { display: flex; gap: 5px; align-items: center; padding-left: 4px; }
-.laptop-os__brand strong { font: 700 10px/1 Arial, sans-serif; letter-spacing: .035em; }
-.laptop-os__menubar time { margin-left: auto; padding-right: 7px; color: var(--os-muted); font: 10px/1 ui-monospace, monospace; }
+.laptop-os__brand strong { font: 700 10px/1 var(--font-sans); letter-spacing: .035em; }
+.laptop-os__menubar time { margin-left: auto; padding-right: 7px; color: var(--os-muted); font: 10px/1 var(--font-mono); }
 
 .laptop-os__shortcuts {
   position: absolute;
@@ -238,17 +238,17 @@
 .laptop-os__browser-bar > button { flex: 0 0 auto; min-width: 29px; height: var(--os-control-compact-height); padding: 0 5px; border: 1px solid transparent; border-radius: var(--os-control-radius); background: transparent; color: #344e5c; font-size: 10px; }
 .laptop-os__browser-bar > button:hover { border-color: #a5b5bb; background: #fff; color: #203744; }
 .laptop-os__browser-bar .laptop-os__browser-tab[aria-pressed="true"] { border-color: #aebec4; background: #fff; color: #223f4e; font-weight: 700; }
-.laptop-os__browser-bar .laptop-os__viewport-toggle { min-width: 39px; border-color: #acb9bd; background: #f6f8f6; font: 9px/1 ui-monospace, monospace; }
-.laptop-os__address { flex: 1; min-width: 0; overflow: hidden; padding: 4px 5px; border: 1px solid rgb(91 112 120 / 22%); background: #fff; color: #536973; font: 10px/1.1 ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.laptop-os__browser-bar .laptop-os__viewport-toggle { min-width: 39px; border-color: #acb9bd; background: #f6f8f6; font: 9px/1 var(--font-mono); }
+.laptop-os__address { flex: 1; min-width: 0; overflow: hidden; padding: 4px 5px; border: 1px solid rgb(91 112 120 / 22%); background: #fff; color: #536973; font: 10px/1.1 var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
 .laptop-os__window-body { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #fff; }
 .laptop-os__web-viewport { position: relative; width: 100%; height: 100%; overflow: auto; background: #f8f9f7; scrollbar-width: thin; scrollbar-color: #8caaad transparent; overscroll-behavior: contain; }
 .laptop-os__iframe-canvas { position: relative; width: 100%; min-width: 100%; min-height: 100%; }
 .laptop-os__web-viewport iframe { position: absolute; inset: 0 auto auto 0; display: block; max-width: none; border: 0; background: #fff; }
 .laptop-os__loading { position: absolute; z-index: 1; top: 12px; left: 12px; padding: 6px 10px; border: 1px solid #d4ddda; background: #f7faf7; color: #365b67; font-size: 10px; pointer-events: none; box-shadow: 2px 3px 7px rgb(30 48 50 / 8%); }
-.laptop-os__statusbar { display: flex; flex: 0 0 18px; align-items: center; justify-content: space-between; gap: 6px; padding: 0 7px; border-top: 1px solid rgb(90 106 110 / 22%); background: var(--os-chrome); color: #465c65; font: 9px/1 ui-monospace, monospace; }
+.laptop-os__statusbar { display: flex; flex: 0 0 18px; align-items: center; justify-content: space-between; gap: 6px; padding: 0 7px; border-top: 1px solid rgb(90 106 110 / 22%); background: var(--os-chrome); color: #465c65; font: 9px/1 var(--font-mono); }
 .laptop-os__project-info { height: 100%; overflow-y: auto; padding: 12px 16px; background: var(--os-paper); }
 .laptop-os__project-info img { float: right; width: 36%; max-height: 125px; margin: 0 0 8px 14px; object-fit: contain; }
-.laptop-os__eyebrow { color: var(--os-muted); font: 9px/1.3 ui-monospace, monospace; letter-spacing: .07em; }
+.laptop-os__eyebrow { color: var(--os-muted); font: 9px/1.3 var(--font-mono); letter-spacing: .07em; }
 .laptop-os__project-info h3 { margin: 7px 0 8px; font-size: 18px; font-weight: 600; }
 .laptop-os__project-info p { max-width: 45ch; color: #405b63; font-size: 12px; line-height: 1.5; }
 .laptop-os__project-links { display: flex; gap: 8px 15px; flex-wrap: wrap; margin: 12px 0; }
@@ -282,11 +282,11 @@
 .laptop-os__notes { display: grid; grid-template-columns: minmax(0, 1fr) 116px; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0 9px; padding: 11px 16px 9px; background: #fff8df; }
 .laptop-os__notes-heading { display: flex; grid-column: 1 / -1; justify-content: space-between; gap: 8px; align-items: center; color: #695d42; font-size: 10px; }
 .laptop-os__notes-heading span { color: #617865; font-size: 9px; }
-.laptop-os__notes textarea { grid-column: 1; grid-row: 2; width: 100%; min-height: 0; margin-top: 10px; border: 0; outline: none; resize: none; background: transparent; color: #3a4137; font: 14px/1.65 Georgia, "Noto Serif", serif; }
+.laptop-os__notes textarea { grid-column: 1; grid-row: 2; width: 100%; min-height: 0; margin-top: 10px; border: 0; outline: none; resize: none; background: transparent; color: #3a4137; font: 14px/1.65 var(--font-sans); }
 .laptop-os__notes-art { grid-column: 2; grid-row: 2; width: 100%; height: 100%; max-height: 148px; align-self: center; object-fit: contain; filter: drop-shadow(0 5px 6px rgb(72 55 39 / 12%)); pointer-events: none; }
-.laptop-os__notes-foot { grid-column: 1 / -1; grid-row: 3; margin-top: 8px; color: #968d75; font: 9px/1 ui-monospace, monospace; }
+.laptop-os__notes-foot { grid-column: 1 / -1; grid-row: 3; margin-top: 8px; color: #968d75; font: 9px/1 var(--font-mono); }
 .laptop-os__settings { padding: 13px 15px; }
-.laptop-os__settings p { margin: 0 0 8px; color: #425b63; font: 600 11px/1.3 ui-monospace, monospace; }
+.laptop-os__settings p { margin: 0 0 8px; color: #425b63; font: 600 11px/1.3 var(--font-mono); }
 .laptop-os__settings p:not(:first-child) { margin-top: 15px; }
 .laptop-os__skin-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
 .laptop-os__skin-options button { display: grid; gap: 6px; min-width: 0; padding: 6px; border: 1px solid #bdcbcc; background: #fff; color: #354b52; font-size: 10px; }
@@ -307,13 +307,13 @@
 .laptop-os__about small { color: #738186; font-size: 10px; }
 
 .laptop-os__start-menu { position: absolute; z-index: 90; bottom: 31px; left: 5px; width: 230px; padding: 6px; border: 2px solid #e5e8df; border-right-color: #667881; border-bottom-color: #667881; background: #f0f2ec; box-shadow: 4px 5px 0 rgb(32 52 57 / 26%); }
-.laptop-os__start-heading { padding: 10px 9px; background: #365c6d; color: #fdfdf9; font: 700 12px/1 Arial,sans-serif; letter-spacing: .04em; }
+.laptop-os__start-heading { padding: 10px 9px; background: #365c6d; color: #fdfdf9; font: 700 12px/1 var(--font-sans); letter-spacing: .04em; }
 .laptop-os__start-heading span { margin-left: 4px; opacity: .7; font-weight: 400; }
 .laptop-os__start-menu > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 34px; padding: 5px 9px; border: 0; background: transparent; color: #2f4147; text-align: left; font-size: 11px; }
 .laptop-os__start-menu > button span { width: 22px; color: #486f7d; font-size: 17px; text-align: center; }
 .laptop-os__start-menu > button:hover { background: #dbe7e9; color: #214457; }
-.laptop-os__menu-caption { padding: 8px 9px 3px; border-top: 1px solid #cbd4d2; color: #6b7976; font: 9px/1.3 ui-monospace, monospace; }
-.laptop-os__easter-egg { position: absolute; z-index: 100; bottom: 40px; left: 50%; display: flex; max-width: calc(100% - 24px); align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid rgb(255 255 255 / 68%); background: rgb(248 248 242 / 94%); color: #384f52; font: 11px/1.35 Georgia, "Noto Serif", serif; box-shadow: 0 5px 15px rgb(19 34 37 / 24%); transform: translateX(-50%); animation: laptop-easter-pop 260ms cubic-bezier(.2, 1.4, .35, 1) both; pointer-events: none; }
+.laptop-os__menu-caption { padding: 8px 9px 3px; border-top: 1px solid #cbd4d2; color: #6b7976; font: 9px/1.3 var(--font-mono); }
+.laptop-os__easter-egg { position: absolute; z-index: 100; bottom: 40px; left: 50%; display: flex; max-width: calc(100% - 24px); align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid rgb(255 255 255 / 68%); background: rgb(248 248 242 / 94%); color: #384f52; font: 11px/1.35 var(--font-sans); box-shadow: 0 5px 15px rgb(19 34 37 / 24%); transform: translateX(-50%); animation: laptop-easter-pop 260ms cubic-bezier(.2, 1.4, .35, 1) both; pointer-events: none; }
 .laptop-os__easter-egg span { color: #b87968; font-size: 18px; }
 .laptop-os__brand:active,
 .laptop-os__window-actions button:active,
@@ -329,13 +329,18 @@
 .laptop-os__tasks::-webkit-scrollbar { display: none; }
 .laptop-os__task { max-width: 125px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .laptop-os__task--active { border-color: #7c8f95; border-top-color: #a6b5b8; border-left-color: #a6b5b8; background: #cad5d4; }
-.laptop-os__clock { flex: none; padding: 0 5px; color: #50676b; font: 10px/1 ui-monospace, monospace; }
+.laptop-os__clock { flex: none; padding: 0 5px; color: #50676b; font: 10px/1 var(--font-mono); }
 
 .laptop-os[data-skin="system7"] .laptop-os__menubar,
 .laptop-os[data-skin="system7"] .laptop-os__taskbar { border-color: #3c3c3c; }
 .laptop-os[data-skin="aqua"] .laptop-os__menubar,
 .laptop-os[data-skin="aqua"] .laptop-os__taskbar { background: rgb(232 241 246 / 88%); backdrop-filter: blur(8px); }
 .laptop-os[data-skin="aqua"] .laptop-os__start-menu { border-radius: 7px; border-color: #bed0d8; box-shadow: 0 8px 22px rgb(32 52 57 / 24%); }
+
+@media (any-pointer: coarse) {
+  .laptop-os__finder-main input,
+  .laptop-os__notes textarea { font-size: 16px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .laptop-os * { scroll-behavior: auto !important; transition-duration: .01ms !important; }

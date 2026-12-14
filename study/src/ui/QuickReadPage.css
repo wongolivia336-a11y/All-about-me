@@ -2,8 +2,8 @@
   --quick-ink: #202320;
   --quick-muted: #66706c;
   --quick-line: #dfe3df;
-  --quick-serif: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
-  --quick-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --quick-serif: var(--font-sans);
+  --quick-mono: var(--font-mono);
   position: fixed;
   z-index: 45;
   inset: 0;
@@ -11,7 +11,7 @@
   overscroll-behavior: contain;
   background: #f8fafb;
   color: var(--quick-ink);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
   animation: quick-page-arrive 360ms cubic-bezier(.22, 1, .36, 1) both;
 }
 
