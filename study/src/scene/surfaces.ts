@@ -1,16 +1,7 @@
 import * as THREE from "three";
 import { makeSurfaceMaps, type SurfaceMaps } from "./textures";
 
-/**
- * Drawn surfaces: sketchbook pages, the whiteboard, and the ring a mug leaves
- * behind. Same approach as the posters — canvas at runtime, nothing shipped.
- *
- * The sketchbook is deliberately close to blank. Inventing convincing design
- * sketches would be putting work in her book that she did not draw; dot-grid
- * paper with a margin and a couple of guide lines reads as a sketchbook in use
- * and swaps out cleanly the moment real scans exist.
- */
-
+/** Paper and desk textures shared by the study props. */
 function canvas(w: number, h: number) {
   const c = document.createElement("canvas");
   c.width = w;
@@ -66,29 +57,6 @@ export function makeSketchSpread() {
     ctx.stroke();
   });
 
-  // a couple of very light construction guides — the book is in use, not full
-  ctx.strokeStyle = "rgba(110,100,86,0.22)";
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(150, 500);
-  ctx.lineTo(430, 380);
-  ctx.moveTo(150, 500);
-  ctx.lineTo(150, 250);
-  ctx.moveTo(430, 380);
-  ctx.lineTo(430, 150);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(700, 300, 96, 34, -0.2, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // page numbers
-  ctx.fillStyle = "rgba(120,108,92,0.5)";
-  ctx.font = "400 17px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.fillText("42", W / 4, H - 34);
-  ctx.fillText("43", (W / 4) * 3, H - 34);
-  ctx.textAlign = "left";
-
   // paper tooth
   for (let i = 0; i < 5200; i++) {
     const x = rand(i + 2) * W;
@@ -97,7 +65,24 @@ export function makeSketchSpread() {
     ctx.fillRect(x, y, 1.5, 1.5);
   }
 
-  return texture(c);
+  const map = texture(c);
+  const sketches = ["blue-3", "blue-2"].map((name, index) => {
+    const art = new Image();
+    art.onload = () => {
+      const scale = Math.min(436 / art.width, 610 / art.height);
+      ctx.save();
+      ctx.translate(W * (.25 + index / 2), H / 2);
+      ctx.rotate(index ? .045 : -.057);
+      ctx.globalCompositeOperation = "multiply";
+      ctx.drawImage(art, -art.width * scale / 2, -art.height * scale / 2, art.width * scale, art.height * scale);
+      ctx.restore();
+      map.needsUpdate = true;
+    };
+    art.src = "/sketches/" + name + ".webp";
+    return art;
+  });
+  map.addEventListener("dispose", () => sketches.forEach(art => { art.onload = null; }));
+  return map;
 }
 
 /**

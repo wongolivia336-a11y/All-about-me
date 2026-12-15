@@ -890,7 +890,7 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
       } else {
         if (sw < 850) return null;
         y = rect.top + rect.height * ({ bloom: .12, impossible: .47, pixelheart: .73 }[object.name] ?? .6);
-        x = rect.left + rect.width * (object.name === "bloom" ? .55 : .93);
+        x = rect.left + rect.width * (object.name === "pixelheart" ? .10 : .90);
       }
       const height = width * aspect;
       x = CLAMP(x, width * .55 + 7, sw - width * .55 - 7);
@@ -1432,7 +1432,7 @@ function Manifesto({ rootRef, active, onSkip, onJournalOpen }: Pick<IndexV9PageP
     const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current, canvas = canvasRef.current;
     if (!active || reduced || !root || !section || !sticky || !canvas) return;
     return mountManifestInk(root, section, sticky, canvas, setCurrentChapter);
-  }, [active, reduced, rootRef]);
+  }, [active, reduced, rootRef, language]);
   const scrollToChapter = (index: number) => {
     const root = rootRef.current, section = sectionRef.current, sticky = stickyRef.current;
     if (!root || !section || !sticky) return;

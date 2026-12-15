@@ -63,7 +63,7 @@ export const content: Partial<Record<HotspotId, Section>> = {
   sketchbook: {
     kicker: "Sketchbook",
     title: "速写本",
-    body: "这本速写本还是空的。",
+    body: "人物原稿、蓝线练习和项目里的信息架构图。",
   },
   materials: {
     kicker: "Materials",

@@ -10,6 +10,7 @@ import { PortfolioViewer } from "./PortfolioViewer";
 
 const ReadingPanel = lazy(() => import("./ReadingPanel").then((module) => ({ default: module.ReadingPanel })));
 const ResearchPanel = lazy(() => import("./ResearchPanel").then((module) => ({ default: module.ResearchPanel })));
+const SketchShelf = lazy(() => import("./SketchShelf").then((module) => ({ default: module.SketchShelf })));
 const RoomPageFlip = lazy(() => import("./RoomPageFlip").then((module) => ({ default: module.RoomPageFlip })));
 
 /**
@@ -27,9 +28,9 @@ export function Surface() {
     case "shelf":
       return <Suspense fallback={null}><ReadingPanel /></Suspense>;
     case "camera":
-      return <Suspense fallback={null}><RoomPageFlip kind="photography" /></Suspense>;
+      return <Suspense fallback={null}><RoomPageFlip /></Suspense>;
     case "sketchbook":
-      return <Suspense fallback={null}><RoomPageFlip kind="sketchbook" /></Suspense>;
+      return <Suspense fallback={null}><SketchShelf /></Suspense>;
     case "whiteboard":
       return <Suspense fallback={null}><ResearchPanel /></Suspense>;
     case "window":

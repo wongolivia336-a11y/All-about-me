@@ -1,4 +1,4 @@
-import { cloverType, inkBrush, inks, type TypeMark } from "./inkType";
+import { cloverType, inkBrush, inkFont, inks, type TypeMark } from "./inkType";
 import "./ManifestInk.css";
 
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
@@ -60,18 +60,54 @@ const question = [
   "#####             #####",
 ].flatMap((line, y) => Array.from(line).flatMap((cell, x) => cell === "#" ? [{ x: x - 11, y: y - 7 }] : []));
 
+// Each page has a quiet rectangle sized by its actual typeset copy. The
+// rectangle moves with the composition and also masks letters between poses.
+type Quiet = { x: number; y: number; w: number; h: number };
+const turn = 2 * Math.PI;
+const clearOf = (x: number, y: number, box: Quiet) =>
+  smooth((Math.max(Math.abs(x - box.x) - box.w, Math.abs(y - box.y) - box.h) - 6) / 24);
+
+// Small, cached pigment washes. Moving these behind the type avoids filtering
+// the full viewport or putting a hard-edged bright disk under the pointer.
+function paperLight() {
+  return ["#f1ad80", "#90b3db", "#da8eaa", "#ecd182", "#a5bf9d"].map(color => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 240;
+    const g = c.getContext("2d")!;
+    const tint = g.createRadialGradient(120, 120, 0, 120, 120, 120);
+    for (let i = 0; i <= 14; i++) {
+      const r = i / 14;
+      tint.addColorStop(r, color + Math.round(255 * (1 - smooth(r)) ** 1.55).toString(16).padStart(2, "0"));
+    }
+    g.fillStyle = tint;
+    g.fillRect(0, 0, 240, 240);
+    return c;
+  });
+}
+
+// Peach, blue, rose, amber and green travel across the paper with the text.
+const washes = [
+  [.25,.24, .70,.70, .88,.52, .57,.28, .15,.62],
+  [.38,.33, .14,.49, .29,.66, .17,.34, .82,.73],
+  [.65,.30, .31,.64, .73,.66, .31,.28, .50,.80],
+  [.78,.58, .68,.34, .81,.26, .47,.73, .23,.31],
+  [.22,.27, .24,.68, .43,.46, .16,.54, .86,.72],
+  [.69,.64, .34,.27, .29,.65, .68,.28, .54,.78],
+  [.34,.36, .22,.62, .42,.66, .14,.29, .84,.56],
+];
+
 export function mountManifestInk(
   root: HTMLElement, section: HTMLElement, sticky: HTMLElement,
   canvas: HTMLCanvasElement, onChapter: (chapter: number) => void,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const copy = sticky.querySelector<HTMLElement>(".cine-shot.s2")!;
-  let width = 0, height = 0, top = 0;
-  let cx = 0, cy = 0, artW = 0, artH = 0, size = 0;
-  let ox = 0, oy = 0, gapX = 0, gapY = 0;
+  const pages = Array.from(sticky.querySelectorAll<HTMLElement>(".cine-shot"));
+  const pigment = paperLight();
+  let quiet: Quiet[] = [];
+  let width = 0, height = 0, top = 0, size = 0;
   let frame = 0, last = 0, chapter = -1, pose = -1;
-  let dirty = true, compact = false, type: ReturnType<typeof cloverType>;
+  let dirty = true, stacked = false, type: ReturnType<typeof cloverType>;
   let print: ReturnType<typeof printType>;
   const poses: Target[][] = [];
   const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
@@ -85,109 +121,94 @@ export function mountManifestInk(
     height = canvas.clientHeight;
     if (!width || !height) return;
     top = parseFloat(getComputedStyle(sticky).top) || 0;
-    compact = window.matchMedia("(max-width:740px) and (min-height:491px)").matches;
-    // The apparatus is full bleed. Only the ordinary illustrations use a column.
-    cx = width * (compact ? .5 : .742);
-    // Leave a gutter between the letters and the heading on short, stacked screens.
-    const stackedHeight = clamp((height - 420) / 180);
-    cy = height * (compact ? lerp(.274, .313, stackedHeight) : .5);
-    artW = width * (compact ? .9 : .435);
-    artH = Math.min(height * (compact ? lerp(.28, .36, stackedHeight) : .69), artW * 1.15);
-    size = Math.min(artW, artH) * .95;
-    ox = width / 2;
-    oy = root.clientHeight / 2 - top;
-    gapX = copy.offsetWidth / 2;
-    gapY = copy.offsetHeight / 2;
-    // Keep short landscape viewports' controls clear without shifting the origin.
-    const copyY = Math.max(oy, Math.min(height * .52, gapY + 64));
-    sticky.style.setProperty("--reread-y", copyY + "px");
-    gapY += copyY - oy;
+    stacked = window.matchMedia("(max-width:740px) and (min-height:491px)").matches;
+    quiet = pages.map(el => ({
+      x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth / 2, h: el.offsetHeight / 2,
+    }));
+    size = Math.min(width * (stacked ? .58 : .37), height * (stacked ? .31 : .65));
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    type = cloverType(size);
+    type = cloverType(Math.max(stacked ? 190 : 260, size));
     type.marks = inColumns(type.marks);
-    print = printType(type.marks, type.font, ratio);
+    print = printType(type.marks, inkFont(Math.round(Math.min(18, Math.max(11, width / 65)))), ratio);
     poses.length = 0;
   };
 
   const target = (scene: number, mark: TypeMark, i: number): Target => {
     const n = type.marks.length, t = i / n;
-    const cols = Math.round(Math.sqrt(n * artW / artH));
-    const u = (i % cols + .5) / cols - .5;
-    const v = (Math.floor(i / cols) + .5) / Math.ceil(n / cols) - .5;
-    const fringe = smooth((.53 - Math.abs(u)) / .19) * smooth((.54 - Math.abs(v)) / .21);
-    const wash = .44 + .56 * fringe;
+    const { x: ox, y: oy, w, h } = quiet[scene];
+    const focusX = stacked ? width * .5 : width * (scene === 1 || scene === 4 || scene === 6 ? .267 : .73);
+    const focusY = stacked ? (oy - h + 50) * .5 : height * .50;
+    const scatter = mark.tone - .5;
+    const lane = i % 4;
+    const theta = turn * (Math.floor(i / 4) + lane * .21) / Math.ceil(n / 4);
     switch (scene) {
-      case 0: { // Lines of type rolling over a fold in the sheet.
-        const fold = .185 * Math.cos(5.9 * u + 1.35 + v * .37);
-        return {
-          x: cx + u * artW, y: cy + artH * (fold + .5 * v),
-          opacity: Math.floor(i / cols) % 2 ? wash : 0,
-        };
+      case 0: {
+        // Two loose, asymmetric ribbons reunite beyond the line of type.
+        const u = Math.floor(i / 8) / Math.ceil(n / 8);
+        const sign = i % 8 < 4 ? -1 : 1;
+        const arch = Math.sin(Math.PI * u);
+        const ripple = Math.sin(turn * (1.23 * u + lane * .024) - .7);
+        const lift = (h + 33) * arch + (lane - .6) * Math.min(22, height * .038);
+        return { x: width * (.01 + u * .98), y: oy + sign * lift + ripple * height * .090 + 10 * scatter,
+          opacity: (.48 + .5 * mark.tone) * (lane === 3 ? .58 : 1) };
       }
-      case 1: { // The missing lines leave the outline of four petals.
-        const hole = Math.hypot(Math.abs(artW * u) / size - .135, Math.abs(artH * v) / size - .135);
-        return { x: cx + u * artW, y: cy + v * artH, opacity: wash * smooth((hole - .10) / .055) };
+      case 1: {
+        // A thumbprint made of irregular, open loops.
+        // Weight the seven rings by circumference (2, 3, …, 8) to space the glyphs evenly.
+        const band = Math.min(6, Math.floor((Math.sqrt(9 + 280 * t) - 3) / 2));
+        const along = (35 * t - band * (band + 3) / 2) / (band + 2);
+        const a = turn * along * .89 + 1.3 + band * .15;
+        const r = (.105 + band * .066) * size * (1 + .047 * Math.sin(3 * a + .4 * band));
+        return { x: focusX + r * (.88 * Math.cos(a) - .18 * Math.sin(a)),
+          y: focusY + r * (.91 * Math.sin(a) + .15 * Math.cos(a)), opacity: .97 - .06 * band };
       }
-      case 2: { // Type and longer engraved strokes radiate from the viewport centre.
-        const rays = Math.min(compact ? 48 : 76, Math.floor(n / 3));
-        const index = Math.floor(t * rays * 3), ray = index % rays;
-        const rank = Math.floor(index / rays);
-        const angle = (ray + Math.sin(ray * 47) * .14) * 2 * Math.PI / rays;
+      case 2: {
+        // Alternating short and long marks around the reading space.
+        const rays = Math.min(stacked ? 46 : 76, Math.floor(n / 3));
+        const ray = i % rays, rank = Math.floor(i / rays);
+        const angle = (ray + Math.sin(ray * 47) * .15) * turn / rays;
         const dx = Math.cos(angle), dy = Math.sin(angle);
-        const safe = Math.min(height * .22, 86);
-        const edge = Math.min((ox - 14) / Math.abs(dx), ((dy > 0 ? height - oy : oy) - safe) / Math.abs(dy));
-        const start = (Math.abs(dx / (gapX + 22)) ** 3 + Math.abs(dy / (gapY + 22)) ** 3) ** (-1 / 3);
+        const edge = Math.min((ox - 8) / Math.abs(dx), (height * .5 - 38) / Math.abs(dy));
+        const start = Math.min((w + 19) / Math.abs(dx), (h + 19) / Math.abs(dy));
         const reach = Math.max(0, edge - start);
-        const shift = .19 + .37 * (.5 + .5 * Math.sin(ray * 13.37));
-        const span = Math.min(112, reach * (.22 + .18 * Math.cos(ray * 5.5) ** 2));
-        const base = start + reach * shift;
-        const r = rank === 0 ? base : rank === 1 ? base - 17 : base + span + 17;
-        const first = index !== Math.floor((i - 1) * rays * 3 / n);
-        const visible = first && r > start && r < edge && (rank !== 2 || ray % 2 === 1);
-        return {
-          x: ox + r * dx, y: oy + r * dy,
-          stroke: rank === 0 ? span : 0,
-          opacity: visible ? smooth(reach / 68) * (rank === 0 ? .76 : .96) : 0,
-        };
+        const span = Math.min(105, reach * (.22 + .2 * Math.cos(ray * 5.5) ** 2));
+        const base = start + reach * (.21 + .29 * (.5 + .5 * Math.sin(ray * 13.37)));
+        const r = rank === 0 ? base : rank === 1 ? base - 15 : base + span + 15;
+        return { x: ox + r * dx, y: oy + r * dy, stroke: rank === 0 ? span : 0,
+          opacity: rank < 3 && r > start && r < edge ? smooth(reach / 56) * (rank ? .97 : .74) : 0 };
       }
-      case 3: { // A small check held inside the typeset rings.
-        const ticks = Math.max(9, Math.round(size / 28));
-        if (i < ticks) {
-          const f = i / (ticks - 1);
-          return {
-            x: cx + size * (.28 * f - .14),
-            y: cy + size * (.093 - Math.abs(f - .36) * .33),
-            opacity: 1.15,
-          };
-        }
-        const ring = (i - ticks) % 3, r = .54 + ring * .215;
-        const count = Math.min(Math.floor((n - ticks) / 3), Math.round(artW * .16 * r));
-        const k = Math.floor((i - ticks) / 3);
-        const a = (k % count + .27 * ring) * Math.PI * 2 / count;
-        return {
-          x: cx + Math.cos(a) * artW * r * .47,
-          y: cy + Math.sin(a) * size * r * .32,
-          opacity: k < count ? .93 - ring * .16 + .1 * Math.sin(a * 2 + ring) : 0,
-        };
+      case 3: {
+        // Two intersecting orbits. Only the type follows their paths.
+        const dx = Math.cos(theta), dy = Math.sin(theta);
+        const r = .76 + lane * .073;
+        return { x: width * (.5 + .50 * r * dx),
+          y: height * (.5 + r * (.29 * dy + dx * (lane < 2 ? .165 : -.165))) + scatter * 6,
+          opacity: lane % 2 === 0 ? .9 : .5 };
       }
       case 4: {
-        const point = question[i % question.length];
-        const space = Math.min(artW / 25, artH / 17);
-        return {
-          x: cx + point.x * space, y: cy + point.y * space,
-          opacity: i < question.length ? (Math.abs(point.x) < 7 ? 1.1 : .68) : 0,
-        };
+        const pt = question[i % question.length];
+        const space = Math.min(width * (stacked ? .033 : .016), size / 16);
+        if (i < question.length) return { x: focusX + pt.x * space, y: focusY + pt.y * space,
+          opacity: Math.abs(pt.x) < 7 ? 1.19 : .81 };
+        const radius = 1 - .18 * mark.tone;
+        const x = ox + Math.cos(turn * t) * width * .36 * radius;
+        const y = oy + Math.sin(turn * t) * height * .39 * radius;
+        const clearance = Math.max(Math.abs(x - focusX) - space * 11, Math.abs(y - focusY) - space * 7);
+        return { x, y, opacity: (.22 + .15 * scatter) * smooth(clearance / 42) };
       }
       case 5: {
-        const ripple = .15 * Math.sin(u * 7 + v * .3);
-        return { x: cx + artW * u, y: cy + artH * (.73 * v + ripple), opacity: wash * (.78 + v * .35) };
+        // A four-lobed outline, laid around the title like a margin note.
+        const a = theta + .22;
+        const r = .82 + lane * .053 - .142 * Math.cos(4 * a) + scatter * .034;
+        return { x: ox + width * .485 * r * Math.cos(a),
+          y: oy + height * .418 * r * Math.sin(a), opacity: lane === 3 ? .39 : .85 };
       }
       default:
-        return { x: cx + mark.x * size, y: cy + mark.y * size,
-          opacity: 1 - .38 * smooth((Math.hypot(mark.x, mark.y) - .26) / .24) };
+        return { x: focusX + mark.x * size, y: focusY + mark.y * size,
+          opacity: 1 - .36 * smooth((Math.hypot(mark.x, mark.y) - .26) / .24) };
     }
   };
 
@@ -232,12 +253,21 @@ export function mountManifestInk(
     }
     still = held ? current : -1;
     const from = drawing(a), to = mix ? drawing(b) : from;
-    const burst = a === 2 ? 1 - mix : b === 2 ? mix : 0;
+    const { x: ox, y: oy } = quiet[2];
     const { page, offsets, cell, edge } = print;
     const radius = Math.min(142, Math.max(82, size * .37));
     const ease = 1 - Math.exp(-16 * dt);
     let moving = pose !== goal;
     ctx.clearRect(0, 0, width, height);
+    // Blend broad washes with the same progress as the dots. No separate
+    // time-based CSS fade to fall behind when the reader scrolls backwards.
+    const rw = Math.max(width * .50, height * .53), rh = height * .68;
+    for (let k = 0; k < pigment.length; k++) {
+      const x = width * lerp(washes[a][2 * k], washes[b][2 * k], mix);
+      const y = height * lerp(washes[a][2 * k + 1], washes[b][2 * k + 1], mix);
+      ctx.globalAlpha = paper * (k < 3 ? .24 : .21);
+      ctx.drawImage(pigment[k], x - rw, y - rh, rw * 2, rh * 2);
+    }
     for (let i = 0; i < type.marks.length; i++) {
       const mark = type.marks[i];
       const p = from[i], q = to[i];
@@ -250,8 +280,8 @@ export function mountManifestInk(
       let y = lerp(p.y, q.y, t) + (q.x - p.x) * bend;
       y += (1 - entry) * size * (.13 + .17 * mark.tone);
       if (exit < 1) {
-        x = lerp(cx, x, .78 + .22 * exit);
-        y = lerp(cy, y, .78 + .22 * exit);
+        x = lerp(width / 2, x, .78 + .22 * exit);
+        y = lerp(height / 2, y, .78 + .22 * exit);
       }
       if (brush.disturb(mark, x, y, radius, ease)) {
         moving = true;
@@ -261,15 +291,9 @@ export function mountManifestInk(
       y += mark.dy;
       const density = .52 + .345 * mark.tone;
       let opacity = lerp(p.opacity, q.opacity, t) * density * paper * (1 - .18 * lift);
-      if (burst > 0) {
-        // Clear the centre before the question arrives. Release the side column
-        // afterwards, with no abrupt change in the mask or colour at half-time.
-        const centre = Math.max(Math.abs(x - ox) - gapX, Math.abs(y - oy) - gapY);
-        const side = compact ? height * .52 - y : x - width * .49;
-        opacity *= lerp(1, smooth((centre + 5) / 23), smooth((burst - .16) / .28));
-        opacity *= lerp(smooth(side / 25), 1, smooth((burst - .53) / .29));
-        opacity *= smooth((Math.min(y, height - y) - 35) / 42);
-      }
+      opacity *= lerp(clearOf(x, y, quiet[a]), 1, smooth((mix - .54) / .32));
+      opacity *= lerp(1, clearOf(x, y, quiet[b]), smooth((mix - .11) / .32));
+      opacity *= smooth((Math.min(y, height - y) - 28) / 44);
       if (opacity < .01) continue;
       if (mark.dx || mark.dy) brush.catchLight(mark, x, y, opacity);
       const stroke = lerp(p.stroke || 0, q.stroke || 0, t);
@@ -297,12 +321,12 @@ export function mountManifestInk(
       }
     }
     ctx.globalAlpha = 1;
-    brush.expose(ctx, radius);
+    brush.expose(ctx, radius * 1.58);
     if (moving) schedule();
   };
   const observer = new ResizeObserver(() => { dirty = true; schedule(); });
   observer.observe(canvas);
-  observer.observe(copy);
+  for (const page of pages) observer.observe(page);
   root.addEventListener("scroll", schedule, { passive: true });
   schedule();
   return () => {

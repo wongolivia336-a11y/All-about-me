@@ -705,7 +705,7 @@ const englishSections: Partial<Record<HotspotId, Section>> = {
   marshall: { kicker: "Music", title: "In my headphones", body: "From the start of term in September until the wind picked up in November, it was almost all shoegaze. The night I saw The Jesus and Mary Chain, they skipped my favourite, “My Little Underground.”" },
   posters: { kicker: "Cinema", title: "On the wall", body: "In my story Blood Sun, an old TV changes channels. The static clears and there’s Yang-Yang from Yi Yi, talking to his grandmother." },
   domi: { kicker: "Domi", title: "Domi", body: "I’m Domi. I live with Olivia. Who do you want to hear about first, her or me?" },
-  sketchbook: { kicker: "Sketchbook", title: "Sketchbook", body: "The pages are still blank." },
+  sketchbook: { kicker: "Sketchbook", title: "Sketchbook", body: "Original portraits, blue-ink studies and project diagrams." },
   materials: { kicker: "Materials", title: "Six samples", body: "Aluminium, oak, plastic, wool, frosted glass and glazed ceramic. Under the same lamp, the edge of the aluminium glints. The wool seems to soak up the light." },
   whiteboard: { kicker: "Research", title: "On the whiteboard", body: "How many people can you name from a single letter home? Stand inside Zhenru Temple’s main hall and look up. Which roof are you looking at?" },
 };

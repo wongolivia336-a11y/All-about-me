@@ -8,6 +8,8 @@ type IndexReturn = {
   directory?: boolean;
   directoryIndex?: number;
   directoryOffset?: number;
+  directoryField?: string;
+  directoryFormat?: string;
   reader?: QuickReadPageId;
   readerTop?: number;
   world?: boolean;
@@ -29,12 +31,15 @@ export function captureIndexReturn(section: IndexSection, reader?: QuickReadPage
   const top = root.querySelector("#" + section)?.getBoundingClientRect().top;
   const navBottom = root.querySelector(".nav")?.getBoundingClientRect().bottom ?? 0;
   const content = root.querySelector(".v9-index-dialog[open] .v9-index-dialog__content");
+  const directory = content?.querySelector<HTMLElement>("[data-directory-field]");
   const button = document.activeElement?.closest("button");
   const row = content && button ? Array.from(content.querySelectorAll("button")).indexOf(button) : -1;
   return {
     section,
     offset: top === undefined ? undefined : top - navBottom,
     directory: Boolean(content),
+    directoryField: directory?.dataset.directoryField,
+    directoryFormat: directory?.dataset.directoryFormat,
     directoryIndex: row >= 0 ? row : undefined,
     directoryOffset: row >= 0 && button && content
       ? button.getBoundingClientRect().top - content.getBoundingClientRect().top

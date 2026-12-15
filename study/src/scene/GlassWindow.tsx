@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useCursor } from "@react-three/drei";
+import { Html, useCursor } from "@react-three/drei";
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { CanvasTexture, LinearFilter, type ShaderMaterial, Vector2 } from "three";
 import { useLanguage } from "../i18n";
 import { useGlass } from "../interaction/glass";
-import { Hotspot } from "../interaction/Hotspot";
-import { useFocusedRoom } from "../interaction/studyStore";
+import { useFocusedRoom, useRoomDirectory } from "../interaction/studyStore";
 import { LEFT_WALL_X, WINDOW_OPENING } from "./layout";
 import { makeGlassArt } from "./glassArt";
 
@@ -28,38 +27,55 @@ uniform sampler2D art;
 uniform sampler2D strokes;
 uniform float chapter;
 uniform float reveal;
+uniform float night;
+uniform float seconds;
 uniform vec2 light;
+
 float grain(vec2 p) {
   vec3 v = fract(p.xyx * vec3(.1031, .1030, .0973));
   v += dot(v, v.yzx + 33.33);
   return fract((v.x + v.y) * v.z);
 }
+
+// A bead refracts a little of the street outside. A second, sparse layer
+// of larger drops crawls down the glass along unevenly spaced tracks.
+vec3 bead(vec2 grid, float travel, float threshold) {
+  grid.y += travel * (.22 + .38 * grain(vec2(floor(grid.x), 7.)));
+  vec2 seed = floor(grid);
+  vec2 d = fract(grid) - .5 + (vec2(grain(seed + 4.), grain(seed + 3.)) - .5) * .54;
+  d.y *= .80;
+  float radius = .044 + .092 * grain(seed + 27.);
+  float alpha = (1. - smoothstep(radius - .025, radius, length(d))) * step(threshold, grain(seed));
+  return vec3(d / radius, alpha);
+}
+
 void main() {
   vec2 p = glassUV;
   float visibility = max(reveal, texture2D(strokes, p).r);
-  float mist = (1. - visibility) * (chapter > 1.5 ? .67 : chapter > .5 ? .93 : .86);
-  vec2 pixel = floor(p * vec2(665., 744.));
+  float mist = 1. - visibility;
+  bool letter = chapter > .5 && chapter < 1.5;
+  vec2 pixel = floor(p * vec2(750., 840.));
   vec2 rough = vec2(grain(pixel), grain(pixel + 7.)) - .5;
-  vec2 bend = rough * .024;
-  if (chapter > 1.5) bend.x += sin(p.x * 178.) * .025;
-  // Condensation beads catch the light on the upper left and refract the art.
-  vec2 grid = p * vec2(24., 27.);
-  vec2 seed = floor(grid);
-  vec2 d = fract(grid) - .5 + (vec2(grain(seed + 4.), grain(seed + 3.)) - .5) * .52;
-  d.y *= .75;
-  float radius = .04 + .105 * grain(seed + 27.);
-  float drop = (1. - smoothstep(radius - .032, radius, length(d))) * step(.62, grain(seed));
-  if (chapter > .5 && chapter < 1.5) drop *= .15;
-  float soft = mist * (1. - drop * .88);
-  vec2 sampleUV = p + bend * soft + d * drop * mist * .22;
-  vec3 color = textureLod(art, sampleUV, 5.36 * soft).rgb;
-  vec3 haze = chapter > 1.5 ? vec3(.21,.33,.46) : vec3(.56,.72,.88);
+  vec3 drop = bead(p * vec2(31., 34.72), 0., .66);
+  vec3 moving = bead(p * vec2(15., 16.8), seconds, .91);
+  if (moving.z > drop.z) drop = moving;
+  float lens = drop.z * (letter ? .16 : .93);
+  float soft = mist * (1. - lens);
+  vec2 sampleUV = p + rough * .010 * soft + drop.xy * lens * mist * .027;
+  vec2 footprint = fwidth(p) * vec2(textureSize(art, 0));
+  float distanceLod = log2(max(1., max(footprint.x, footprint.y)));
+  float lod = max(distanceLod, (letter ? 4.85 : 3.22) * soft);
+  vec3 color = textureLod(art, sampleUV, lod).rgb;
+  vec3 haze = chapter > 1.5 ? vec3(.15,.21,.29) : vec3(.62,.70,.73);
   vec2 delta = p - light;
-  float sheen = .24 * exp(-dot(delta,delta) * 7.);
-  color = mix(color, haze, soft * (.32 + sheen));
-  color += (.065 * rough.x + .23 * drop * clamp((d.y-d.x)/radius, 0., 1.)) * mist;
-  color += vec3(.68,.82,1.) * min(.14, fwidth(visibility) * 1.5) * mist;
-  gl_FragColor = vec4(color, 1.);
+  float sheen = .11 * exp(-dot(delta,delta) * 7.);
+  color = mix(color, haze, soft * (.11 + sheen + .08 * p.y));
+  // Keep a little sky in each bead, even where it refracts a shaded doorway.
+  float glint = smoothstep(.34, .93, drop.y - drop.x);
+  color += (.024 * rough.x + lens * (.033 + .23 * glint)) * mist;
+  color += vec3(.76,.85,1.) * min(.09, fwidth(visibility) * 1.3) * mist;
+  color *= mix(vec3(1.), vec3(.64,.73,.84), night);
+  gl_FragColor = vec4(max(color, vec3(0.)), 1.);
   #include <colorspace_fragment>
 }`;
 
@@ -92,28 +108,40 @@ function makeMask() {
 }
 
 type Stroke = { id: number; point: Vector2; start: number };
-function Glass({ scene, clear }: { scene: number; clear: boolean }) {
+export function GlassWindow({ isNight }: { isNight: boolean }) {
   const { language } = useLanguage();
+  const { focused, focus } = useFocusedRoom();
+  const { open } = useRoomDirectory();
+  const { scene, clear } = useGlass();
+  const near = focused === "window";
+  const overview = !focused && !open;
   const [hover, setHover] = useState(false);
-  useCursor(hover, "crosshair");
+  useCursor(hover && (near || overview), near ? "crosshair" : "pointer");
+
   const mask = useMemo(makeMask, []);
-  const art = useMemo(() => makeGlassArt(scene, language === "zh"), [scene, language]);
+  const art = useMemo(makeGlassArt, []);
   const uniforms = useMemo(() => ({
-    art: { value: art }, chapter: { value: scene }, strokes: { value: mask.texture },
-    reveal: { value: 0 }, light: { value: new Vector2(.25, .75) },
-  }), [art, scene, mask]);
+    art: { value: art.texture }, chapter: { value: 0 }, strokes: { value: mask.texture },
+    reveal: { value: 0 }, night: { value: 0 }, seconds: { value: 0 },
+    light: { value: new Vector2(.25, .75) },
+  }), [art, mask]);
   const material = useRef<ShaderMaterial>(null);
   const stroke = useRef<Stroke | null>(null);
   const touched = useRef(0);
   const lastFrame = useRef(0);
   const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)"), []);
-  useEffect(() => () => art.dispose(), [art]);
-  useEffect(() => () => mask.texture.dispose(), [mask]);
+  const chineseNote = scene === 1 && language === "zh";
+
+  useEffect(() => art.show(scene, chineseNote), [art, scene, chineseNote]);
+  useEffect(() => () => { art.texture.dispose(); mask.texture.dispose(); }, [art, mask]);
   useEffect(() => {
     stroke.current = null;
     touched.current = 0;
     mask.wash(1);
-  }, [clear, mask]);
+  }, [scene, clear, mask]);
+  useEffect(() => {
+    if (!near) stroke.current = null;
+  }, [near]);
 
   useEffect(() => {
     // R3F uses cancellation to clear hover without notifying individual meshes.
@@ -132,11 +160,15 @@ function Glass({ scene, clear }: { scene: number; clear: boolean }) {
     if (!material.current) return;
     const now = performance.now();
     // R3F copies scalar uniforms on mount. Update the live shader instance.
-    const visible = material.current.uniforms.reveal;
+    const live = material.current.uniforms;
+    live.chapter.value = scene;
+    live.night.value = isNight ? 1 : 0;
+    live.seconds.value = reduced.matches ? 0 : now * .001;
+    const visible = live.reveal;
     const target = clear ? 1 : 0;
     visible.value += (target - visible.value) * (reduced.matches ? 1 : 1 - Math.exp(-dt * 7));
-    if (clear || now - lastFrame.current < 40) return;
-    const step = now - lastFrame.current;
+    if (clear || !touched.current || now - lastFrame.current < 40) return;
+    const step = Math.min(100, now - lastFrame.current);
     lastFrame.current = now;
     const active = stroke.current;
     if (active && now - active.start > 200) {
@@ -152,6 +184,7 @@ function Glass({ scene, clear }: { scene: number; clear: boolean }) {
   });
 
   const start = (event: ThreeEvent<PointerEvent>) => {
+    if (!near) return;
     event.stopPropagation();
     if (!event.uv || clear || stroke.current || event.button !== 0) return;
     (event.target as Element).setPointerCapture(event.pointerId);
@@ -160,11 +193,16 @@ function Glass({ scene, clear }: { scene: number; clear: boolean }) {
     mask.wipe(event.uv, 21);
   };
   const move = (event: ThreeEvent<PointerEvent>) => {
+    if (!near && !overview) return;
     event.stopPropagation();
     // A captured event outside the pane carries the initial intersection.
     // Ignore it rather than drawing a line back to the start of the stroke.
     if (!event.uv || event.ray.distanceSqToPoint(event.point) > .000001) return;
     if (!reduced.matches) uniforms.light.value.copy(event.uv);
+    if (overview && !clear && !reduced.matches && event.pointerType === "mouse" && !event.buttons) {
+      mask.wipe(event.uv, 17);
+      touched.current = performance.now();
+    }
     const active = stroke.current;
     if (active?.id !== event.pointerId) return;
     const distance = active.point.distanceTo(event.uv);
@@ -181,29 +219,41 @@ function Glass({ scene, clear }: { scene: number; clear: boolean }) {
     stroke.current = null;
     (event.target as Element).releasePointerCapture(event.pointerId);
   };
+  // A single mounted pane owns both the view and its wipe history. The
+  // overview accepts a light pass of the pointer. A click brings it closer.
   return (
-    <mesh name="glass-aha" position={center} rotation={[0, Math.PI / 2, 0]}
-      onPointerOver={event => { event.stopPropagation(); setHover(event.pointerType !== "touch"); }}
-      onPointerOut={() => setHover(false)}
-      onPointerDown={start} onPointerMove={move} onPointerUp={stop}
-      onClick={event => event.stopPropagation()}>
-      <planeGeometry args={[width, height]} />
-      <shaderMaterial ref={material} uniforms={uniforms} vertexShader={vertex} fragmentShader={fragment} toneMapped={false} />
-    </mesh>
-  );
-}
-
-export function GlassWindow() {
-  const { focused } = useFocusedRoom();
-  const { scene, clear } = useGlass();
-  if (focused === "window") return <Glass key={scene} scene={scene} clear={clear} />;
-  if (focused) return null;
-  return (
-    <Hotspot id="window" labelAt={[center[0] + .08, center[1] + .46, center[2]]}>
-      <mesh position={center} rotation={[0, Math.PI / 2, 0]}>
+    <>
+      <mesh name="glass-aha" position={center} rotation={[0, Math.PI / 2, 0]}
+        onPointerOver={event => {
+          if (!near && !overview) return;
+          event.stopPropagation();
+          setHover(event.pointerType !== "touch");
+        }}
+        onPointerOut={() => setHover(false)}
+        onPointerDown={start} onPointerMove={move} onPointerUp={stop}
+        onClick={event => {
+          if (!near && !overview) return;
+          event.stopPropagation();
+          if (overview && event.delta < 5) focus("window");
+        }}>
         <planeGeometry args={[width, height]} />
-        <meshBasicMaterial colorWrite={false} depthWrite={false} />
+        <shaderMaterial ref={material} uniforms={uniforms} vertexShader={vertex} fragmentShader={fragment} toneMapped={false} />
       </mesh>
-    </Hotspot>
+      {overview && (
+        <Html center position={[center[0] + .08, bottom + .04, centerZ]} zIndexRange={[8, 7]}>
+          <button className="glass-invite" type="button" data-pointed={hover || undefined}
+            onClick={event => { event.stopPropagation(); focus("window"); }}
+            aria-label={language === "zh" ? "走近窗户，擦一擦玻璃" : "Come closer and wipe the window"}>
+            <span>
+              <svg viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M10 2C8 6 3 10 3 13.5a7 7 0 1 0 14 0C17 10 12 6 10 2Z" />
+                <path d="M6.4 13.5a3.7 3.7 0 0 0 3.4 3.6" />
+              </svg>
+              {language === "zh" ? "擦一擦" : "Wipe"}
+            </span>
+          </button>
+        </Html>
+      )}
+    </>
   );
 }
