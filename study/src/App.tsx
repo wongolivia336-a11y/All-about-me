@@ -491,6 +491,22 @@ export default function App() {
               </div>
               <div className="hud__actions">
                 <div className="hud__light">
+                  <button
+                    className="hud__btn hud__btn--icon"
+                    type="button"
+                    onClick={() => {
+                      tactileFeedback("press", tactileMuted);
+                      toggleLampPower();
+                    }}
+                    aria-label={lampPower ? copy.turnLampOff : copy.turnLampOn}
+                    aria-pressed={lampPower}
+                    title={lampPower ? copy.turnLampOff : copy.turnLampOn}
+                  >
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                      <path d="M9 16c0-2-2.5-2.7-2.5-6a5.5 5.5 0 1 1 11 0c0 3.3-2.5 4-2.5 6M9 17h6m-5 2.8h4m-3 2h2" />
+                      <path className="room-light-rays" d="M12 1v1M3.8 3.5 5 4.7M1.6 10h1.8M20.2 3.5 19 4.7M20.6 10h1.8" />
+                    </svg>
+                  </button>
                   <input
                     className="hud__brightness"
                     type="range"
@@ -506,19 +522,6 @@ export default function App() {
                       : lampPower ? " · on" : " · off")}
                   />
                 </div>
-                <button
-                  className="hud__btn hud__btn--icon"
-                  type="button"
-                  onClick={() => {
-                    tactileFeedback("press", tactileMuted);
-                    toggleLampPower();
-                  }}
-                  aria-label={lampPower ? copy.turnLampOff : copy.turnLampOn}
-                  aria-pressed={lampPower}
-                  title={lampPower ? copy.turnLampOff : copy.turnLampOn}
-                >
-                  <span aria-hidden="true">{lampPower ? "◉" : "○"}</span>
-                </button>
               </div>
             </header>
           )}

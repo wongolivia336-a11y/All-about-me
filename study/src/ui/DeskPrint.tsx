@@ -17,6 +17,8 @@ export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<H
   const key = useRef<SVGRectElement>(null);
   const clear = (event: PointerEvent<HTMLButtonElement>) => {
     delete event.currentTarget.dataset.peek;
+    event.currentTarget.style.removeProperty("--light-x");
+    event.currentTarget.style.removeProperty("--light-y");
     face.current?.style.removeProperty("transform");
   };
   const look = (event: PointerEvent<HTMLButtonElement>) => {
@@ -47,6 +49,8 @@ export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<H
     if (event.pointerType === "touch") return;
     const x = Math.round((event.clientX - bounds.left) / bounds.width * 6 - 2.6);
     const y = Math.round((event.clientY - bounds.top) / bounds.height * 4 - 1.4);
+    desk.style.setProperty("--light-x", (x * 5) + "px");
+    desk.style.setProperty("--light-y", (y * 5) + "px");
     const gaze = "translate(" + x * 2.6 + "px," + y * 2.1 + "px)";
     if (pixels.style.transform !== gaze) pixels.style.transform = gaze;
   };
@@ -55,8 +59,15 @@ export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<H
       onClick={enter} onPointerEnter={e => { if (e.pointerType !== "touch") prepare(); }}
       onPointerDown={look} onPointerMove={look} onPointerUp={event => { if (event.pointerType !== "mouse") clear(event); }}
       onPointerLeave={clear} onPointerCancel={clear} onFocus={prepare}>
+      <span className="desk-daylight" aria-hidden="true" />
       <svg viewBox="0 0 550 360" fill="none" aria-hidden="true">
         <defs>
+          <radialGradient id="desk-phosphor">
+            <stop stopColor="#fffde1" />
+            <stop offset=".53" stopColor="#fff5b5" stopOpacity=".88" />
+            <stop offset=".76" stopColor="#ffbc76" stopOpacity=".35" />
+            <stop offset="1" stopColor="#ff9772" stopOpacity="0" />
+          </radialGradient>
           <pattern id="desk-dot" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
             <circle cx="2" cy="2" r="1.18" fill="#363b34" />
           </pattern>
@@ -93,6 +104,7 @@ export function DeskPrint({ enter, prepare }: { enter: React.MouseEventHandler<H
           <path d="m173 80 123 13 1 81-124-15z" fill="url(#desk-dot)" stroke="none" />
           <g transform="matrix(1 .113 -.018 1 178 78)">
             <rect className="desk-print__glass" width="115" height="79" rx="12" fill="#35443c" />
+            <ellipse className="desk-print__bloom" cx="57" cy="39" rx="88" ry="66" stroke="none" fill="url(#desk-phosphor)" />
             <path d="M6 34Q5 8 13 8L45 7" stroke="#a8b397" strokeWidth="2" />
           </g>
           <path d="m236 208 63 8m-4-11 4 1" strokeWidth="5" />

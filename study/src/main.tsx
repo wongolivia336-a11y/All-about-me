@@ -8,6 +8,7 @@ import "./ui/IndexV9.css";
 import "./ui/Desk.css";
 import "./typography.css";
 import "./ui/IndexInk.css";
+import "./ui/Daylight.css";
 import { GlobalLoadingProvider } from "./ui/loading/LoadingManager";
 import { LanguageProvider } from "./i18n";
 

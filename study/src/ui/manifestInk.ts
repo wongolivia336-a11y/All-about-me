@@ -269,6 +269,7 @@ export function mountManifestInk(
         opacity *= smooth((Math.min(y, height - y) - 35) / 42);
       }
       if (opacity < .01) continue;
+      if (mark.dx || mark.dy) brush.catchLight(mark, x, y, opacity);
       const stroke = lerp(p.stroke || 0, q.stroke || 0, t);
       const line = smooth((stroke - 2) / 18);
       if (line > 0) {
@@ -294,6 +295,7 @@ export function mountManifestInk(
       }
     }
     ctx.globalAlpha = 1;
+    brush.expose(ctx, radius);
     if (moving) schedule();
   };
   const observer = new ResizeObserver(() => { dirty = true; schedule(); });

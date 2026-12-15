@@ -1,6 +1,7 @@
 import { useGLTF, useProgress } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { makeRoomBackdrop } from "./chiselArtDirection";
 import { useCompactRoom } from "../interaction/useCompactRoom";
 import { HOME_CAM } from "../data/hotspots";
 import { focus } from "../interaction/studyStore";
@@ -76,18 +77,19 @@ function SceneReady({ onReady }: { onReady?: () => void }) {
  */
 export default function RoomScene({ isNight, onReady, onAssetProgress, onFailure }: RoomSceneProps) {
   const compact = useCompactRoom();
+  const backdrop = useMemo(() => makeRoomBackdrop(isNight), [isNight]);
+  useEffect(() => () => backdrop.dispose(), [backdrop]);
 
   return (
     <Canvas
       shadows={sceneDebug.shadowsEnabled ? "variance" : false}
       // Avoid rendering four times as many pixels on dense phone screens.
-      // Desktop retains its original cap and the scene/lighting are unchanged.
       dpr={[1, compact ? 1.4 : 2]}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.04 }}
       camera={{ position: HOME_CAM, fov: 36, near: 0.05, far: 60 }}
       onPointerMissed={() => focus(null)}
     >
-      <color attach="background" args={[isNight ? "#31383b" : "#efeee9"]} />
+      <primitive attach="background" object={backdrop} />
       <Room isNight={isNight}><SceneReady onReady={onReady} /></Room>
       <SceneAssetProgress onAssetProgress={onAssetProgress} onFailure={onFailure} />
     </Canvas>

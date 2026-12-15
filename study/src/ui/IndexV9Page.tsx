@@ -1,4 +1,5 @@
 import { currentIndexReturn } from "./useIndexReturn";
+import { AboutLinks } from "./AboutLinks";
 import { JournalShelf } from "./JournalNote";
 import { useChapterInk } from "./useChapterInk";
 import { BrushStamp, InkLine, InkMark, StudioDoor } from "./IndexInk";
@@ -702,10 +703,11 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
       <canvas ref={windRef} id="wind-light" aria-hidden="true" />
       <div className="clover-touch-hint" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M15 4 5 14m0-7v7h7" /></svg>{language === "zh" ? "转一转，选一片" : "spin & pick"}</div>
       <div ref={stageRef} className="clover-stage" tabIndex={0} role="group" aria-label={language === "zh" ? "四叶草，滚轮或方向键旋转，回车固定或取消固定，Esc 取消固定" : "Four Hearts. Scroll or use arrow keys to turn. Enter pins or unpins, Escape unpins"} data-cursor="clover">
+        <span className="clover-light" aria-hidden="true" />
         <span className="beam" aria-hidden="true" />
         <svg className="hero-clover clover-svg" viewBox="-110 -110 220 220" role="img" aria-label="Four Hearts">
           <defs>
-            {PETAL.map((color, index) => <linearGradient key={index} id={`leaf${index}`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={color} /><stop offset="1" stopColor={color} stopOpacity=".72" /></linearGradient>)}
+            {PETAL.map((color, index) => <linearGradient key={index} id={`leaf${index}`} x1="0" x2="1" y1="0" y2="1"><stop stopColor={color} /><stop offset=".55" stopColor={color} stopOpacity=".88" /><stop offset="1" stopColor="#fff4ca" stopOpacity=".78" /></linearGradient>)}
             <pattern id={`v9-leaf-dots-${textureId}`} width="2.7" height="2.7" patternUnits="userSpaceOnUse"><circle cx=".7" cy=".8" r=".43" fill="#344134" opacity=".14" /><circle cx="2" cy="2.2" r=".35" fill="#fff" opacity=".6" /></pattern>
           </defs>
           <g ref={rotorRef} id="rotor">
@@ -794,7 +796,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(draw); };
     let needsClear = true;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; settled: null | { at: number; target: 0 | 1 }; ready: boolean };
+    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; textureWidth: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; settled: null | { at: number; target: 0 | 1 }; ready: boolean };
     const makeCanvas = () => document.createElement("canvas");
     const stickerObjects: Prepared[] = [];
     // The opening screen needs only the printed face and its paper edge. Bake
@@ -810,16 +812,22 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       pen.fillRect(0, 0, target.width, target.height);
       return target;
     };
+    // Size the print and the peel textures from the same continuous scale.
+    const printWidth = (spec: StickerSpec) => {
+      const scale = CLAMP(.54 + sw / 1550, .76, 1.19);
+      if (spec.zone === "cine" || spec.zone === "cineLow") return spec.size * scale * .82;
+      if (spec.name === "hand") return Math.min(128, sw * .21, spec.size * scale * 1.08);
+      return spec.size * scale;
+    };
     const prepare = (object: Prepared) => {
       const image = object.image, back = object.backImage;
       if (!image.complete || !image.naturalWidth || (!reducedMotion.matches && (!back.complete || !back.naturalWidth)) || object.ready) return;
       // Allocate the set of peel textures at the largest useful displayed size.
-      const printed = object.size * (sw < 600 ? .55 : sw < 1050 ? .78 : 1)
-        * (object.zone === "cine" || object.zone === "cineLow" ? .65 : 1);
+      const printed = printWidth(object);
       const w = Math.min(image.naturalWidth, Math.ceil(printed * Math.max(1.45, dpr)));
       const h = Math.round(w * image.naturalHeight / image.naturalWidth), angle = object.dir * .39, ca = Math.cos(angle), sa = Math.sin(angle);
       const tw = Math.ceil(w * ca + h * Math.abs(sa)) + 4, th = Math.ceil(h * ca + w * Math.abs(sa)) + 4;
-      object.nativeW = w; object.nativeH = h; object.angle = angle; object.tw = tw; object.th = th;
+      object.textureWidth = w; object.angle = angle; object.tw = tw; object.th = th;
       const orient = (source: HTMLImageElement) => { const target = makeCanvas(); target.width = tw; target.height = th; const c = target.getContext("2d")!; c.translate(tw / 2, th / 2); c.rotate(angle); c.drawImage(source, -w / 2, -h / 2, w, h); return target; };
       object.front = orient(image); object.edge = tint(object.front, "rgba(133,119,95,.70)");
       if (!reducedMotion.matches) {
@@ -834,15 +842,17 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       const anchor = root.querySelector<HTMLElement>(spec.selector);
       if (!anchor) continue;
       const image = new Image(), backImage = new Image();
-      const object: Prepared = { ...spec, anchor, image, backImage, nativeW: 0, nativeH: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, peel: 0, settled: null, ready: false };
-      image.onload = () => { object.nativeW = image.naturalWidth; object.nativeH = image.naturalHeight; schedule(); };
+      const object: Prepared = { ...spec, anchor, image, backImage, textureWidth: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, peel: 0, settled: null, ready: false };
+      // A cached image can be complete before load fires. Never overwrite
+      // the baked width with its natural width after the first paint.
+      image.onload = schedule;
       backImage.onload = schedule;
       image.src = `/visuals/four-hearts-v9/${spec.name}.png`;
       backImage.src = `/visuals/four-hearts-v9/${spec.name}-back.png`;
       stickerObjects.push(object);
     }
     const resize = () => {
-      const nextWidth = window.innerWidth, nextHeight = window.innerHeight, nextDpr = Math.min(2, window.devicePixelRatio || 1);
+      const nextWidth = window.innerWidth, nextHeight = window.innerHeight, nextDpr = CLAMP(window.devicePixelRatio || 1, 1, 2);
       if (sw === nextWidth && sh === nextHeight && dpr === nextDpr && canvas.width) return;
       if (nextWidth !== sw || nextDpr !== dpr) for (const sticker of stickerObjects) sticker.ready = false;
       needsClear = true;
@@ -868,38 +878,69 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       if (hitsSticker()) schedule();
       px = py = -100;
     };
-    const anchorRects = new Map<HTMLElement, { rect: DOMRect; headingRect?: DOMRect }>();
+    const anchorRects = new Map<HTMLElement, {
+      rect: DOMRect; headingRect?: DOMRect; action?: DOMRect; pager?: DOMRect;
+    }>();
     const stickerAnchor = (object: Prepared) => {
       let cached = anchorRects.get(object.anchor);
       if (!cached) {
         const heading = object.anchor.querySelector<HTMLElement>(".section-heading");
-        cached = { rect: object.anchor.getBoundingClientRect(), headingRect: heading?.getBoundingClientRect() };
+        cached = {
+          rect: object.anchor.getBoundingClientRect(), headingRect: heading?.getBoundingClientRect(),
+          action: heading?.querySelector(".v9-section-action")?.getBoundingClientRect(),
+          pager: object.anchor.querySelector(".reel-handle")?.getBoundingClientRect(),
+        };
         anchorRects.set(object.anchor, cached);
       }
-      const { rect, headingRect } = cached;
-      const scale = sw < 600 ? .55 : sw < 1050 ? .78 : 1;
-      let width = object.size * scale, height = object.nativeW ? width * object.nativeH / object.nativeW : width;
-      let x = rect.left + rect.width * object.x, y = 0;
-      if (object.zone === "heroBottom") { y = rect.bottom - (sw < 600 ? 32 : ({ hearts: 108, whatif: 75, bubble: 139 } as Record<string, number>)[object.name] || 88); if (sw < 600) x = rect.left + rect.width * (object.name === "hearts" ? .12 : object.name === "whatif" ? .32 : .85); }
-      else if (object.zone === "heroTop") { y = rect.top + (sw < 1050 ? 120 : 100); if (sw < 600) return null; }
-      else if (object.zone === "heading") { y = (headingRect?.top ?? rect.top + 45) + (headingRect?.height ?? 45) * .5; if (sw < 600) { x = rect.right - width * .5 - 3; width *= .85; height *= .85; if (object.name === "hand") return null; } }
-      else if (object.zone === "bottom") { y = rect.bottom - (sw < 600 ? 17 : 38); if (sw < 600) return null; }
-      else {
+      const { rect, headingRect, action, pager } = cached;
+      let width = printWidth(object);
+      const aspect = object.image.naturalWidth ? object.image.naturalHeight / object.image.naturalWidth : 1;
+      let x = rect.left + rect.width * object.x, y: number;
+      if (object.zone === "heroBottom") {
+        // The clover stacks under the paragraph on narrow screens.
+        const row = sw < 850;
+        const inset = row ? (object.name === "bubble" ? 97 : 46) : object.name === "bubble" ? 110 : object.name === "hearts" ? 90 : 65;
+        y = rect.bottom - inset;
+        if (row) {
+          x = rect.left + rect.width * (object.name === "hearts" ? .16 : object.name === "whatif" ? .49 : .84);
+          width = Math.min(width, rect.width * .27, 103 / aspect);
+        }
+      } else if (object.zone === "heroTop") {
+        if (sw < 600) return null;
+        y = rect.top + (sw < 850 ? 104 : 75);
+        if (sw < 850) width = Math.min(width, (rect.width - 460) * .78);
+      } else if (object.zone === "heading") {
+        y = (headingRect?.top ?? rect.top + 45) + (headingRect?.height ?? 45) * .5;
+        // Measure the translated heading and controls, including when the reel
+        // changes to dots. A narrow title row must never lose its hit targets.
+        const left = (action?.right ?? rect.left) + 9;
+        const right = (pager?.width ? pager.left : rect.right) - 6;
+        width = Math.min(width, (right - left) / 1.12);
+        if (width < 46) return null;
+        x = CLAMP(x, left + width * .56, right - width * .56);
+        if (object.name === "cat") y -= width * aspect * .53 + 32;
+      } else if (object.zone === "bottom") {
+        if (sw < 600) return null;
+        // On mobile the two index links are flush left.
+        if (object.name === "lens" && !pager?.width) x = rect.right - width * .72;
+        y = rect.bottom - 38;
+      } else {
         if (sw < 850) return null;
         y = rect.top + rect.height * ({ bloom: .12, impossible: .47, pixelheart: .73 }[object.name] ?? .6);
         x = rect.left + rect.width * (object.name === "bloom" ? .55 : .93);
-        width *= .65; height *= .65;
       }
-      // The journal pager now occupies the right edge of its heading.
-      if (object.name === "cat") y -= height * .65 + 34;
-      x = Math.max(width * .55 + 7, Math.min(sw - width * .55 - 7, x));
+      const height = width * aspect;
+      x = CLAMP(x, width * .55 + 7, sw - width * .55 - 7);
       return { x, y, width, height };
     };
     const drawBent = (object: Prepared, x: number, y: number, width: number, rotation: number, curl: number, side: number, alpha: number, flight: number) => {
       if (!object.front || !object.edge) return;
-      const c = ctx, scale = width / object.nativeW, tw = object.tw * scale, th = object.th * scale;
+      const c = ctx, scale = width / object.textureWidth, tw = object.tw * scale, th = object.th * scale;
       needsClear = true;
       c.save(); c.globalAlpha = alpha; c.translate(x, y); c.rotate(rotation * Math.PI / 180);
+      // Scale the final composite, keeping the peel texture at a stable resolution.
+      const travelScale = LERP(1, 32 / width, flight);
+      c.scale(travelScale, travelScale);
       if (curl < .006) {
         c.save(); c.rotate(-object.angle); c.shadowColor = "rgba(54,43,27,.16)"; c.shadowBlur = 2.1; c.shadowOffsetY = 1.6;
         c.drawImage(object.edge, -tw / 2, -th / 2 + .65, tw, th); c.shadowColor = "transparent"; c.drawImage(object.front, -tw / 2, -th / 2, tw, th); c.restore(); c.restore(); return;
@@ -955,9 +996,9 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         visibleSlots.push(object);
         const { x, y, width, height } = anchor;
         const anchorScrollY = y - rootBounds.top + rootScroll;
-        const scrollLine = rootScroll + rootHeight * .57;
+        const scrollLine = rootScroll + rootHeight * .44;
         const sequenceOffset = object.order * Math.max(24, Math.min(58, rootHeight * .07));
-        const peelProgress = SAT((scrollLine - anchorScrollY - sequenceOffset) / (rootHeight * .40));
+        const peelProgress = SAT((scrollLine - anchorScrollY - sequenceOffset) / (rootHeight * .32));
         // The top sticker must be completely restored at scrollTop 0, even on short viewports.
         const heroTopProgress = SAT((rootScroll - Math.max(0, anchorScrollY - rootHeight * .18)) / (rootHeight * .32));
         const scrollProgress = object.zone === "heroTop" ? heroTopProgress : peelProgress;
@@ -998,7 +1039,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         if (t < .34) hitAreas.push({ x, y, halfW: width * .54, halfH: height * .55 });
         const localX = px - x, localY = py - y;
         const near = !reducedMotion.matches && time - lastScrollAt > 180 && t < .34 && Math.abs(localX) < width * .54 && Math.abs(localY) < height * .55;
-        const hoverGoal = near ? .43 + .34 * (1 - Math.min(1, Math.abs(localY + height * .45) / height)) : 0;
+        const hoverGoal = near ? .21 + .19 * (1 - Math.min(1, Math.abs(localY + height * .45) / height)) : 0;
         object.hover += (hoverGoal - object.hover) * (1 - Math.exp(-12 * dt));
         if (Math.abs(object.hover - hoverGoal) < .004) object.hover = hoverGoal;
         else needsAnimation = true;
@@ -1692,13 +1733,13 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       <section id="about" className="wrap hero">
         <div className="hero-copy">
           <h2>{language === "zh" ? "如果慢半拍呢？" : "Half a beat later?"}</h2>
-          <p className="intro">
+          <AboutLinks projects={projects} articles={journalList}>
             {language === "zh" ? (
               <>要是 KNOCK KNOCK 的灯晚半拍亮起来，会不会更像在听？有些问题，得做成一件<a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗︎</a>，亲手试试才知道。另一些，我写进了<a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗︎</a>。代码在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>。</>
             ) : (
               <>If KNOCK KNOCK lit up half a beat later, would it feel more like it was listening? Some questions turn into <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗︎</a> because I need to try them out. Others end up in my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗︎</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>.</>
             )}
-          </p>
+          </AboutLinks>
           <div className="hero-contact"><ContactLinks compact /></div>
         </div>
         <CloverLab explore={exploreRef} active={active} featuredEntries={featuredEntries} articles={articles} onNavigate={onNavigate} />

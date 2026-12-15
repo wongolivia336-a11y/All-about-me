@@ -10,6 +10,7 @@ import { hotspotText, useLanguage } from "../i18n";
 import { setRoomDirectoryOpen, useFocusedRoom, useRoomDirectory } from "../interaction/studyStore";
 import { useRoomDialog } from "./useRoomDialog";
 import "./RoomNavigator.css";
+import "./RoomControls.css";
 
 // The lamp already has dedicated, accessible controls in the Room HUD.
 // Keep the window as the last, full-width item.

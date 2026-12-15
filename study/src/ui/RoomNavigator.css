@@ -7,24 +7,7 @@
   font-family: var(--font-sans, system-ui, sans-serif);
 }
 
-.room-guide__trigger {
-  position: absolute;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  left: max(16px, env(safe-area-inset-left));
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid rgb(92 105 94 / 24%);
-  border-radius: 10px;
-  background: rgb(250 249 244 / 92%);
-  color: #334039;
-  box-shadow: 0 3px 12px rgb(35 43 37 / 8%);
-  font: 500 12px/1 var(--font-sans, system-ui, sans-serif);
-  cursor: pointer;
-  pointer-events: auto;
-}
+.room-guide__trigger { gap: 9px; }
 .room-guide[data-focused="true"] .room-guide__trigger { visibility: hidden; pointer-events: none; }
 .room-guide__mark { display: block; width: 18px; height: 18px; fill: #879980; }
 
@@ -189,7 +172,6 @@
   .room-guide__hint { padding-inline: 8px; }
   .room-guide__objects .room-guide__name { font-size: 11px; }
 }
-.app--evening .room-guide__trigger { border-color: rgb(255 255 255 / 22%); background: rgb(40 45 43 / 91%); color: #f4f3ed; }
 @keyframes room-guide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-height: 500px) and (pointer: coarse) {
   .room-guide__sheet { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
@@ -352,10 +334,8 @@
 .room-guide__arrow,
 .mac-files__list [data-mac-file] span:last-child { color: var(--room-arrow, #6c7769); }
 .app--evening .room-guide__trigger { --room-arrow: #e4e6da; }
-.app--evening .room-reveal-surface .room-exit { background: #282d2be8; color: #f4f3ed; border-color: #ffffff38; }
 
-.room-reveal-surface :is(.room-guide button, .room-exit, .mac-invitation, .hud__btn--icon):focus-visible,
-.room-reveal-surface .hud__light:has(:focus-visible) {
+.room-reveal-surface :is(.room-guide button, .mac-invitation):focus-visible {
   outline: 2px solid #48644c;
   outline-offset: 2px;
   box-shadow: 0 0 0 5px #fffef2;
@@ -375,11 +355,8 @@
     --room-reach: 3px;
     --room-arrow: currentColor;
   }
-  .room-guide__trigger:hover { background: #fff; }
-  .app--evening .room-guide__trigger:hover { background: #393f3b; }
   .room-guide__trigger:hover .room-guide__mark path { fill: var(--petal); }
   .room-reveal-surface .mac-files__list header > button:hover { background: #d9b2b64f; }
-  .room-reveal-surface .hud__btn--icon:hover { box-shadow: 0 0 0 5px #e8d29e40, 0 0 18px #e8d29e55; }
 }
 .room-reveal-surface .mac-files__list header > button {
   transition: background-color 160ms ease;

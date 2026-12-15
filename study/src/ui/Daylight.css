@@ -1,0 +1,272 @@
+/* Printed shapes keep their ink edge. Only the light behind them diffuses. */
+:root {
+  --fh-grain: url("./lightGrain.svg");
+  --fh-glass: inset 0 1px 1px #ffffffed, 0 2px 4px #7b594313, 0 7px 18px #a9633812;
+}
+
+.archive--v9 .v9-page {
+  --desk-ink: #292820;
+  --desk-pen: #a64e3d;
+  background-color: #fffdf8;
+}
+.archive--v9 .v9-page .nav {
+  background: #fffdf8 !important;
+  border-bottom-color: #60402313;
+}
+.archive--v9 .desk-intro { isolation: isolate; }
+.archive--v9 .desk-type { position: relative; z-index: 1; }
+.archive--v9 .desk-print { isolation: isolate; }
+/* Soft light from the monitor falls across the desk. Fade the perimeter
+   before the section margin so the light never gets a rectangular edge. */
+.desk-daylight {
+  position: absolute;
+  z-index: -1;
+  inset: -23% -22% -20% -22%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 43% 4% at 51% 74%, #fffef6ed, #fff8d557 48%, transparent),
+    radial-gradient(ellipse 29% 15% at 56% 76%, #b0c5e68a, transparent),
+    radial-gradient(ellipse 26% 32% at 74% 43%, #ffe09fc7, transparent),
+    radial-gradient(ellipse 23% 34% at 31% 53%, #ffb69b9e, transparent),
+    radial-gradient(ellipse 47% 41% at 52% 46%, #ffebad, #fff2d580 66%, transparent);
+  mask-image: radial-gradient(ellipse closest-side, #000 60%, transparent);
+}
+.desk-daylight::before, .desk-daylight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.desk-daylight::before {
+  background:
+    radial-gradient(circle at 32% 53%, #fffef5 0%, #fffcde91 12%, #ffde964a 19%, #fffef395 20.4%, transparent 21.4%),
+    radial-gradient(circle at 66% 46%, #fffef8 0%, #ffdab066 20%, #f5af9670 24%, transparent 26%),
+    radial-gradient(circle at 78% 56%, #d2e7ed9c 3%, #b9ccea75 12%, transparent 17%);
+  opacity: .75;
+  transform: translate(var(--light-x,0),var(--light-y,0));
+  transition: transform .85s cubic-bezier(.18,.72,.22,1), opacity .55s;
+}
+.desk-daylight::after, .room-wait__art::after {
+  background: var(--fh-grain);
+  opacity: .085;
+  mix-blend-mode: multiply;
+}
+.archive--v9 .desk-print:is(:hover,:focus-visible) .desk-daylight::before { opacity: 1; }
+.desk-print__glass { transition: fill .42s ease; }
+.desk-print__bloom {
+  opacity: 0;
+  transition: opacity .55s ease-out;
+  pointer-events: none;
+}
+.desk-print:is(:hover,:focus-visible,[data-peek]) .desk-print__bloom,
+.nav:has(.nav-room:is(:hover,:focus-visible)) + .desk-intro .desk-print__bloom { opacity: .95; }
+
+/* Wash behind illustrations, kept separate from the magnified print. */
+.archive--v9 .desk-works .work-plane { isolation: isolate; }
+.archive--v9 .desk-works .work-plane::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: -6% 0;
+  background:
+    radial-gradient(ellipse closest-side at 45% 52%, #ffeda8ad, transparent),
+    radial-gradient(ellipse closest-side at 58% 50%, color-mix(in srgb,var(--work-ink) 33%,transparent), transparent);
+  opacity: .23;
+  transform: scale(.88);
+  transition: opacity .45s, transform .55s ease;
+}
+.archive--v9 .desk-works .work:is(:hover,:focus-within) .work-plane::before {
+  opacity: .95;
+  transform: none;
+}
+.archive--v9 .section-heading .v9-section-action,
+.archive--v9 .desk-works .round {
+  box-shadow: var(--fh-glass);
+}
+.archive--v9 .v9-section-action:is(:hover,:focus-visible) {
+  box-shadow: var(--fh-glass), 0 2px 24px color-mix(in srgb, var(--section-ink) 42%, transparent);
+}
+
+@media (max-width: 386px) {
+  /* Leave room for both the English heading and the hand on a narrow rail. */
+  .archive--v9 #works.desk-works .section-heading h2:lang(en) {
+    font-size: clamp(21px, 6.7vw, 26px);
+  }
+}
+
+/* The clover borrows the pigment of its active leaf. */
+.clover-light {
+  position: absolute;
+  inset: -26%;
+  z-index: -2;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side at 40% 38%, #fffff4 2%, #ffdc9a8a 44%, transparent),
+    radial-gradient(closest-side at 67% 46%, #ffb0a8a1, transparent),
+    radial-gradient(closest-side at 38% 67%, #a6c8f093, transparent),
+    radial-gradient(closest-side, #fff8df, transparent);
+  mask-image: radial-gradient(closest-side, black 42%, transparent);
+}
+.clover-light::before,.clover-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.clover-light::before {
+  background: radial-gradient(closest-side at 65% 54%, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity .65s;
+}
+.clover-light::after { background: var(--fh-grain); opacity: .10; mix-blend-mode: multiply; }
+.is-preview .clover-light::before { opacity: .7; }
+.archive--v9 #about .hero-clover .petal-text { fill: #34362f; }
+.archive--v9 #about .hero-clover [data-leaf] { stroke: #fffcf1c4; stroke-width: .75; }
+.archive--v9 #about .hero-clover [data-leaf].active {
+  stroke: #fffef3;
+  stroke-dasharray: none;
+  stroke-width: 1.7;
+  filter: drop-shadow(0 0 5px #ffebad) drop-shadow(0 2px 5px #b7735533);
+}
+
+/* Warmth on the paper follows its existing unfolding progress. */
+.archive--v9 #journal .note-letter::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 81% at 100% 0, #fff4c6a8, #ffcc9759 58%, transparent);
+  opacity: calc(.2 + .8 * var(--cut));
+  mix-blend-mode: soft-light;
+}
+.archive--v9 #experience .fh-lanyard-index {
+  background:
+    radial-gradient(ellipse 190px 48% at 45% 48%, #ffe6bc68, transparent),
+    radial-gradient(ellipse 190px 54% at 56% 56%, #c7d2f156, transparent);
+}
+.archive--v9 #education .paper-folder::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: -12% -5% 0;
+  opacity: .32;
+  background: radial-gradient(closest-side at 56% 34%, #ffd68ca8, transparent);
+}
+.archive--v9 #education button:is(:hover,:focus-visible) .paper-folder::before { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .archive--v9 #education .paper-folder::before { transition: opacity .45s; }
+}
+
+/* The pocket is also a light source, an opal button in four inks. */
+.v9-sticker-pocket[data-position=right] {
+  width: min(462px,calc(100vw - 36px));
+}
+.v9-sticker-pocket[data-position=right] .v9-sticker-pocket__tray {
+  background:
+    radial-gradient(ellipse at 100% 110%, #ffddb099, transparent 55%),
+    radial-gradient(ellipse at 0 0, #edf0fc94, transparent 60%), #fffdf8f2;
+  backdrop-filter: blur(14px);
+  border: 1px solid #bc956b33;
+  border-radius: 20px;
+  box-shadow: 0 14px 38px #61442218, inset 0 1px 2px #fff;
+  max-height: min(67svh,430px,calc(100svh - 108px));
+  padding: 12px 17px 16px;
+}
+.v9-sticker-pocket .v9-sticker-pocket__heading-copy strong { font-size: 14px; color: #393a2e; }
+.v9-sticker-pocket .v9-sticker-pocket__heading-copy small { font-size: 12px; color: #656356; }
+.v9-sticker-pocket .v9-sticker-pocket__items { gap: 7px; padding: 8px 0; }
+.v9-sticker-pocket .v9-sticker-pocket__item { padding: 0; }
+.v9-sticker-pocket .unprinted { opacity: .25; filter: brightness(.5) sepia(.4); }
+@media (max-width: 680px) {
+  .v9-sticker-pocket .unprinted,.v9-sticker-pocket .v9-sticker-pocket__item {
+    width: 100%;
+    max-width: 88px;
+    max-height: none;
+    height: auto;
+  }
+  .v9-sticker-pocket .v9-sticker-pocket__items { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (max-width: 380px) {
+  .v9-sticker-pocket .v9-sticker-pocket__items { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+.v9-sticker-pocket[data-expanded] .v9-sticker-pocket__toggle { width: 182px; }
+.v9-sticker-pocket .v9-sticker-pocket__count { padding-right: 61px; font-size: 11px; }
+.v9-sticker-pocket[data-wall-open] .v9-sticker-pocket__mark { transform: rotate(180deg); }
+.v9-sticker-pocket .v9-sticker-pocket__mark {
+  background:
+    radial-gradient(circle at 31% 15%, #fffdf0a1, transparent 36%),
+    radial-gradient(circle at 72% 72%, #94afd2, transparent 52%),
+    radial-gradient(circle at 27% 80%, #a2ad85, transparent 57%),
+    radial-gradient(circle at 74% 27%, #e5a6a0, transparent 53%), #efcb7d;
+  border-radius: 50%;
+  box-shadow: inset 0 0 4px 1px #fff8ebaa, 0 3px 10px #82593c24, 0 0 18px #ffd98b55;
+}
+
+/* The seven-page field uses the same pigments as the desk. Its own
+   drawing coordinates set the centre, including the full-width burst. */
+.archive--v9 #manifesto .manifest-sticky::before,
+.archive--v9 #manifesto .manifest-sticky::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.archive--v9 #manifesto .manifest-sticky::before {
+  background:
+    radial-gradient(ellipse 24% 35% at 68% 44%, #ffefb494, transparent),
+    radial-gradient(ellipse 19% 26% at 83% 60%, #ffb59962, transparent),
+    radial-gradient(ellipse 20% 32% at 67% 67%, #a9cbec70, transparent);
+  transition: opacity .7s;
+}
+.archive--v9 #manifesto .manifest-sticky::after {
+  background: radial-gradient(ellipse closest-side at 50% var(--reread-y,50%),
+      transparent 23%, #fff3bc50 50%, #ffceac65 68%, #d0c1ea40 81%, transparent);
+  opacity: 0;
+  transition: opacity .65s;
+}
+.archive--v9 #manifesto .manifest-sticky[data-shot="2"]::before { opacity: .15; }
+.archive--v9 #manifesto .manifest-sticky[data-shot="2"]::after { opacity: 1; }
+.archive--v9 #manifesto .manifest-sticky[data-shot="6"]::before { opacity: .75; }
+.archive--v9 #manifesto.reduced .manifest-sticky::before { display: none; }
+.archive--v9 #closing .footer-main { position: relative; isolation: isolate; }
+.archive--v9 #closing .footer-main::before {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  inset: 0 -8%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 15% 50% at 88% 42%, #ffdec7a6, transparent),
+    radial-gradient(ellipse 19% 39% at 83% 56%, #b6caed63, transparent);
+}
+.room-wait__art::before,.room-wait__art::after,
+.speech-loader__artwork::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: -25%;
+  mask-image: radial-gradient(closest-side, #000 46%, transparent);
+}
+.room-wait__art::before, .speech-loader__artwork::before {
+  background:
+    radial-gradient(closest-side at 55% 64%, #fffbea89, transparent),
+    radial-gradient(closest-side at 64% 52%, #ffb9a387, transparent),
+    radial-gradient(closest-side at 45% 34%, #ffe39ca3, transparent),
+    radial-gradient(closest-side at 31% 68%, #adcaeb85, transparent);
+}
+.speech-loader__artwork::before {
+  inset: 50% auto auto 50%;
+  width: min(85vw,84vh);
+  aspect-ratio: 1;
+  transform: translate(-50%,-50%);
+}
+@media (max-width:740px) and (min-height:491px) {
+  .archive--v9 #manifesto .manifest-sticky::before { inset: 0 -20% 37% -109%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .desk-daylight::before,.desk-print__bloom,.clover-light::before,
+  .archive--v9 .desk-works .work-plane::before { transition: none; }
+}

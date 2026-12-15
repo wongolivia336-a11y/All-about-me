@@ -1,0 +1,183 @@
+/* The exit lives outside the HUD, so both use the same safe-area edges. */
+.room-reveal-surface {
+  --room-side: clamp(12px, 3vw, 26px);
+  --room-left: max(var(--room-side), env(safe-area-inset-left));
+  --room-right: max(var(--room-side), env(safe-area-inset-right));
+  --room-top: max(min(22px, var(--room-side)), env(safe-area-inset-top));
+  --room-bottom: max(min(22px, var(--room-side)), env(safe-area-inset-bottom));
+  --room-exit-width: 90px;
+  --room-gap: 12px;
+  --room-ink: #3d3a34;
+  --room-quiet: #645f54;
+  --room-edge: #77582e30;
+  --room-pane: linear-gradient(145deg, #fffef9ef, #fff4dec9 57%, #ffeadab8);
+  --room-shine: #fffef9;
+  --room-shadow: #60452920;
+  --room-fill: #956237;
+  --room-focus: #765023;
+}
+.app--evening .room-reveal-surface {
+  --room-ink: #fff6e7;
+  --room-quiet: #dfd9d2;
+  --room-edge: #ffedca40;
+  --room-pane: linear-gradient(145deg, #44424ae6, #30333ee8 60%, #353139df);
+  --room-shine: #ffebcd26;
+  --room-shadow: #1115205c;
+  --room-fill: #f6c079;
+  --room-focus: #ffdc9d;
+}
+
+.room-reveal-surface > .hud {
+  padding: var(--room-top) calc(var(--room-right) + var(--room-exit-width) + var(--room-gap)) 0 var(--room-left);
+  align-items: center;
+}
+.room-reveal-surface .hud__identity {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+.room-reveal-surface .hud__name {
+  color: var(--room-ink);
+  text-shadow: 0 1px 6px var(--room-shine);
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.room-reveal-surface :is(.hud .language-switch, .hud__light, .room-exit, .room-guide__trigger, .room-guide__pull-back, .room-guide > .mac-files-open) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-hit-target);
+  padding: var(--pane-padding, 0 16px);
+  color: var(--room-ink);
+  font: 550 13px/1.2 var(--font-sans);
+  white-space: nowrap;
+  border: 1px solid var(--room-edge);
+  border-radius: var(--control-radius-pill);
+  background: var(--room-pane);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px var(--room-shine), 0 4px 14px -3px var(--room-shadow);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.room-reveal-surface .room-exit {
+  --pane-padding: 0;
+  width: var(--room-exit-width);
+}
+.room-reveal-surface :is(.room-guide__trigger, .room-guide__pull-back) {
+  position: absolute;
+  left: var(--room-left);
+  bottom: var(--room-bottom);
+}
+.room-reveal-surface .room-guide > .mac-files-open {
+  position: absolute;
+  right: var(--room-right);
+  bottom: var(--room-bottom);
+}
+
+/* Language and lamp have a shared sunlit selection inside their glass. */
+.room-reveal-surface .hud .language-switch {
+  color: var(--room-quiet);
+  --pane-padding: 0 4px;
+  cursor: default;
+}
+.room-reveal-surface .hud .language-switch button {
+  min-height: 34px;
+  min-width: 44px;
+  padding: 0 9px;
+}
+/* Extend hit areas to the pane edges without enlarging the active lozenges. */
+.room-reveal-surface .hud button { position: relative; }
+.room-reveal-surface .hud button::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.room-reveal-surface .hud .hud__btn::before { inset-inline: -5px; }
+.room-reveal-surface .hud .language-switch button[aria-pressed="true"],
+.room-reveal-surface .hud__light .hud__btn[aria-pressed="true"] {
+  color: #5a3817;
+  background: radial-gradient(ellipse at 48% 30%, #fffef4 5%, #ffe2ad 88%);
+  box-shadow: inset 0 1px #fffef4, 0 1px 4px #82461530, 0 0 13px #ffce794f;
+}
+.room-reveal-surface .hud .hud__light {
+  --pane-padding: 0 14px 0 4px;
+  width: clamp(122px, 18vw, 154px);
+  gap: 8px;
+  cursor: default;
+}
+.room-reveal-surface .hud__light .hud__btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--room-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.room-reveal-surface .hud__btn[aria-pressed="false"] .room-light-rays { opacity: 0; }
+.room-reveal-surface .hud__brightness {
+  --track: linear-gradient(to right, var(--room-quiet) var(--value), var(--room-edge) var(--value));
+  min-width: 0;
+  height: 40px;
+  background: var(--track) center / 100% 3px no-repeat;
+}
+.room-reveal-surface .hud__btn[aria-pressed="true"] + .hud__brightness {
+  --track: linear-gradient(to right, var(--room-fill), #eea944 var(--value), var(--room-edge) var(--value));
+}
+.room-reveal-surface .hud__brightness::-webkit-slider-thumb {
+  width: 13px;
+  height: 13px;
+  background: var(--room-fill);
+  box-shadow: 0 0 0 2px var(--room-shine), 0 1px 5px var(--room-shadow);
+}
+.room-reveal-surface .hud__brightness::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  background: var(--room-fill);
+  box-shadow: 0 0 0 2px var(--room-shine), 0 1px 5px var(--room-shadow);
+}
+
+.room-reveal-surface :is(.hud button, .room-exit, .room-guide__trigger, .room-guide__pull-back, .room-guide > .mac-files-open):focus-visible,
+.room-reveal-surface .hud__light:has(.hud__brightness:focus-visible) {
+  outline: 2px solid var(--room-focus);
+  outline-offset: 2px;
+}
+@media (hover:hover) and (pointer:fine) {
+  .room-reveal-surface :is(.room-exit, .room-guide__trigger, .room-guide__pull-back, .room-guide > .mac-files-open, .hud__light, .hud .language-switch):hover {
+    border-color: color-mix(in srgb, var(--room-fill) 50%, transparent);
+    box-shadow: inset 0 1px var(--room-shine), 0 3px 14px var(--room-shadow), 0 0 19px #ffd38a52;
+  }
+  .room-reveal-surface .hud .language-switch button:not([aria-pressed="true"]):hover,
+  .room-reveal-surface .hud__light .hud__btn[aria-pressed="false"]:hover {
+    background: #fac87736;
+    color: var(--room-ink);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .room-reveal-surface :is(.hud__light, .room-exit, .room-guide__trigger, .room-guide__pull-back, .room-guide > .mac-files-open, .hud .language-switch) {
+    transition: box-shadow 240ms ease, border-color 240ms ease;
+  }
+  .room-light-rays { transition: opacity 220ms ease; }
+}
+@media (max-width:520px) {
+  .room-reveal-surface { --room-exit-width: 78px; --room-gap: 8px; }
+  .room-reveal-surface .hud__name { display: none; }
+}
+@media (max-width:360px) {
+  .room-reveal-surface .room-guide :is(.room-guide__pull-back, .mac-files-open) { padding-inline: 9px; }
+  .room-reveal-surface { --room-side: 8px; --room-gap: 5px; --room-exit-width: 72px; }
+  .room-reveal-surface .hud .language-switch button { min-width: 37px; padding: 0 5px; }
+  .room-reveal-surface .hud .hud__light { width: 110px; }
+}
+@media (max-width:305px) {
+  .room-reveal-surface .hud__actions {
+    position: absolute;
+    right: var(--room-right);
+    top: calc(var(--room-top) + 50px);
+  }
+}

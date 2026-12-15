@@ -12,6 +12,27 @@ function canvasTexture(width: number, height: number, paint: Paint) {
   texture.anisotropy = 8;
   return texture;
 }
+/** Soft window light on the background only. Paint once per time of day. */
+export function makeRoomBackdrop(isNight: boolean) {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.scale(w, h);
+    ctx.fillStyle = isNight ? "#262b39" : "#f5f0e8";
+    ctx.fillRect(0, 0, 1, 1);
+
+    const wash = (x: number, y: number, radius: number, color: string) => {
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(1, color + "00");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 1, 1);
+    };
+    wash(0.86, 0.9, 0.62, isNight ? "#374760" : "#ccdced");
+    wash(0.82, 0.06, 0.5, isNight ? "#47394a" : "#f9d9cb");
+    wash(0.14, 0.48, 0.57, isNight ? "#704948" : "#ffdfab");
+    wash(0.2, 0.42, 0.39, isNight ? "#9b6849" : "#fffdf0");
+  });
+}
+
 /** Nine quiet, geometric prints from the approved Chisel room study. */
 export function makeChiselPosterTexture(index: number) {
   return canvasTexture(480, 560, (ctx, width, height) => {

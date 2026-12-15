@@ -35,6 +35,7 @@ export function cloverType(size: number) {
 /** A shallow wake. The last displaced mark can put the whole canvas to sleep. */
 export function inkBrush(surface: HTMLElement, invalidate: () => void) {
   let x = 0, y = 0, inside = false;
+  let lightX = 0, lightY = 0, energy = 0;
   const move = (event: PointerEvent) => {
     if (!event.isPrimary) return;
     const rect = surface.getBoundingClientRect();
@@ -62,6 +63,29 @@ export function inkBrush(surface: HTMLElement, invalidate: () => void) {
       mark.dx = moving ? mark.dx + (dx - mark.dx) * ease : dx;
       mark.dy = moving ? mark.dy + (dy - mark.dy) * ease : dy;
       return moving;
+    },
+    // Follow the displaced ink instead of tracing the cursor over blank paper.
+    catchLight(mark: TypeMark, px: number, py: number, opacity: number) {
+      const weight = (Math.abs(mark.dx) + Math.abs(mark.dy)) * opacity;
+      lightX += px * weight;
+      lightY += py * weight;
+      energy += weight;
+    },
+    expose(ctx: CanvasRenderingContext2D, radius: number) {
+      if (!energy) return;
+      const cx = lightX / energy, cy = lightY / energy;
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      glow.addColorStop(0, "#fffff2");
+      glow.addColorStop(.29, "#fff2afad");
+      glow.addColorStop(.61, "#ffaf8c61");
+      glow.addColorStop(1, "#ffad9600");
+      ctx.save();
+      ctx.globalAlpha = Math.min(.95, energy / 155);
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = glow;
+      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.restore();
+      lightX = lightY = energy = 0;
     },
     destroy() {
       surface.removeEventListener("pointermove", move);

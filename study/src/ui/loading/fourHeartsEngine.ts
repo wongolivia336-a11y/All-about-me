@@ -58,10 +58,12 @@ export function createFourHeartsEngine(
       else mark.dx = mark.dy = 0;
       const printed = progress === null || row + .5 <= progress;
       ctx.globalAlpha = (.72 + .28 * mark.tone) * (printed ? 1 : .7) * (1 - lift * .45);
+      if (mark.dx || mark.dy) brush?.catchLight(mark, x, y, ctx.globalAlpha);
       ctx.fillStyle = inks[mark.leaf];
       ctx.fillText(mark.glyph, x + mark.dx, y + mark.dy);
     }
     ctx.globalAlpha = 1;
+    brush?.expose(ctx, size * .32);
     if (spinning) schedule();
   };
 
