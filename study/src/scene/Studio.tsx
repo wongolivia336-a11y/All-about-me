@@ -9,19 +9,21 @@ interface StudioProps {
 export function Studio({ isNight }: StudioProps) {
   const compact = useCompactRoom();
   const shadowSize = compact ? 1024 : 2048;
-  const daylight = isNight ? 0.16 : 1;
-  const environment = isNight ? 0.22 : 1;
+  // The composer presents linear highlights without the renderer's ACES curve.
+  // Leave headroom for the sunlit floor and keep the woven rug visible.
+  const daylight = isNight ? 0.17 : 0.7;
+  const environment = isNight ? 0.22 : 0.8;
 
   return (
     <>
-      <hemisphereLight args={["#fffaf1", "#8e8274", isNight ? 0.12 : 0.5]} />
+      <hemisphereLight args={[isNight ? "#cedbff" : "#fff6e9", "#8a8692", isNight ? 0.15 : 0.5]} />
       <ambientLight color="#fff4e6" intensity={isNight ? 0.025 : 0.14} />
 
       <directionalLight
         castShadow
         position={[-4.2, 7.4, 3.2]}
         intensity={2.7 * daylight}
-        color="#fff1d9"
+        color={isNight ? "#dce3ff" : "#ffebcd"}
         shadow-mapSize={[shadowSize, shadowSize]}
         shadow-bias={-0.00035}
         shadow-normalBias={0.018}
@@ -46,7 +48,7 @@ export function Studio({ isNight }: StudioProps) {
           position={[0, 4, -1]}
           rotation={[Math.PI / 2, 0, 0]}
           scale={[6, 4, 1]}
-          color="#ffffff"
+          color="#fff6ef"
         />
         <Lightformer
           form="rect"

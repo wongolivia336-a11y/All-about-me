@@ -17,11 +17,11 @@ const chapters = [
   { start: 45, zh: "文献索引", en: "References" },
 ];
 const highlights = [
-  { page: 1, zh: "封面", en: "Cover", summary: "Looking up inside Zhenru Temple, I noticed that the roof above the altar and the ridge outside had different centres." },
-  { page: 29, zh: "屋顶剖面", en: "Roof", summary: "From the worship area, a small roof appears centred overhead. In section, its northern slope follows the main roof of the hall." },
-  { page: 33, zh: "跨间木构", en: "Timber", summary: "Follow the red timber past the column. It completes the turn of a bracket in the central bay and forms part of a second bracket in the next bay." },
-  { page: 38, zh: "工匠墨书", en: "Ink marks", summary: "The carpenter’s inscription locates the timber. Only the survey reveals the work its other end does beyond the column." },
-  { page: 43, zh: "论文提纲", en: "Paper outline", summary: "The paper starts with the two ridges, traces the timbers across the bays and asks how a digital model might record those relationships." },
+  { page: 1, zh: "封面", en: "Cover", summary: "I set out to build a 3D model of the hall. Then I had to decide where to put the ridge. Standing before the Buddha, I’d seen a peak overhead that didn’t line up with the ridge outside." },
+  { page: 29, zh: "屋顶剖面", en: "Roof section", summary: "From the worship area, the small roof seems complete and perfectly centred. The section shows how the carpenters worked its northern slope into the pitch of the main roof." },
+  { page: 33, zh: "跨间木构", en: "One timber", summary: "The column marks the edge of the central bay. The red timber extends beyond it. One end turns the corner of a bracket set here and the other forms part of a second set in the next bay." },
+  { page: 38, zh: "第 37 则墨书", en: "Inscription 37", summary: "The ink inscription tells us where to fit this piece of wood in the central bay. It says nothing about the far end. For that, I had to go back to the survey of the hall." },
+  { page: 43, zh: "论文提纲", en: "Paper outline", summary: "I took the title of the paper from those two ridges. By the time I returned to the model, I was puzzling over how to record a single piece of wood so that someone studying either bay could find it." },
 ];
 type Slide = {
   title: string;
@@ -209,7 +209,7 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
               ))}
             </> : slides === null ?
               <button onClick={retry} type="button">{zh ? "重新载入讲稿" : "Reload notes"} ↻</button> :
-              <p role="status">{zh ? "正在翻开讲稿…" : "Opening notes…"}</p>}
+              <p role="status">{zh ? "正在加载讲稿…" : "Loading notes…"}</p>}
           </div>
           {following && (
             <button type="button" className="zr__continue" onClick={() => {

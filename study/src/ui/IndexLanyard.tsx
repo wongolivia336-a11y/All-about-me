@@ -57,11 +57,11 @@ export function LanyardBadge({ item, language, flipped, turn, onOpen, onFocus, o
         <LanyardConnector />
         {!reducedMotion && (
           <button className="fh-lanyard__grip" type="button" data-pull="reel"
-            aria-label={zh ? "拉动工牌挂绳" : "Tug the retractable cord"} onClick={() => tactileFeedback("tick")} />
+            aria-label={zh ? "拉动挂绳" : "Pull the badge cord"} onClick={() => tactileFeedback("tick")} />
         )}
         <div className="fh-lanyard__body">
           <button type="button" className="fh-lanyard__open" data-pull="card" ref={cardRef}
-            aria-label={onOpen ? (zh ? "打开 BioAZ 实习档案" : "Open BioAZ experience") : item.title + " · " + turnLabel}
+            aria-label={onOpen ? (zh ? "查看我在 BioAZ 的实习项目" : "View my projects at BioAZ") : item.title + " · " + turnLabel}
             aria-pressed={onOpen ? undefined : flipped} aria-haspopup={onOpen ? "dialog" : undefined}
             aria-describedby={flipped ? noteId : undefined} onFocus={onFocus}
             onClick={(event) => {
@@ -124,16 +124,16 @@ function BioAZNotes({ zh, onOpen }: { zh: boolean; onOpen: (project: BioAZProjec
         <span className="fh-bioaz-arrow" aria-hidden="true">↗</span>
       </button>
       <button type="button" className="fh-bioaz-review" aria-haspopup="dialog"
-        aria-label={zh ? "谁来点确认？查看肿瘤报告项目" : "Who signs off? Read about oncology reports"}
+        aria-label={zh ? "查看肿瘤研究报告的起草与复核" : "Read about drafting and reviewing oncology reports"}
         onClick={event => open(event.currentTarget, "report")}>
         <span className="fh-bioaz-heading">
-          {zh ? "谁来点确认？" : "Who signs off?"}
+          {zh ? "肿瘤研究报告" : "Report review"}
           <svg viewBox="0 0 124 9" aria-hidden="true">
             <path d="M3 6Q59 0 121 4Q92 4 70 7" />
           </svg>
         </span>
-        <span>{zh ? "AI 起草肿瘤报告，" : "AI drafts the report."}</span>
-        <span>{zh ? "交由专家复核。" : "Experts review it."}</span>
+        <span>{zh ? "AI 写初稿，" : "AI writes a draft."}</span>
+        <span>{zh ? "交给专家复核。" : "Experts review it."}</span>
         <span className="fh-bioaz-arrow" aria-hidden="true">↗</span>
       </button>
     </aside>

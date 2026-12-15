@@ -18,16 +18,16 @@ export function ResearchPanel() {
     <Panel className="panel--wide panel--research">
       <div className="research-panel">
         <div className="research-panel__meta">
-          <span>{isZh ? "作品库 · 研究与系统" : "Project library · research and systems"}</span>
-          <span>{String(researchEntries.length).padStart(2, "0")} {isZh ? "个方向" : "threads"}</span>
+          <span>{isZh ? "研究选集" : "Selected research"}</span>
+          <span>{String(researchEntries.length).padStart(2, "0")} {isZh ? "个项目" : "projects"}</span>
         </div>
         <div className="research-panel__projects">
           {researchEntries.map((entry, index) => {
             const text = projectText(entry, language);
             const cover = entry.id === "qiaopi" ? entry.detailCover : entry.cover;
             const action = entry.id === "qiaopi"
-              ? (isZh ? "查看展板" : "View boards")
-              : entry.id === "zhenru-temple" ? (isZh ? "翻阅研究与讲稿" : "Read study & notes")
+              ? (isZh ? "看三张海报" : "View the posters")
+              : entry.id === "zhenru-temple" ? (isZh ? "看幻灯片和讲稿" : "Read the slides and notes")
               : (isZh ? "打开作品" : "View project");
             return (
               <article className={`research-project ${cover ? "" : "research-project--no-cover"}`} key={entry.id}>

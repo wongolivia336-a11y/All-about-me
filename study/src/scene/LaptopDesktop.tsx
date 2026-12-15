@@ -177,7 +177,7 @@ export function LaptopDesktop({ language }: { language: Language }) {
     const stored = readStored(SKIN_KEY, "win98");
     return stored === "system7" || stored === "aqua" ? stored : "win98";
   });
-  const [note, setNote] = useState(() => readStored(NOTE_KEY, "Make things that feel alive.\n\nA little studio inside a little room."));
+  const [note, setNote] = useState(() => readStored(NOTE_KEY, ""));
   const [windows, setWindows] = useState<WindowState[]>([]);
   const [startOpen, setStartOpen] = useState(false);
   const [view, setView] = useState<FileView>("all");
@@ -536,11 +536,11 @@ export function LaptopDesktop({ language }: { language: Language }) {
               </div>
             </div>}
 
-            {item.app === "notes" && <div className="laptop-os__app-content laptop-os__notes"><div className="laptop-os__notes-heading">{zh ? "一张留在桌上的便签" : "A note left on the desktop"}<span>● {zh ? "已自动保存" : "Auto-saved"}</span></div><textarea aria-label={zh ? "编辑桌面便签" : "Edit desktop note"} spellCheck={false} value={note} onChange={(event) => setNote(event.target.value)} /><img className="laptop-os__notes-art" src="/visuals/quick-read/studio/studio-notes-collage.png" alt="" aria-hidden="true" decoding="async" /><span className="laptop-os__notes-foot">OLIVIA WONG · FOUR HEARTS</span></div>}
+            {item.app === "notes" && <div className="laptop-os__app-content laptop-os__notes"><div className="laptop-os__notes-heading">{zh ? "桌面便签" : "Desktop note"}<span>● {zh ? "保存在本机" : "Saved locally"}</span></div><textarea aria-label={zh ? "编辑桌面便签" : "Edit desktop note"} spellCheck={false} placeholder={zh ? "想起什么，就写在这儿。便签只保存在这个浏览器里。" : "Jot down a thought. This note stays in this browser."} value={note} onChange={(event) => setNote(event.target.value)} /><img className="laptop-os__notes-art" src="/visuals/quick-read/studio/studio-notes-collage.png" alt="" aria-hidden="true" decoding="async" /><span className="laptop-os__notes-foot">OLIVIA WONG · FOUR HEARTS</span></div>}
 
             {item.app === "settings" && <div className="laptop-os__app-content laptop-os__settings"><p>{zh ? "桌面外观" : "Desktop appearance"}</p><div className="laptop-os__skin-options">{(["win98", "system7", "aqua"] as const).map((option) => <button key={option} type="button" onClick={() => setSkin(option)} aria-pressed={skin === option}><span className={`laptop-os__skin-swatch laptop-os__skin-swatch--${option}`} /><strong>{option === "win98" ? "Windows 98" : option === "system7" ? "System 7" : "Aqua"}</strong></button>)}</div><p>{zh ? "网页显示" : "Web preview"}</p><div className="laptop-os__view-options"><button type="button" aria-pressed={webMode === "desktop"} onClick={() => setWebMode("desktop")}>{zh ? "桌面布局 · 1024" : "Desktop · 1024"}</button><button type="button" aria-pressed={webMode === "fluid"} onClick={() => setWebMode("fluid")}>{zh ? "自适应布局" : "Responsive"}</button></div></div>}
 
-            {item.app === "about" && <div className="laptop-os__app-content laptop-os__about"><button type="button" className="laptop-os__about-mark" aria-label={zh ? "发现一个 Macintosh 小彩蛋" : "Find a Macintosh Easter egg"} onClick={() => showEasterEgg(zh ? "你也注意到这朵小花啦。" : "You spotted the little flower, too.")}>✿</button><div><span className="laptop-os__eyebrow">MACINTOSH DESK EDITION · 2026</span><h3>FOUR HEARTS OS</h3><p>{zh ? "王心蕊的迷你数字工作室。浏览作品、留下便签、切换外观。" : "Olivia Wong's little digital studio. Open projects, leave a note, change the atmosphere."}</p><a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>}
+            {item.app === "about" && <div className="laptop-os__app-content laptop-os__about"><button type="button" className="laptop-os__about-mark" aria-label={zh ? "发现一个 Macintosh 小彩蛋" : "Find a Macintosh Easter egg"} onClick={() => showEasterEgg(zh ? "你也注意到这朵小花啦。" : "You spotted the little flower, too.")}>✿</button><div><span className="laptop-os__eyebrow">MACINTOSH DESK EDITION · 2026</span><h3>FOUR HEARTS OS</h3><p>{zh ? "我是王心蕊。桌上放着我的作品，旁边的便签留给你写。" : "I’m Olivia Wong. The projects on this desktop are mine. The notepad is yours."}</p><a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>}
 
             {!item.maximized && <div className="laptop-os__resize-handle" role="separator" aria-label={zh ? "拖动调整窗口大小" : "Drag to resize window"} onPointerDown={(event) => beginGesture(event, item, "resize")} onPointerMove={moveGesture} onPointerUp={endGesture} onPointerCancel={endGesture} />}
           </section>

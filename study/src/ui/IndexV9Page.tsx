@@ -1,4 +1,5 @@
 import { currentIndexReturn } from "./useIndexReturn";
+import { AboutLinks } from "./AboutLinks";
 import { JournalShelf } from "./JournalNote";
 import { useChapterInk } from "./useChapterInk";
 import { BrushStamp, InkLine, InkMark, StudioDoor } from "./IndexInk";
@@ -343,15 +344,15 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
   const [hovered, setHovered] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const stateRef = useRef({ active: 0, pinned: false, hovered: false, spinning: false, angle: 135, spin: 0, target: null as number | null, lastWheel: 0, drag: null as null | { id: number; x: number; y: number; last: number; lastY: number; lastTime: number; moved: boolean } });
-  const firstEntry = featuredEntries[0];
+  const firstEntry = featuredEntries.find(entry => entry.id === "qiaopi") ?? featuredEntries[0];
   const firstProject = firstEntry ? projectText(firstEntry, language) : null;
   const firstArticle = articles.find((article) => article.status === "published") ?? articles[0];
   const firstArticleImage = firstArticle?.blocks?.find((block) => block.type === "image");
   const modules: CloverModule[] = [
-    { title: firstProject?.title ?? moduleLabels[0], description: language === "zh" ? "从一封寄往潮汕的侨批，到一盏会回应的灯。" : "A letter bound for Chaoshan. A light that answers.", tags: firstProject?.tags ?? [], image: firstEntry?.cover },
-    { title: firstArticle?.title[language] ?? moduleLabels[1], description: language === "zh" ? "AI 替我读完了，我读懂了吗？" : "AI finished the reading. Did I understand it?", tags: firstArticle?.topics[language] ?? [], image: firstArticleImage?.type === "image" ? firstArticleImage.src : undefined },
-    { title: "BioAZ", description: language === "zh" ? "在 BioAZ，给审阅 AI 报告的人做设计。" : "Designing for people who review AI reports at BioAZ.", tags: language === "zh" ? ["AI 产品", "Agent 工作流"] : ["AI product", "Agent workflow"], image: "/visuals/quick-read/experience/bioaz-workflow.png" },
-    { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "从工业设计，到同济的 AI 与数据设计。" : "From industrial design to AI and data design at Tongji.", tags: language === "zh" ? ["同济大学", "Gamma QGIS"] : ["Tongji", "Gamma QGIS"], image: "/visuals/quick-read/education/ai-data-design.png" },
+    { title: firstProject?.title ?? moduleLabels[0], description: language === "zh" ? "一封信，连同信里的家用，从南洋寄回潮汕。" : "A letter travels home to Chaoshan with money for the family.", tags: firstProject?.tags ?? [], image: firstEntry?.cover },
+    { title: firstArticle?.title[language] ?? moduleLabels[1], description: language === "zh" ? "AI 替我读完了论文。我读完了它的回答。" : "The AI read the paper. I read its answer.", tags: firstArticle?.topics[language] ?? [], image: firstArticleImage?.type === "image" ? firstArticleImage.src : undefined },
+    { title: "BioAZ", description: language === "zh" ? "研究还没开始，先得把报价单上的每一行讲明白。" : "Before a study begins, someone has to explain each line of the quote.", tags: language === "zh" ? ["AI 产品", "Agent 工作流"] : ["AI product", "Agent workflow"], image: "/visuals/quick-read/experience/bioaz-workflow.png" },
+    { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "画大学路的地图，也画真如寺屋顶底下的另一座屋顶。" : "I mapped Daxue Road and studied the roof inside a roof at Zhenru Temple.", tags: language === "zh" ? ["同济大学", "大学路", "真如寺"] : ["Tongji", "Daxue Road", "Zhenru"], image: "/visuals/quick-read/education/ai-data-design.png" },
   ];
   const module = modules[activeLeaf];
   const closestLeaf = (angle = stateRef.current.angle) => {
@@ -702,10 +703,11 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
       <canvas ref={windRef} id="wind-light" aria-hidden="true" />
       <div className="clover-touch-hint" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M15 4 5 14m0-7v7h7" /></svg>{language === "zh" ? "转一转，选一片" : "spin & pick"}</div>
       <div ref={stageRef} className="clover-stage" tabIndex={0} role="group" aria-label={language === "zh" ? "四叶草，滚轮或方向键旋转，回车固定或取消固定，Esc 取消固定" : "Four Hearts. Scroll or use arrow keys to turn. Enter pins or unpins, Escape unpins"} data-cursor="clover">
+        <span className="clover-light" aria-hidden="true" />
         <span className="beam" aria-hidden="true" />
         <svg className="hero-clover clover-svg" viewBox="-110 -110 220 220" role="img" aria-label="Four Hearts">
           <defs>
-            {PETAL.map((color, index) => <linearGradient key={index} id={`leaf${index}`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={color} /><stop offset="1" stopColor={color} stopOpacity=".72" /></linearGradient>)}
+            {PETAL.map((color, index) => <linearGradient key={index} id={`leaf${index}`} x1="0" x2="1" y1="0" y2="1"><stop stopColor={color} /><stop offset=".55" stopColor={color} stopOpacity=".88" /><stop offset="1" stopColor="#fff4ca" stopOpacity=".78" /></linearGradient>)}
             <pattern id={`v9-leaf-dots-${textureId}`} width="2.7" height="2.7" patternUnits="userSpaceOnUse"><circle cx=".7" cy=".8" r=".43" fill="#344134" opacity=".14" /><circle cx="2" cy="2.2" r=".35" fill="#fff" opacity=".6" /></pattern>
           </defs>
           <g ref={rotorRef} id="rotor">
@@ -794,7 +796,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(draw); };
     let needsClear = true;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; nativeW: number; nativeH: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; settled: null | { at: number; target: 0 | 1 }; ready: boolean };
+    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; textureWidth: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; settled: null | { at: number; target: 0 | 1 }; ready: boolean };
     const makeCanvas = () => document.createElement("canvas");
     const stickerObjects: Prepared[] = [];
     // The opening screen needs only the printed face and its paper edge. Bake
@@ -810,16 +812,22 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       pen.fillRect(0, 0, target.width, target.height);
       return target;
     };
+    // Size the print and the peel textures from the same continuous scale.
+    const printWidth = (spec: StickerSpec) => {
+      const scale = CLAMP(.54 + sw / 1550, .76, 1.19);
+      if (spec.zone === "cine" || spec.zone === "cineLow") return spec.size * scale * .82;
+      if (spec.name === "hand") return Math.min(128, sw * .21, spec.size * scale * 1.08);
+      return spec.size * scale;
+    };
     const prepare = (object: Prepared) => {
       const image = object.image, back = object.backImage;
       if (!image.complete || !image.naturalWidth || (!reducedMotion.matches && (!back.complete || !back.naturalWidth)) || object.ready) return;
       // Allocate the set of peel textures at the largest useful displayed size.
-      const printed = object.size * (sw < 600 ? .55 : sw < 1050 ? .78 : 1)
-        * (object.zone === "cine" || object.zone === "cineLow" ? .65 : 1);
+      const printed = printWidth(object);
       const w = Math.min(image.naturalWidth, Math.ceil(printed * Math.max(1.45, dpr)));
       const h = Math.round(w * image.naturalHeight / image.naturalWidth), angle = object.dir * .39, ca = Math.cos(angle), sa = Math.sin(angle);
       const tw = Math.ceil(w * ca + h * Math.abs(sa)) + 4, th = Math.ceil(h * ca + w * Math.abs(sa)) + 4;
-      object.nativeW = w; object.nativeH = h; object.angle = angle; object.tw = tw; object.th = th;
+      object.textureWidth = w; object.angle = angle; object.tw = tw; object.th = th;
       const orient = (source: HTMLImageElement) => { const target = makeCanvas(); target.width = tw; target.height = th; const c = target.getContext("2d")!; c.translate(tw / 2, th / 2); c.rotate(angle); c.drawImage(source, -w / 2, -h / 2, w, h); return target; };
       object.front = orient(image); object.edge = tint(object.front, "rgba(133,119,95,.70)");
       if (!reducedMotion.matches) {
@@ -834,15 +842,17 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       const anchor = root.querySelector<HTMLElement>(spec.selector);
       if (!anchor) continue;
       const image = new Image(), backImage = new Image();
-      const object: Prepared = { ...spec, anchor, image, backImage, nativeW: 0, nativeH: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, peel: 0, settled: null, ready: false };
-      image.onload = () => { object.nativeW = image.naturalWidth; object.nativeH = image.naturalHeight; schedule(); };
+      const object: Prepared = { ...spec, anchor, image, backImage, textureWidth: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, peel: 0, settled: null, ready: false };
+      // A cached image can be complete before load fires. Never overwrite
+      // the baked width with its natural width after the first paint.
+      image.onload = schedule;
       backImage.onload = schedule;
       image.src = `/visuals/four-hearts-v9/${spec.name}.png`;
       backImage.src = `/visuals/four-hearts-v9/${spec.name}-back.png`;
       stickerObjects.push(object);
     }
     const resize = () => {
-      const nextWidth = window.innerWidth, nextHeight = window.innerHeight, nextDpr = Math.min(2, window.devicePixelRatio || 1);
+      const nextWidth = window.innerWidth, nextHeight = window.innerHeight, nextDpr = CLAMP(window.devicePixelRatio || 1, 1, 2);
       if (sw === nextWidth && sh === nextHeight && dpr === nextDpr && canvas.width) return;
       if (nextWidth !== sw || nextDpr !== dpr) for (const sticker of stickerObjects) sticker.ready = false;
       needsClear = true;
@@ -868,38 +878,69 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       if (hitsSticker()) schedule();
       px = py = -100;
     };
-    const anchorRects = new Map<HTMLElement, { rect: DOMRect; headingRect?: DOMRect }>();
+    const anchorRects = new Map<HTMLElement, {
+      rect: DOMRect; headingRect?: DOMRect; action?: DOMRect; pager?: DOMRect;
+    }>();
     const stickerAnchor = (object: Prepared) => {
       let cached = anchorRects.get(object.anchor);
       if (!cached) {
         const heading = object.anchor.querySelector<HTMLElement>(".section-heading");
-        cached = { rect: object.anchor.getBoundingClientRect(), headingRect: heading?.getBoundingClientRect() };
+        cached = {
+          rect: object.anchor.getBoundingClientRect(), headingRect: heading?.getBoundingClientRect(),
+          action: heading?.querySelector(".v9-section-action")?.getBoundingClientRect(),
+          pager: object.anchor.querySelector(".reel-handle")?.getBoundingClientRect(),
+        };
         anchorRects.set(object.anchor, cached);
       }
-      const { rect, headingRect } = cached;
-      const scale = sw < 600 ? .55 : sw < 1050 ? .78 : 1;
-      let width = object.size * scale, height = object.nativeW ? width * object.nativeH / object.nativeW : width;
-      let x = rect.left + rect.width * object.x, y = 0;
-      if (object.zone === "heroBottom") { y = rect.bottom - (sw < 600 ? 32 : ({ hearts: 108, whatif: 75, bubble: 139 } as Record<string, number>)[object.name] || 88); if (sw < 600) x = rect.left + rect.width * (object.name === "hearts" ? .12 : object.name === "whatif" ? .32 : .85); }
-      else if (object.zone === "heroTop") { y = rect.top + (sw < 1050 ? 120 : 100); if (sw < 600) return null; }
-      else if (object.zone === "heading") { y = (headingRect?.top ?? rect.top + 45) + (headingRect?.height ?? 45) * .5; if (sw < 600) { x = rect.right - width * .5 - 3; width *= .85; height *= .85; if (object.name === "hand") return null; } }
-      else if (object.zone === "bottom") { y = rect.bottom - (sw < 600 ? 17 : 38); if (sw < 600) return null; }
-      else {
+      const { rect, headingRect, action, pager } = cached;
+      let width = printWidth(object);
+      const aspect = object.image.naturalWidth ? object.image.naturalHeight / object.image.naturalWidth : 1;
+      let x = rect.left + rect.width * object.x, y: number;
+      if (object.zone === "heroBottom") {
+        // The clover stacks under the paragraph on narrow screens.
+        const row = sw < 850;
+        const inset = row ? (object.name === "bubble" ? 97 : 46) : object.name === "bubble" ? 110 : object.name === "hearts" ? 90 : 65;
+        y = rect.bottom - inset;
+        if (row) {
+          x = rect.left + rect.width * (object.name === "hearts" ? .16 : object.name === "whatif" ? .49 : .84);
+          width = Math.min(width, rect.width * .27, 103 / aspect);
+        }
+      } else if (object.zone === "heroTop") {
+        if (sw < 600) return null;
+        y = rect.top + (sw < 850 ? 104 : 75);
+        if (sw < 850) width = Math.min(width, (rect.width - 460) * .78);
+      } else if (object.zone === "heading") {
+        y = (headingRect?.top ?? rect.top + 45) + (headingRect?.height ?? 45) * .5;
+        // Measure the translated heading and controls, including when the reel
+        // changes to dots. A narrow title row must never lose its hit targets.
+        const left = (action?.right ?? rect.left) + 9;
+        const right = (pager?.width ? pager.left : rect.right) - 6;
+        width = Math.min(width, (right - left) / 1.12);
+        if (width < 46) return null;
+        x = CLAMP(x, left + width * .56, right - width * .56);
+        if (object.name === "cat") y -= width * aspect * .53 + 32;
+      } else if (object.zone === "bottom") {
+        if (sw < 600) return null;
+        // On mobile the two index links are flush left.
+        if (object.name === "lens" && !pager?.width) x = rect.right - width * .72;
+        y = rect.bottom - 38;
+      } else {
         if (sw < 850) return null;
         y = rect.top + rect.height * ({ bloom: .12, impossible: .47, pixelheart: .73 }[object.name] ?? .6);
         x = rect.left + rect.width * (object.name === "bloom" ? .55 : .93);
-        width *= .65; height *= .65;
       }
-      // The journal pager now occupies the right edge of its heading.
-      if (object.name === "cat") y -= height * .65 + 34;
-      x = Math.max(width * .55 + 7, Math.min(sw - width * .55 - 7, x));
+      const height = width * aspect;
+      x = CLAMP(x, width * .55 + 7, sw - width * .55 - 7);
       return { x, y, width, height };
     };
     const drawBent = (object: Prepared, x: number, y: number, width: number, rotation: number, curl: number, side: number, alpha: number, flight: number) => {
       if (!object.front || !object.edge) return;
-      const c = ctx, scale = width / object.nativeW, tw = object.tw * scale, th = object.th * scale;
+      const c = ctx, scale = width / object.textureWidth, tw = object.tw * scale, th = object.th * scale;
       needsClear = true;
       c.save(); c.globalAlpha = alpha; c.translate(x, y); c.rotate(rotation * Math.PI / 180);
+      // Scale the final composite, keeping the peel texture at a stable resolution.
+      const travelScale = LERP(1, 32 / width, flight);
+      c.scale(travelScale, travelScale);
       if (curl < .006) {
         c.save(); c.rotate(-object.angle); c.shadowColor = "rgba(54,43,27,.16)"; c.shadowBlur = 2.1; c.shadowOffsetY = 1.6;
         c.drawImage(object.edge, -tw / 2, -th / 2 + .65, tw, th); c.shadowColor = "transparent"; c.drawImage(object.front, -tw / 2, -th / 2, tw, th); c.restore(); c.restore(); return;
@@ -955,9 +996,9 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         visibleSlots.push(object);
         const { x, y, width, height } = anchor;
         const anchorScrollY = y - rootBounds.top + rootScroll;
-        const scrollLine = rootScroll + rootHeight * .57;
+        const scrollLine = rootScroll + rootHeight * .44;
         const sequenceOffset = object.order * Math.max(24, Math.min(58, rootHeight * .07));
-        const peelProgress = SAT((scrollLine - anchorScrollY - sequenceOffset) / (rootHeight * .40));
+        const peelProgress = SAT((scrollLine - anchorScrollY - sequenceOffset) / (rootHeight * .32));
         // The top sticker must be completely restored at scrollTop 0, even on short viewports.
         const heroTopProgress = SAT((rootScroll - Math.max(0, anchorScrollY - rootHeight * .18)) / (rootHeight * .32));
         const scrollProgress = object.zone === "heroTop" ? heroTopProgress : peelProgress;
@@ -998,7 +1039,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
         if (t < .34) hitAreas.push({ x, y, halfW: width * .54, halfH: height * .55 });
         const localX = px - x, localY = py - y;
         const near = !reducedMotion.matches && time - lastScrollAt > 180 && t < .34 && Math.abs(localX) < width * .54 && Math.abs(localY) < height * .55;
-        const hoverGoal = near ? .43 + .34 * (1 - Math.min(1, Math.abs(localY + height * .45) / height)) : 0;
+        const hoverGoal = near ? .21 + .19 * (1 - Math.min(1, Math.abs(localY + height * .45) / height)) : 0;
         object.hover += (hoverGoal - object.hover) * (1 - Math.exp(-12 * dt));
         if (Math.abs(object.hover - hoverGoal) < .004) object.hover = hoverGoal;
         else needsAnimation = true;
@@ -1220,7 +1261,7 @@ function StickerPocket({ rootRef, collected, slots, toggleRef, reduced }: {
     journal: { zh: "手记", en: "Journal" },
     experience: { zh: "实习", en: "Experience" },
     education: { zh: "教育", en: "Education" },
-    manifesto: { zh: "过程", en: "Process" },
+    manifesto: { zh: "合照以后", en: "After the group photo" },
     closing: { zh: "页尾", en: "Closing" },
   };
 
@@ -1312,64 +1353,64 @@ function StickerPocket({ rootRef, collected, slots, toggleRef, reduced }: {
 
 const SHOTS = [
   {
-    label: { en: "01 / Reading", zh: "01 / 读完" }, kicker: { en: "Reading / 01", zh: "读完 / 01" },
-    title: { en: "I finished\nthe paper.", zh: "我把论文\n读完了。" },
+    label: { en: "01 / Before class", zh: "01 / 课前" }, kicker: { en: "Before class / 01", zh: "课前 / 01" },
+    title: { en: "A question\nfor Pieter", zh: "有个问题\n想问他" },
     copy: {
-      en: "I asked AI to translate the paper, then explain the parts I found hard. It was such an easy read.",
-      zh: "英文太长，先请 AI 翻译。理论太难，再请它讲一遍。读得特别顺。",
+      en: "I was helping out in a user research class. Before Pieter Desmet came to speak, I read his thesis on design and emotion.",
+      zh: "我在袁晓芳老师的用户研究课上旁听，也做助教。Pieter Desmet 来讲座前，我先读了他的博士论文。",
     },
   },
   {
-    label: { en: "02 / Recall", zh: "02 / 复述" }, kicker: { en: "Recall / 02", zh: "复述 / 02" },
-    title: { en: "The next day,\nI drew a blank.", zh: "第二天，\n讲不出来。" },
+    label: { en: "02 / On the screen", zh: "02 / 投影" }, kicker: { en: "On the screen / 02", zh: "投影 / 02" },
+    title: { en: "A dishwasher\ntablet", zh: "一块洗碗片" },
     copy: {
-      en: "I remembered nodding along. I couldn’t tell you how the author had won me over.",
-      zh: "我记得自己一路都在点头。可作者是怎么说服我的？",
+      en: "On the screen, a box of dishwasher tablets and a chart of over thirty emotions. Who knew so much went on while the dishes got done?",
+      zh: "投影上是一盒洗碗片。底下的折线起起伏伏，讲的是三十多种情绪。原来洗一回碗，心里也能有这么多事。",
     },
   },
   {
-    label: { en: "03 / Rereading", zh: "03 / 重读" }, kicker: { en: "Rereading / 03", zh: "重读 / 03" },
-    title: { en: "Where did\nI nod?", zh: "我在哪一句\n点了头？" },
+    label: { en: "03 / Drifting off", zh: "03 / 走神" }, kicker: { en: "Drifting off / 03", zh: "走神 / 03" },
+    title: { en: "Guilty\npleasure", zh: "有点心虚的\n快乐" },
     copy: {
-      en: "I shut my notes and tried again, in my own words. The first place I got stuck was where I needed to reread.",
-      zh: "只好翻回去。合上笔记，用自己的话讲一遍。讲到哪儿卡住，就从哪儿重读。",
+      en: "My mind wandered back to the phrase “guilty pleasure.” Sometimes I suspect the guilt is half the fun.",
+      zh: "我又想起 guilty pleasure。有时候，那一点点过意不去，兴许就是快乐的一部分。",
     },
   },
   {
-    label: { en: "04 / The other side", zh: "04 / 换位" }, kicker: { en: "The other side / 04", zh: "换位 / 04" },
-    title: { en: "Now I design the\n“Confirm” button.", zh: "轮到我设计\n「确认」了。" },
+    label: { en: "04 / Two words", zh: "04 / 两个词" }, kicker: { en: "Two words / 04", zh: "两个词 / 04" },
+    title: { en: "Taken apart", zh: "分开写写看" },
     copy: {
-      en: "Looking back at my BioAZ prototype, I wonder if the person reviewing a report might nod along too.",
-      zh: "再看我在 BioAZ 做的原型。读报告的人，会不会也像我一样，一路点头？",
+      en: "Give me two boxes, one for guilt, one for pleasure. I can tick both. Reading them back, I barely recognise the feeling.",
+      zh: "内疚一栏，快乐一栏，我倒是都能打个勾。可是分开来念，怎么又不大像刚才那种心情了？",
     },
   },
   {
-    label: { en: "05 / Checking", zh: "05 / 核对" }, kicker: { en: "Checking / 05", zh: "核对 / 05" },
-    title: { en: "Where did that\nnumber come from?", zh: "这个数，\n哪儿来的？" },
+    label: { en: "05 / A question", zh: "05 / 提问" }, kicker: { en: "A question / 05", zh: "提问 / 05" },
+    title: { en: "What gets\nleft out?", zh: "漏掉的那点\n要紧吗？" },
     copy: {
-      en: "If I were reviewing the report, I’d want to touch that number and land on the exact line it came from.",
-      zh: "如果是我来审，我想点一下这个数，就回到它在原文里的那一行。",
+      en: "I wanted to ask him what mattered more. How closely a category fits the feeling, or how useful it is to a designer?",
+      zh: "给情绪归类，难免要舍掉些细微之处。我想问老师，这套分类分得准不准，和设计师用起来顺不顺手，哪个更要紧？",
     },
   },
   {
-    label: { en: "06 / Editing", zh: "06 / 改口" }, kicker: { en: "Editing / 06", zh: "改口 / 06" },
-    title: { en: "I’m still\nnot sure.", zh: "可我还\n不确定。" },
+    label: { en: "06 / In English", zh: "06 / 用英语" }, kicker: { en: "In English / 06", zh: "用英语 / 06" },
+    title: { en: "Class was\nover.", zh: "下课了。" },
     copy: {
-      en: "Sometimes I want to take the most confident sentence AI wrote and change it back to “We don’t know yet.”",
-      zh: "有时，我想把 AI 写得最笃定的那句话，改回「还不知道」。",
+      en: "In Chinese I could have asked him three times over. I was still working on the English when he suggested a group photo.",
+      zh: "用中文，我在心里已经问了好几遍。换成英语，左想右想，一直捱到下课。老师提议大家拍张合照。",
     },
   },
   {
-    label: { en: "07 / Bookmark", zh: "07 / 书签" }, kicker: { en: "Bookmark / 07", zh: "书签 / 07" },
-    title: { en: "I’ll stop here.", zh: "先读到这儿。" },
+    label: { en: "07 / The group photo", zh: "07 / 合照" }, kicker: { en: "The group photo / 07", zh: "合照 / 07" },
+    title: { en: "Afterwards", zh: "镜头这边" },
     copy: {
-      en: "I like bookmarks. They remember where I stopped without ever asking me to finish.",
-      zh: "我喜欢书签。它记得我停在哪儿，从来不催我读完。",
+      en: "I took the photo. That gave me a chance to walk up and ask him. How did I feel afterwards? I’d have to tick more than one box.",
+      zh: "我去帮大家拍照。拍完，倒有了开口的由头，终于把问题问了出来。要我填一填那一刻的心情，恐怕得多勾几格。",
     },
   },
 ] as const;
 
-function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: boolean; onSkip: () => void }) {
+function Manifesto({ rootRef, active, onSkip, onJournalOpen }: Pick<IndexV9PageProps, "rootRef" | "active" | "onJournalOpen"> & { onSkip: () => void }) {
   const { language } = useLanguage();
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -1388,12 +1429,25 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
     root.scrollTo({ top: root.scrollTop + bounds.top - rootBounds.top - top + range * (.025 + .87 * index / (SHOTS.length - 1)), behavior: reduced ? "instant" : "smooth" });
   };
   return (
-    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label={language === "zh" ? "按下确认之前" : "Before you press Confirm"}>
+    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label={language === "zh" ? "合照以后" : "After the group photo"}>
       <div ref={stickyRef} className="manifest-sticky" data-shot={currentChapter} data-cursor="field">
         <canvas ref={canvasRef} id="field" aria-hidden="true" />
         <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter].label[language]}</span><button className="cine-skip" type="button" data-cursor="link" onClick={onSkip}><span>{language === "zh" ? "到页尾" : "To the footer"}</span><span className="cine-skip__arrow" aria-hidden="true">↓</span></button></div>
         <div className="cine-reel">
-          {SHOTS.map((shot, index) => <article key={shot.label.en} className={`cine-shot s${index}`} aria-hidden={!reduced && index !== currentChapter}><div className="shot-kicker">{shot.kicker[language]}</div><h2>{shot.title[language]}</h2><p>{shot.copy[language]}</p></article>)}
+          {SHOTS.map((shot, index) => (
+            <article key={shot.label.en} className={`cine-shot s${index}`} aria-hidden={!reduced && index !== currentChapter}>
+              <div className="shot-kicker">{shot.kicker[language]}</div>
+              <h2>{shot.title[language]}</h2>
+              <p>{shot.copy[language]}</p>
+              {index === SHOTS.length - 1 && (
+                <button className="cine-journal" data-cursor="link" type="button"
+                  tabIndex={reduced || currentChapter === index ? 0 : -1}
+                  onClick={event => onJournalOpen("humanism-in-ai", event.currentTarget)}>
+                  {language === "zh" ? "读这篇手记" : "Read my notes"} <span aria-hidden="true">↗</span>
+                </button>
+              )}
+            </article>
+          ))}
         </div>
         <div className="cine-bottom"><div className="cine-steps" role="group" aria-label={language === "zh" ? "故事章节" : "Story chapters"}>{SHOTS.map((shot, index) => <button key={shot.label.en} className="cine-dot" data-cue={shot.label[language].split(" / ")[1]} type="button" data-cursor="nav" aria-label={shot.label[language]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => { tactileFeedback("tick"); scrollToChapter(index); }} />)}</div></div>
       </div>
@@ -1645,8 +1699,8 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           <p className="desk-hello">{language === "zh" ? "你好，我是" : "Hi, I’m"}</p>
           <h1 id="desk-name">Olivia Wong</h1>
           <p className="desk-bio">{language === "zh"
-            ? <>我在同济大学做 <strong>AI 产品与用户体验设计</strong>。<span className="desk-pause">我对按下「确认」前的那几秒特别感兴趣。</span></>
-            : <>I design <strong>AI products</strong> and <strong>user experiences</strong><br /> at Tongji University.<span className="desk-pause">I keep coming back to that pause before you click “Confirm.”</span></>}</p>
+            ? <>我在同济大学读研，做 <strong>AI 产品和交互设计</strong>。<span className="desk-pause">我叫王心蕊。名字里有四颗心，三颗藏在「蕊」里。</span></>
+            : <>I’m a graduate student at Tongji University. I design <strong>AI products and interactions</strong>.<span className="desk-pause">My Chinese name is 王心蕊. Look closely and you’ll find four hearts, one 心 and three more tucked inside 蕊.</span></>}</p>
           <div className="desk-actions">
             <a href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>{language === "zh" ? "看作品" : "View work"} <span aria-hidden="true">↓</span></a>
             <ResumeButton open={resumeOpen} onOpen={() => setResumeOpen(true)} />
@@ -1691,14 +1745,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </section>
       <section id="about" className="wrap hero">
         <div className="hero-copy">
-          <h2>{language === "zh" ? "如果慢半拍呢？" : "Half a beat later?"}</h2>
-          <p className="intro">
+          <h2>{language === "zh" ? "敲门和应门之间" : "The wait after a knock"}</h2>
+          <AboutLinks projects={projects} articles={journalList}>
             {language === "zh" ? (
-              <>要是 KNOCK KNOCK 的灯晚半拍亮起来，会不会更像在听？有些问题，得做成一件<a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗︎</a>，亲手试试才知道。另一些，我写进了<a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗︎</a>。代码在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>。</>
+              <>敲了门，得容人家搁下手里的东西，穿过半间屋子，来给你开门。做 KNOCK KNOCK 的时候，我老惦记着这几步路。一个小机器人，要等多久再亮灯，才像是在应门？<br /><br />我的<a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗︎</a>和一些<a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗︎</a>都在这儿。代码在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>。</>
             ) : (
-              <>If KNOCK KNOCK lit up half a beat later, would it feel more like it was listening? Some questions turn into <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗︎</a> because I need to try them out. Others end up in my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗︎</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>.</>
+              <>When you knock, it takes someone a moment to put down what they’re holding and cross the room. I kept thinking about those few steps while working on KNOCK KNOCK. How long should a little robot wait before its light comes on?<br /><br />Here are my <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗︎</a> and a few of my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗︎</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>.</>
             )}
-          </p>
+          </AboutLinks>
           <div className="hero-contact"><ContactLinks compact /></div>
         </div>
         <CloverLab explore={exploreRef} active={active} featuredEntries={featuredEntries} articles={articles} onNavigate={onNavigate} />
@@ -1728,10 +1782,10 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           </div>
         </article>
       </section>
-      <Manifesto rootRef={rootRef} active={active} onSkip={() => scrollTo("closing")} />
+      <Manifesto rootRef={rootRef} active={active} onJournalOpen={onJournalOpen} onSkip={() => scrollTo("closing")} />
       <footer id="closing" className="wrap footer">
-        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "谢谢你翻到这里。" : "Thanks for reading this far."}</div><h2>{language === "zh" ? "换你说了。" : <>Your <i>turn.</i></>}</h2><p className="footer-about">{language === "zh" ? <>要是你也有一句<wbr /><span style={{ whiteSpace: "nowrap" }}>「我倒觉得……」</span><br />我很想听完后半句。</> : "If something here made you think “Well, actually…” I’d love to hear the rest of that sentence."}</p></div><IndexFooterClover label={language === "zh" ? "转一转四叶草" : "Turn the Four Hearts mark"}><BrandMark variant="color" className="footer-clover-art" /></IndexFooterClover></div>
-        <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><a className="footer-contact" href={`mailto:${CONTACT_EMAIL}`} data-cursor="link"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6" /></svg><span>{language === "zh" ? "写信给我" : "Write me a note"}</span></a><button className="footer-back-top" type="button" data-cursor="link" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("top")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
+        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "王心蕊 · 上海" : "Olivia Wong · Shanghai"}</div><h2>{language === "zh" ? "来信" : <>Write to <i>me</i></>}</h2><p className="footer-about">{language === "zh" ? <>如果你读到半路想起一件自己的事，<br />写来给我听吧。</> : "If something here reminded you of a story of your own, I’d love to hear it."}</p></div><IndexFooterClover label={language === "zh" ? "转一转四叶草" : "Turn the Four Hearts mark"}><BrandMark variant="color" className="footer-clover-art" /></IndexFooterClover></div>
+        <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><a className="footer-contact" href={`mailto:${CONTACT_EMAIL}`} data-cursor="link"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6" /></svg><span>{language === "zh" ? "联系我" : "Email me"}</span></a><button className="footer-back-top" type="button" data-cursor="link" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("top")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
       </footer>
       <StickerCanvas rootRef={rootRef} active={active} />
 

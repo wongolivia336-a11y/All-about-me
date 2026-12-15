@@ -35,7 +35,7 @@ export function EducationArchive({ language, initialFolder }: {
 
   return (
     <div className="quick-read-page__content quick-read-page__content--education education-archive">
-      <div className="education-archive__tabs" role="group" aria-label={zh ? "选择教育档案" : "Choose an education folder"}>
+      <div className="education-archive__tabs" role="group" aria-label={zh ? "选择文件夹" : "Choose a folder"}>
         {educationFolders.map((item) => (
           <button key={item.id} type="button" aria-pressed={folderId === item.id} onClick={() => chooseFolder(item.id)}>
             <span className="education-archive__tab-mark" aria-hidden="true" />{item.title[language]}
@@ -44,14 +44,14 @@ export function EducationArchive({ language, initialFolder }: {
       </div>
 
       {research ? (
-        <Suspense fallback={<p id="quick-read-title" role="status">{zh ? "正在翻开讲稿…" : "Opening notes…"}</p>}>
+        <Suspense fallback={<p id="quick-read-title" role="status">{zh ? "正在加载讲稿…" : "Loading lecture notes…"}</p>}>
           <ZhenruStudy entry={research} embedded />
         </Suspense>
       ) : <>
         <div className="quick-read-page__intro education-archive__intro">
           <p className="quick-read-page__eyebrow">02 / {zh ? "教育与研究" : "EDUCATION & RESEARCH"}</p>
-          <h1 id="quick-read-title" tabIndex={-1}>{zh ? "课桌上的文件夹" : "Folders from my desk"}</h1>
-          <p>{zh ? "选个文件夹，再抽一张出来读。" : "Choose a folder, then pick out a sheet."}</p>
+          <h1 id="quick-read-title" tabIndex={-1}>{zh ? "课堂内外" : "In and out of class"}</h1>
+          <p>{zh ? "选一页，就能在下方读到它。" : "Select a page to read it below."}</p>
         </div>
 
         <div className="education-desk" key={folder.id}>

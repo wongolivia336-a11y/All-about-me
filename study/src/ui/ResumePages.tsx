@@ -23,8 +23,8 @@ export function ResumePages() {
   return (
     <div className="resume-pages">
       <div className="resume-pages__heading">
-        <strong>{zh ? "简历图版" : "Résumé pages"}</strong>
-        <span>{zh ? "点任一页全屏阅读" : "Open either page to read in Chinese"}</span>
+        <strong>{zh ? "中文简历" : "Résumé in Chinese"}</strong>
+        <span>{zh ? "任选一页，全屏阅读" : "Select a page to read it full screen"}</span>
       </div>
       <div className="resume-pages__pair">
         {sheets.map((sheet, page) => (
@@ -38,7 +38,7 @@ export function ResumePages() {
       </div>
       {current !== null && (
         <PlateReader title={zh ? `王心蕊 · 简历第 ${current + 1} 页` : `Olivia Wong · Résumé page ${current + 1}`}
-          description={sheets[current][language]} back={zh ? "文字版" : "Text"}
+          description={sheets[current][language]} back={zh ? "返回文字版" : "Back to text"}
           folio={`${current + 1} / ${sheets.length}`} full={pageUrl(current)} aspectRatio="595 / 842"
           pages={{ current, count: sheets.length, turnTo }}
           crop={{ x: 0.5, y: 0, level: 0 }} close={() => setCurrent(null)} />

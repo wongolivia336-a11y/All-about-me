@@ -88,16 +88,18 @@ export function mountManifestInk(
     compact = window.matchMedia("(max-width:740px) and (min-height:491px)").matches;
     // The apparatus is full bleed. Only the ordinary illustrations use a column.
     cx = width * (compact ? .5 : .742);
-    cy = height * (compact ? .313 : .5);
+    // Leave a gutter between the letters and the heading on short, stacked screens.
+    const stackedHeight = clamp((height - 420) / 180);
+    cy = height * (compact ? lerp(.274, .313, stackedHeight) : .5);
     artW = width * (compact ? .9 : .435);
-    artH = Math.min(height * (compact ? .36 : .69), artW * 1.15);
+    artH = Math.min(height * (compact ? lerp(.28, .36, stackedHeight) : .69), artW * 1.15);
     size = Math.min(artW, artH) * .95;
     ox = width / 2;
     oy = root.clientHeight / 2 - top;
     gapX = copy.offsetWidth / 2;
     gapY = copy.offsetHeight / 2;
     // Keep short landscape viewports' controls clear without shifting the origin.
-    const copyY = Math.max(oy, Math.min(height * .52, gapY + 52));
+    const copyY = Math.max(oy, Math.min(height * .52, gapY + 64));
     sticky.style.setProperty("--reread-y", copyY + "px");
     gapY += copyY - oy;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -269,6 +271,7 @@ export function mountManifestInk(
         opacity *= smooth((Math.min(y, height - y) - 35) / 42);
       }
       if (opacity < .01) continue;
+      if (mark.dx || mark.dy) brush.catchLight(mark, x, y, opacity);
       const stroke = lerp(p.stroke || 0, q.stroke || 0, t);
       const line = smooth((stroke - 2) / 18);
       if (line > 0) {
@@ -294,6 +297,7 @@ export function mountManifestInk(
       }
     }
     ctx.globalAlpha = 1;
+    brush.expose(ctx, radius);
     if (moving) schedule();
   };
   const observer = new ResizeObserver(() => { dirty = true; schedule(); });

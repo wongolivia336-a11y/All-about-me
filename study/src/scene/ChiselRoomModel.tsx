@@ -44,7 +44,11 @@ function applyChiselSurfaceTreatment(root: Object3D, surfaces: RoomSurfaces) {
       normalStrength = 0.12;
     } else return;
 
+    // The horizontal floor and rug catch both the sun and the overhead softbox.
+    // Keep their highlights below clipping without darkening the plaster walls.
     material.color.set("#ffffff");
+    if (name.includes("chalk")) material.color.set("#cdd2dc");
+    if (name.includes("fabric")) material.color.set("#e5e7ed");
     material.map = maps.map;
     material.bumpMap = null;
     material.normalMap = maps.normalMap ?? null;

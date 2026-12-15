@@ -1,0 +1,40 @@
+.about-glimpse {
+  position:fixed;
+  z-index:120;
+  box-sizing:border-box;
+  width:min(327px, calc(100vw - 24px));
+  padding:17px 19px 18px 13px;
+  display:grid;
+  align-items:center;
+  grid-template-columns:25% minmax(0, 1fr);
+  gap:12px;
+  border:1px solid #fffdfa;
+  border-radius:13px;
+  color:#615649;
+  font:14px/1.45 var(--font-sans, sans-serif);
+  overflow-wrap:anywhere;
+  background:
+    radial-gradient(ellipse 90px 80px at 12% 38%, #fffbe7 5%, #ffdea986 45%, transparent),
+    radial-gradient(ellipse 132px 70px at 12% 85%, #f0ad9960, transparent),
+    radial-gradient(ellipse 140px 92px at 100% 100%, #b2c4dc4f, transparent),
+    #fffdf5f5;
+  backdrop-filter:blur(14px);
+  box-shadow:0 0 0 1px #845d3317, 0 12px 32px -10px #8d634032, 0 3px 7px #67431a0b;
+  transform-origin:var(--pin) 100%;
+}
+.about-glimpse[data-side=below] { transform-origin:var(--pin) 0; }
+.about-glimpse small {
+  display:block;
+  color:#915740;
+  font:600 11px/1.4 var(--font-mono, monospace);
+  letter-spacing:.09em;
+  text-transform:uppercase;
+}
+.about-glimpse strong { display:block; font-size:16px; line-height:1.25; color:#38372f; margin:3px 0 5px; }
+.about-glimpse code { font:13px/1.42 var(--font-mono, monospace); white-space:pre-line; }
+.about-glimpse img, .about-glimpse svg { width:100%; height:74px; object-fit:contain; }
+.about-glimpse img { object-fit:cover; object-position:56.2% 50%; clip-path:inset(0 5%); }
+@media (prefers-reduced-motion:no-preference) {
+  .about-glimpse { animation:glimpse-in .24s cubic-bezier(.22,.72,.25,1) both; }
+  @keyframes glimpse-in { from { opacity:0; transform:scale(.95); } }
+}
