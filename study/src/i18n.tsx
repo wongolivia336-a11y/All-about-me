@@ -673,6 +673,7 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
 };
 
 const linkLabels: Record<string, Record<Language, string>> = {
+  "报告源码": { en: "Report code", zh: "报告源码" },
   "报价源码": { en: "Quote code", zh: "报价源码" },
   "报告原型": { en: "Report demo", zh: "报告原型" },
   "邀请函": { en: "Invitation", zh: "邀请函" },
@@ -703,7 +704,7 @@ const englishSections: Partial<Record<HotspotId, Section>> = {
   board: { kicker: "About", title: "About", body: "The corkboard is left for your personal notes. We can edit and arrange it together after you share the content." },
   marshall: { kicker: "Music", title: "Now playing", body: "Tap the speaker to start playback. Configure the playlist link and audio file in the project data and public audio folder." },
   posters: { kicker: "Cinema", title: "Film shelf", body: "Lynch, Edward Yang and Hou Hsiao-hsien. The wall currently uses typeset placeholders until real poster assets are added." },
-  domi: { kicker: "Domi", title: "Domi", body: "The family cat. She breathes, blinks, looks around and swishes her tail when tapped. Add a recording to public/audio/domi-meow.mp3 to hear her meow." },
+  domi: { kicker: "Domi", title: "Domi", body: "Hi, Domi here! Want to hear about Olivia or that letter on her desk?" },
   sketchbook: { kicker: "Sketchbook", title: "Sketchbook", body: "The blank pages establish the page-turning interaction. Your scans can replace them when you share the images." },
   materials: { kicker: "Materials", title: "Material samples", body: "Aluminium, oak, injection-moulded plastic, wool, frosted glass and glazed ceramic. Their differences come from metalness, roughness, clearcoat and transmission under the same lighting." },
   whiteboard: { kicker: "Research", title: "Research projects", body: "I pinned my research projects here so you can follow a question from one to the next." },

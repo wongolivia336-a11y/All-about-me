@@ -3,6 +3,7 @@ import { useFocusedRoom } from "../interaction/studyStore";
 import { CinemaPanel } from "./CinemaPanel";
 import { GlassControls } from "./GlassControls";
 import { MusicPanel } from "./MusicPanel";
+import { DomiChat } from "./DomiChat";
 import { Panel } from "./Panel";
 import { PhonePanel } from "./PhonePanel";
 import { PortfolioViewer } from "./PortfolioViewer";
@@ -36,6 +37,8 @@ export function Surface() {
     case "laptop":
       // Laptop UI lives on the physical display in the 3D scene.
       return null;
+    case "domi":
+      return <DomiChat />;
     case "phone":
       return <PhonePanel />;
     case "marshall":

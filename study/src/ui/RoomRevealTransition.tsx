@@ -62,6 +62,8 @@ function RoomWaitingLight({ waiting, sceneReady, loadProgress, failure, onCancel
     if (waiting && failure) status.current?.focus({ preventScroll: true });
   }, [failure, waiting]);
 
+  const progress = sceneReady ? 100 : loadProgress == null ? undefined
+    : Math.round(Math.min(1, Math.max(0, loadProgress)) * 100);
   const label = failure ? trouble[failure][language]
     : slow ? (zh ? "房间还在加载，可以先看作品。" : "Still loading. You can browse the work in the meantime.")
     : zh ? "正在打开房间" : "Opening the room";
@@ -85,7 +87,15 @@ function RoomWaitingLight({ waiting, sceneReady, loadProgress, failure, onCancel
           </div>
         </div>
       </div>
-      <div className="room-wait__track" aria-hidden="true" />
+      {waiting && !failure && (
+        <div className="room-wait__track" role="progressbar" aria-label={copy.loaderProgress}
+          aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+          <svg width="144" height="22" aria-hidden="true">
+            <path d="M8 4 Q72 24 136 4" fill="none" stroke="#b9bda9" strokeLinecap="round" strokeWidth="2" />
+          </svg>
+          <span className="room-wait__marble" style={progress == null ? undefined : { offsetDistance: progress + "%" }} />
+        </div>
+      )}
     </div>
   );
 }

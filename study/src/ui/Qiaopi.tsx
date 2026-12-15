@@ -1,4 +1,5 @@
-import { Activity, useRef, useState } from "react";
+import { useReaderState } from "./useReaderState";
+import { Activity, useEffect, useRef, useState, type MouseEvent } from "react";
 import type { ArchiveEntry } from "../data/library";
 import { projectText, useLanguage } from "../i18n";
 import { PlateReader, type PlateCrop } from "./PlateReader";
@@ -9,14 +10,14 @@ const plates = [
   {
     zh: {
       chapter: "此岸", title: "吾在洋地，志在家乡",
-      note: "橙线是寄批，蓝线是回批。地图上横过海的一道弧线，落在信封上，只有一枚邮戳那么大。",
-      process: "起初，地理、批局、金额和长期通信各占一个选题。我把三张展板沿着一封信的去向来排。第一张，是我们画的南洋地图。",
-      detail: "看信封上的字",
+      note: "在地图上，从新加坡回潮安，要画一道很长的弧。翻到信封背面，同一段路只占一枚邮戳的位置。",
+      process: "看完《给阿嬷的情书》，我们想跟着一封信走。我把三张图沿它回家的路排开。第一张画南洋，橙线是寄批，蓝线是回批。",
+      detail: "读信封上的字",
     },
     en: {
       chapter: "Departure", title: "Abroad, with home in mind",
-      note: "Orange for letters home, blue for replies. On the map, a line spans the sea. On the envelope, the journey fits inside a postmark.",
-      process: "We started with four subjects. I laid out the story in three acts, following a letter home. It begins on our map of Southeast Asia.",
+      note: "It takes a long arc to get from Singapore to Chao’an on the map. On the back of an envelope, the journey fits inside a postmark.",
+      process: "After watching Dear You, we wanted to follow a letter home. I arranged the three posters along its route. On our first map, orange lines carry letters home and blue lines trace replies.",
       detail: "Read the envelope",
     },
     x: .65, y: .89,
@@ -24,14 +25,14 @@ const plates = [
   {
     zh: {
       chapter: "流转", title: "云山阻隔，尺素难通",
-      note: "从寄出地往下读，先遇到一排密密的名字。那是批局，经手家书，也把钱捎回去。",
+      note: "中间那排小字是批局的名字。翻到从新加坡寄往潮安的记录，光是「万益成」这一家，就有三种写法。",
       process: "桑基图横着、竖着，我们都排过。最后让线束从上往下穿过批局。侨批多的地方，线便宽一些，远看像海浪。",
-      detail: "沿途经过哪些批局",
+      detail: "细看批局名录",
     },
     en: {
       chapter: "Transit", title: "Across mountains and sea",
-      note: "Now follow a letter home. Between its point of origin and its destination lies a row of names, the agencies that carried it.",
-      process: "We tried the Sankey diagram in both directions. In the vertical layout, the bands swell like waves as they pass through the agencies. Their widths reflect record counts.",
+      note: "The small names halfway down the poster belong to remittance agencies. In the records from Singapore to Chao’an, one agency, Wan Yi Cheng, appears under three names.",
+      process: "We tried the Sankey diagram both ways. Turned vertically, its bands began to look like waves. A wider band means more records.",
       detail: "Find the agencies",
     },
     x: .27, y: .53,
@@ -39,100 +40,151 @@ const plates = [
   {
     zh: {
       chapter: "彼岸", title: "旦夕言念，祈即回家",
-      note: "到了潮汕，等信的是母亲、妻子、孩子。我们把这些牵挂画成一株株蒲公英。我喜欢顺着一根细线读过去，另一头也是一个名字。",
-      process: "到了彼岸，我想换一种天气。想起回南天的潮气，我们把南洋的海浪接成了潮汕檐下的雨。雨滴起初按年月排，后来每一行都从两个名字开始。",
-      detail: "看陈秋福的蒲公英",
+      note: "到了潮汕，等信的是母亲、妻子、孩子。我喜欢把这些关系画成蒲公英，顺着一根细线读过去，另一头也是一个名字。",
+      process: "我想让人感觉到，已经换了地方。想起回南天的潮气，我们把海浪接成了檐下的雨。雨滴起初按年月排，后来每一行都从两个名字开始。",
+      detail: "放大这株蒲公英",
     },
     en: {
       chapter: "Arrival", title: "Come home soon",
-      note: "In Chaoshan, mothers, wives and children waited for letters. We drew these connections as dandelions. I like following a fine line out from the centre and finding another name at the end.",
-      process: "I wanted the weather to change on the far shore. We thought of the damp days of spring in southern China. Waves became rain under the eaves, first arranged by month, then by pair.",
-      detail: "Chen Qiufu’s dandelion",
+      note: "In Chaoshan, mothers, wives and children waited for letters. I liked drawing the family ties as dandelions. Follow a single thread and you find another name.",
+      process: "I wanted the weather to change on the far shore. We thought of the damp spring days in southern China. Waves became rain under the eaves, first arranged by month, then by pair.",
+      detail: "Explore the family ties",
     },
     x: .18, y: .795,
   },
 ];
 
+const poster = (page: number) => `/portfolio/qiaopi/page-${page + 1}.jpg`;
+
 export function Qiaopi({ entry }: { entry: ArchiveEntry }) {
   const { language } = useLanguage();
   const zh = language === "zh";
+  const project = projectText(entry, language);
   const [page, setPage] = useState(0);
-  const [notes, setNotes] = useState(false);
-  const leaf = useRef<HTMLDivElement>(null);
-  const [reader, setReader] = useState<(PlateCrop & { fromNotes?: boolean }) | null>(null);
+  const [reader, setReader] = useReaderState<PlateCrop & { fromNotes?: boolean }>("qiaopi");
+  const gallery = useRef<HTMLDivElement>(null);
+  const chapters = useRef<HTMLDivElement>(null);
+  const plate = plates[page][language];
 
-  function readPage(index: number) {
-    setPage(index);
-    if (window.innerWidth <= 700) leaf.current?.scrollIntoView({ block: "start" });
+  // The same three prints become a native snap strip when space runs out.
+  function centre(index: number) {
+    const strip = gallery.current!;
+    const offset = (strip.scrollWidth - strip.clientWidth) / (plates.length - 1);
+    if (offset > 0) strip.scrollLeft = offset * index;
   }
 
-  const plate = plates[page][language];
-  const project = projectText(entry, language);
-  const enlarge = zh ? "放大展板" : "Enlarge poster";
+  function turn(index: number) {
+    centre(index);
+    setPage(index);
+  }
+
+  useEffect(() => {
+    const strip = gallery.current!;
+    let width = strip.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width !== strip.clientWidth) {
+        width = strip.clientWidth;
+        centre(page);
+      }
+    });
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [page]);
+
+  function enlarge(e: MouseEvent<HTMLButtonElement>, index: number) {
+    const strip = gallery.current!;
+    if (index !== page && strip.scrollWidth > strip.clientWidth && e.detail > 0) {
+      turn(index);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const hit = e.detail > 0 && !(e.target as HTMLElement).closest(".qp__loupe");
+    turn(index);
+    setReader({
+      x: hit ? (e.clientX - rect.left) / rect.width : .5,
+      y: hit ? (e.clientY - rect.top) / rect.height : 0,
+      level: window.innerWidth < 650 ? 2 : 0,
+    });
+  }
+
   return (
     <div className="qp">
       <div className="qp__intro">
-        <p className="qp__edition">{zh ? "侨批档案  /  数据可视化" : "QIAOPI  /  DATA VISUALIZATION"} · {entry.year}</p>
-        <h2 id="project-detail-title">{project.title}</h2>
-        <p className="qp__authors">
-          <span lang="zh">于亚倩　王心蕊</span>
-          <span>{zh ? "我负责叙事编排与版式设计" : "My role · Layout and narrative direction"}</span>
-        </p>
-        <p className="qp__lead">{notes ? (
-          zh ? "灵感来自《给阿嬷的情书》。跟着一封侨批回家，故事就得从南洋讲起。" :
-            "The film Dear You gave us a starting point. Follow a letter home, and the story begins in Southeast Asia."
-        ) : zh
-          ? <>侨批是一封家书，也是一笔汇款。<br />人从潮汕去了南洋，信和钱却往回走。</>
-          : "A qiaopi carried a letter and a remittance. People left Chaoshan for Southeast Asia. Their words and money made the journey home."}</p>
+        <div>
+          <h2 id="project-detail-title">{project.title}</h2>
+          <p className="qp__authors"><span lang="zh">于亚倩　王心蕊</span> · {entry.year}</p>
+        </div>
+        <p className="qp__lead">{zh
+          ? "人从潮汕去了南洋。家书和汇款一起寄回来，叫做侨批。"
+          : "People left Chaoshan for Southeast Asia. A qiaopi carried a letter and money home."}</p>
       </div>
-      <div className="qp__list" role="group" aria-label={zh ? "选择展板" : "Choose a poster"}>
+
+      <div className="qp__gallery" ref={gallery} onScroll={e => {
+        const strip = e.currentTarget;
+        const range = strip.scrollWidth - strip.clientWidth;
+        if (range > 0) setPage(Math.round(Math.max(0, Math.min(1, strip.scrollLeft / range)) * (plates.length - 1)));
+      }}>
         {plates.map((item, i) => (
-          <button key={i} type="button" aria-pressed={page === i} onClick={() => setPage(i)}>
-            <span>0{i + 1}</span>
-            <span><small>{item[language].chapter}</small>{item[language].title}</span>
-            <i aria-hidden="true">→</i>
+          <button className="qp__print" key={i} type="button" aria-haspopup="dialog"
+            aria-label={(zh ? "放大展板 · " : "Enlarge poster · ") + item[language].title}
+            onClick={event => enlarge(event, i)}>
+            <img alt={item[language].title} draggable={false} width="1062" height="1500" src={poster(i)} />
+            <span className="qp__loupe" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                <circle cx="8" cy="8" r="6" /><path d="M8 5.5v5M5.5 8h5M12.5 12.5l5 5" />
+              </svg>
+            </span>
           </button>
         ))}
       </div>
-      <div className="qp__caption" aria-live="polite">
-        <p>{notes ? plate.process : plate.note}</p>
-        <button type="button" aria-haspopup="dialog" onClick={() => setReader({
-          fromNotes: notes, x: plates[page].x, y: plates[page].y, level: window.innerWidth < 650 ? 3 : page === 2 ? 2 : 1,
-        })}>
-          {plate.detail} <span aria-hidden="true">↗</span>
-        </button>
+
+      <div className="qp__chapters" ref={chapters} role="group" aria-label={zh ? "分章读图" : "Read by chapter"}
+        onKeyDown={e => {
+          if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+          e.preventDefault();
+          const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
+          const index = (buttons.indexOf(e.target as HTMLButtonElement) + (e.key === "ArrowRight" ? 1 : -1) + plates.length) % plates.length;
+          turn(index);
+          buttons[index].focus({ preventScroll: true });
+        }}>
+        {plates.map((item, i) => (
+          <button key={i} type="button" aria-pressed={page === i} onClick={() => turn(i)}>
+            <span aria-hidden="true">0{i + 1}</span>{item[language].chapter}
+          </button>
+        ))}
+      </div>
+
+      <div className="qp__reading">
+        <div className="qp__caption">
+          <h3 aria-live="polite">{plate.title}</h3>
+          <p>{plate.note}</p>
+          <button className="qp__detail" type="button" aria-haspopup="dialog" onClick={() => setReader({
+            fromNotes: true, x: plates[page].x, y: plates[page].y, level: window.innerWidth < 650 ? 3 : page === 2 ? 2 : 1,
+          })}>
+            <span><img alt="" draggable={false} src={poster(page)} style={{ transform: `translate(${-plates[page].x * 100}%, ${-plates[page].y * 100}%)` }} /></span>
+            {plate.detail} <i aria-hidden="true">＋</i>
+          </button>
+          <p>{plate.process}</p>
+        </div>
+        {plates.map((_, i) => (
+          <Activity key={i} mode={page === i ? "visible" : "hidden"}>
+            <QiaopiNotes page={i} zh={zh} next={() => {
+              turn((i + 1) % plates.length);
+              chapters.current?.scrollIntoView({ block: "start" });
+              chapters.current?.querySelectorAll("button")[(i + 1) % plates.length].focus({ preventScroll: true });
+            }} />
+          </Activity>
+        ))}
+      </div>
+      <div className="qp__credits">
+        <p>{zh ? "王心蕊 · 叙事编排与版式设计" : "Olivia Wong · Narrative direction and layout"}</p>
         {entry.links.map((link, i) => <a href={link.url} key={link.url} target="_blank" rel="noreferrer">{project.links[i]} ↗</a>)}
       </div>
-      <div className="qp__leaf" ref={leaf}>
-        <div className="qp__switch" role="group" aria-label={zh ? "阅读方式" : "Reading mode"}>
-          <button type="button" aria-pressed={!notes} onClick={() => setNotes(false)}>{zh ? "看展板" : "Poster"}</button>
-          <button type="button" aria-pressed={notes} onClick={() => setNotes(true)}>{zh ? "推演手记" : "Process notes"}</button>
-        </div>
-        {/* Keep the selected year or grouping while comparing the original poster. */}
-        <Activity mode={notes ? "visible" : "hidden"}>
-          <QiaopiNotes page={page} zh={zh} next={() => readPage((page + 1) % plates.length)} />
-        </Activity>
-        {!notes && (
-          <button className="qp__print" type="button" aria-label={enlarge + " · " + plate.title} aria-haspopup="dialog"
-            onClick={(e) => {
-              const rect = e.currentTarget.querySelector("img")!.getBoundingClientRect();
-              // Keep the tapped region under the reader's centre on a small screen.
-              const hit = e.detail > 0 && e.clientY >= rect.top && e.clientY <= rect.bottom;
-              setReader({
-                x: hit ? (e.clientX - rect.left) / rect.width : .5,
-                y: hit ? (e.clientY - rect.top) / rect.height : 0,
-                level: window.innerWidth < 650 ? 2 : 0,
-              });
-            }}>
-            <img key={page} alt={plate.title} width="1062" height="1500" src={`/portfolio/qiaopi/page-${page + 1}.jpg`} />
-            <span>0{page + 1} / 03 <b>{enlarge} ＋</b></span>
-          </button>
-        )}
-      </div>
+
       {reader && <PlateReader
         title={plate.title} description={plate.note} folio={`0${page + 1} / 03`}
         back={reader.fromNotes ? (zh ? "手记" : "Notes") : (zh ? "三联图" : "All plates")}
-        preview={`/portfolio/qiaopi/page-${page + 1}.jpg`} full={`/portfolio/qiaopi/detail-${page + 1}.jpg`}
+        preview={poster(page)} full={`/portfolio/qiaopi/detail-${page + 1}.jpg`}
         aspectRatio="3179 / 4494" crop={reader} close={() => setReader(null)}
       />}
     </div>

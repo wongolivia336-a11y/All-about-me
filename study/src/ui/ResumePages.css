@@ -1,0 +1,50 @@
+.resume-pages { margin-top: 1.3em; }
+.resume-pages__heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25em 1em;
+  margin-bottom: .7em;
+}
+.resume-pages__heading strong { color: var(--desk-pen); font: 600 17px/1.5 var(--desk-script); }
+.resume-pages__heading span { color: #626961; font-size: 13px; }
+.resume-pages__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2vw, 22px); }
+.archive--v9 .resume-pages__pair button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 9px;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 13px/1.45 var(--sans);
+  padding: 2px 0 0;
+  cursor: zoom-in;
+}
+.resume-pages__pair img {
+  display: block;
+  width: min(100%, 142px);
+  height: auto;
+  box-shadow: 0 1px 2px #24365120, 0 5px 13px #24365115;
+  outline: 1px solid #29394c18;
+}
+.resume-pages__pair b { color: #526582; font: 12px var(--font-mono); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .resume-pages__pair img { transition: transform .22s ease-out; }
+  .resume-pages__pair button:is(:hover,:focus-visible) img { transform: translateY(-3px); }
+}
+.plate-reader--pages .plate-reader__bar { justify-content: space-between; gap: 2px; }
+.plate-reader__turn button[aria-disabled="true"] { opacity: .36; cursor: default; }
+.plate-reader--pages .plate-reader__bar > button:nth-last-child(3) { margin-left: auto; }
+.plate-reader--pages .plate-reader__bar > button:first-child { margin-right: auto; }
+.plate-reader--pages .plate-reader__bar output { width: 44px; }
+.plate-reader--pages .plate-reader__paper { box-shadow: 0 2px 20px #29394c12; }
+.plate-reader__turn { display: flex; align-items: center; }
+.plate-reader__turn output { white-space: nowrap; }
+.plate-reader--pages .plate-reader__turn button { font-size: 22px; }
+@media (max-width: 370px) {
+  .plate-reader--pages .plate-reader__bar { gap: 0; padding-inline: 1px; }
+  .plate-reader--pages .plate-reader__bar button { padding-inline: 2px; min-width: 39px; }
+  .plate-reader--pages .plate-reader__bar output { width: 38px; font-size: 12px; }
+}

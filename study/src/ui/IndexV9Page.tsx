@@ -6,6 +6,8 @@ import { tactileFeedback } from "../interaction/tactile";
 import { useTactilePreference } from "../interaction/studyStore";
 import { BentPrint, WorkReel } from "./WorkReel";
 import { DeskPrint } from "./DeskPrint";
+import { useReaderState } from "./useReaderState";
+import { ResumePages } from "./ResumePages";
 import { HEART_PETAL } from "../data/heartPalette";
 import {
   useCallback,
@@ -1455,7 +1457,8 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
   const { language, copy } = useLanguage();
   const reduced = useReducedMotion();
   const exploreRef = useRef<(() => void) | null>(null);
-  const [resumeOpen, setResumeOpen] = useState(false);
+  const [resume, setResumeOpen] = useReaderState<boolean>("resume");
+  const resumeOpen = resume === true;
   const journalRef = useRef<HTMLDivElement | null>(null);
 
   const [imageEntry, setImageEntry] = useState<ArchiveEntry | null>(null);
@@ -1662,12 +1665,12 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
         <DeskPrint enter={startRoomEntry} prepare={onRoomPreload} />
         <ResumeSheets />
       </section>
-      <IndexDialog open={resumeOpen} title="Olivia Wong · 王心蕊" eyebrow={language === "zh" ? "简历" : "Résumé"} closeLabel={language === "zh" ? "关闭简历" : "Close résumé"} onClose={() => setResumeOpen(false)}>
+      <IndexDialog open={resumeOpen} title="Olivia Wong · 王心蕊" eyebrow={language === "zh" ? "简历" : "Résumé"} closeLabel={language === "zh" ? "关闭简历" : "Close résumé"} onClose={() => setResumeOpen(null)}>
         <div className="desk-resume">
           <div className="desk-resume__contact">
             <p><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a><a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗</a></p>
-            <ResumeSheets />
           </div>
+          {resumeOpen && <ResumePages />}
           <section><h3>{copy.educationLabel}</h3><strong>{copy.educationTitle}</strong><p>{copy.educationBody}</p></section>
           <section><h3>{copy.experienceLabel}</h3><strong>{copy.experienceTitle}</strong><p>{copy.experienceBody}</p></section>
           <section><h3>{copy.selectedWorkLabel}</h3>

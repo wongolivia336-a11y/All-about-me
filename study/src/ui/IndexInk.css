@@ -20,7 +20,7 @@
   clip-path:polygon(0 21%,19% 0,37% 18%,73% 4%,87% 19%,100% 5%,99.6% 90%,70% 100%,49% 80%,8% 98%,0 85%);
 }
 .nav-mark g { transform-box:view-box; transform-origin:center; transition:transform .52s var(--ink-spring); }
-.nav-mark .leaf-ink { transition:opacity .48s ease; }
+.nav-mark .leaf-ink { fill:var(--mark-fill,#252621); transition:fill .48s ease; }
 .nav-mark g:nth-child(2) { --delay:50ms; }
 .nav-mark g:nth-child(3) { --delay:135ms; }
 .nav-mark g:nth-child(4) { --delay:95ms; }
@@ -33,21 +33,21 @@
   -webkit-text-fill-color:transparent;
   transition:background-position .68s var(--ink-ease);
 }
-.nav-logo:is(:focus-visible,:active) { --spread:1.1; --twist:8deg; --logo-wash:0%; --show-ink:1; }
+.nav-logo:is(:focus-visible,:active) { --spread:1.1; --twist:8deg; --logo-wash:0%; --mark-fill:currentColor; }
 @media (hover:hover) and (pointer:fine) {
-  .nav-logo:hover { --spread:1.1; --twist:8deg; --logo-wash:0%; --show-ink:1; }
+  .nav-logo:hover { --spread:1.1; --twist:8deg; --logo-wash:0%; --mark-fill:currentColor; }
   .nav-inner:has(a[href="#works"]:hover) [data-petal="works"],
   .nav-inner:has(a[href="#journal"]:hover) [data-petal="journal"],
   .nav-inner:has(a[href="#experience"]:hover) [data-petal="experience"],
   .nav-inner:has(a[href="#education"]:hover) [data-petal="education"] {
-    --spread:1.22; --show-ink:1;
+    --spread:1.22; --mark-fill:currentColor;
   }
 }
 .nav-inner:has(a[href="#works"]:is(:focus-visible,:active)) [data-petal="works"],
 .nav-inner:has(a[href="#journal"]:is(:focus-visible,:active)) [data-petal="journal"],
 .nav-inner:has(a[href="#experience"]:is(:focus-visible,:active)) [data-petal="experience"],
 .nav-inner:has(a[href="#education"]:is(:focus-visible,:active)) [data-petal="education"] {
-  --spread:1.22; --show-ink:1;
+  --spread:1.22; --mark-fill:currentColor;
 }
 @media (prefers-reduced-motion:no-preference) {
   .nav:has(.nav-room:focus-visible) + .desk-intro .desk-print__glass { fill:#f9db91; }
@@ -57,8 +57,8 @@
   transform:rotate(var(--twist,0deg)) scale(var(--spread,1));
   transition-delay:var(--delay,0ms);
 }
-.nav-logo .nav-mark .leaf-ink { opacity:var(--show-ink,0); transition-delay:var(--delay,0ms); }
-.nav-logo .nav-mark g[data-printed] { --show-ink:1; }
+.nav-logo .nav-mark .leaf-ink { transition-delay:var(--delay,0ms); }
+.nav-logo .nav-mark g[data-printed] { --mark-fill:currentColor; }
 
 /* The fine underline on the tab echoes the larger signature on the page. */
 .archive--v9 .nav-links a { transition:color .22s ease; }

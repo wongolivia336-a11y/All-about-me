@@ -10,6 +10,7 @@ import {
 } from "./interaction/studyStore";
 import { tactileFeedback } from "./interaction/tactile";
 import { Archive } from "./ui/Archive";
+import { ProjectPreviewHost } from "./ui/ProjectLink";
 import { captureIndexReturn, currentIndexReturn } from "./ui/useIndexReturn";
 import { LanguageSwitch } from "./ui/LanguageSwitch";
 import { RoomExitButton } from "./ui/RoomExitButton";
@@ -467,6 +468,7 @@ export default function App() {
 
   return (
     <div className={["app", isNight && "app--evening"].filter(Boolean).join(" ")}>
+      <ProjectPreviewHost />
       {roomMounted && (
         <RoomRevealSurface
           progress={revealProgress}

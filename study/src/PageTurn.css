@@ -119,19 +119,36 @@
 .room-wait__art .room-guide__arrow { font:inherit; }
 .room-wait button:focus-visible { outline:2px solid #647c55; outline-offset:3px; }
 .room-wait__track {
-  width:min(186px,44vw); height:3px;
-  align-self:center; justify-self:center;
-  border-radius:2px; overflow:hidden; background:#e2e5e0;
+  position:relative; place-self:center; width:144px; height:22px;
 }
-.room-wait__track::after {
-  content:""; display:block; width:100%; height:100%;
-  background:linear-gradient(to right,#627d55 0 25%,#b65d70 25% 50%,#4f719a 50% 75%,#b57c2a 75%);
+.room-wait__track svg { display:block; overflow:visible; }
+.room-wait__marble {
+  position:absolute; top:0; left:0; width:15px; height:15px;
+  offset-path:path("M8 4 Q72 24 136 4"); offset-distance:50%;
+  border-radius:50%; background:#eef0dc;
+  box-shadow:0 2px 3px #51462c36, 0 0 0 1px #49584070;
+}
+.room-wait__marble::before, .room-wait__marble::after {
+  position:absolute; inset:0; content:""; border-radius:inherit;
+}
+.room-wait__marble::before {
+  background:conic-gradient(from 12deg,#ba6e70,#e4ae59 28%,#94ac88 50%,#6889b2 78%,#ba6e70);
+}
+.room-wait__marble::after {
+  background:radial-gradient(circle at 30% 25%,#fff 6%,#fffe 9%,transparent 20%),
+    radial-gradient(circle at 43% 38%,#ffffff38 25%,transparent 54%,#39453155 80%);
+  box-shadow:inset 0 0 0 1px #fff6;
 }
 @media (prefers-reduced-motion:no-preference) {
-  .room-wait[data-active="true"]:not([data-offline]) .room-wait__track::after {
-    width:39%; animation:room-ink-track 1.36s ease-in-out infinite alternate;
+  .room-wait__marble { transition:offset-distance .26s ease-out; }
+  .room-wait__track:not([aria-valuenow]) .room-wait__marble {
+    animation:room-arc 1.42s cubic-bezier(.42,0,.58,1) infinite alternate;
   }
-  @keyframes room-ink-track { to { transform:translateX(157%); } }
+  .room-wait__track:not([aria-valuenow]) .room-wait__marble::before {
+    animation:room-roll 1.42s cubic-bezier(.42,0,.58,1) infinite alternate;
+  }
+  @keyframes room-arc { from { offset-distance:0%; } to { offset-distance:100%; } }
+  @keyframes room-roll { from { transform:rotate(0deg); } to { transform:rotate(1.8turn); } }
   .room-wait__art .mac-files-open .mac-files-open__label { transition:transform .2s ease; }
   .room-wait__art .mac-files-open:hover .mac-files-open__label { transform:translate(-3px,-3px) rotate(4deg); }
 }

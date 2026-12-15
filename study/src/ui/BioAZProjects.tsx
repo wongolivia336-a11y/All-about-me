@@ -1,3 +1,4 @@
+import { ProjectLink } from "./ProjectLink";
 import { useId } from "react";
 import { library } from "../data/library";
 import { tactileFeedback } from "../interaction/tactile";
@@ -54,7 +55,10 @@ const cases = [
       context: "The more smoothly an oncology report reads, the easier it is to nod along. What happens to the parts that should have made someone pause?",
       decision: "In the prototype, uploaded material goes through validation and risk flagging before AI drafts a report. The draft then goes to a team of experts for a separate review.",
     },
-    links: [{ label: "报告原型", zh: "打开肿瘤报告原型", en: "Open report prototype" }],
+    links: [
+      { label: "报告原型", zh: "打开肿瘤报告原型", en: "Open report prototype" },
+      { label: "报告源码", zh: "查看报告源码", en: "View report code" },
+    ],
   },
 ] as const;
 
@@ -102,9 +106,9 @@ export function BioAZProjects({ language, project, onSelect }: {
           {active.links.map(link => {
             const url = workbench?.links.find(item => item.label === link.label)?.url;
             return url && (
-              <a key={link.label} href={url} target="_blank" rel="noopener noreferrer">
+              <ProjectLink key={link.label} href={url} target="_blank" rel="noopener noreferrer">
                 {link[language]} <span aria-hidden="true">↗</span>
-              </a>
+              </ProjectLink>
             );
           })}
         </div>

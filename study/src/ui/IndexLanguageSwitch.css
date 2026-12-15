@@ -1,7 +1,7 @@
 /* One brush lifts out of the nav. Its tip, wet edge and the type below
    use the same three beats and pause briefly at each change of direction. */
 :root {
-  --ink-pass: 740ms cubic-bezier(.4,.06,.58,.96) both;
+  --ink-pass: 1120ms cubic-bezier(.4,.09,.56,.94) both;
   --ink-height: 1vh;
 }
 @supports (height: 1dvh) {
@@ -42,7 +42,7 @@
   view-transition-name:language-desk;
 }
 :root::view-transition-group(language-desk) {
-  animation-duration:430ms; animation-timing-function:ease-in-out;
+  animation-duration:640ms; animation-timing-function:ease-in-out;
 }
 /* One soft stamp for each pass. Erase the old text just before the new
    type settles, since even an unchanged title can move when text wraps. */

@@ -76,6 +76,7 @@ export const library: readonly ArchiveEntry[] = [
       },
       { label: "报价源码", url: "https://github.com/wongolivia336-a11y/dmpk-agent" },
       { label: "报告原型", url: "https://tumor-report-agent-prototype.vercel.app" },
+      { label: "报告源码", url: "https://github.com/wongolivia336-a11y/tumor-report-agent-prototype-" },
       { label: "邀请函", url: "https://bio-az-invitation-template.vercel.app" },
     ],
   },

@@ -16,13 +16,12 @@ export function InkLine({ kind }: { kind: IndexSectionKind }) {
   </svg>;
 }
 
-// The pigment sits over an unchanged black plate, so the wordmark and
-// leaves can reverse mid-hover without replacing the logo or losing contrast.
+// Tint one silhouette per leaf. Stacking the same paths leaves a dark
+// antialiased rim around the colour at navigation scale.
 export function InkMark({ paths }: { paths: readonly string[] }) {
   return <svg aria-hidden="true" className="nav-mark" viewBox="-110 -110 220 220">
     {paths.map((d, i) => <g key={d} data-petal={leaves[i]}>
-      <path d={d} fill="#252621" />
-      <path className="leaf-ink" d={d} fill={HEART_PETAL[i]} />
+      <path className="leaf-ink" d={d} color={HEART_PETAL[i]} />
     </g>)}
   </svg>;
 }
