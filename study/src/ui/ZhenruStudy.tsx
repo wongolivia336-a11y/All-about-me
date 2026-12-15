@@ -4,6 +4,7 @@ import type { ArchiveEntry } from "../data/library";
 import { useLanguage } from "../i18n";
 import { PlateReader, type PlateCrop } from "./PlateReader";
 import { ProjectLink } from "./ProjectLink";
+import { ZhenruLoading } from "./ZhenruLoading";
 import "./ZhenruStudy.css";
 
 const directory = "/portfolio/zhenru";
@@ -23,6 +24,30 @@ const highlights = [
   { page: 38, zh: "第 37 则墨书", en: "Inscription 37", summary: "The ink inscription tells us where to fit this piece of wood in the central bay. It says nothing about the far end. For that, I had to go back to the survey of the hall." },
   { page: 43, zh: "论文提纲", en: "Paper outline", summary: "I took the title of the paper from those two ridges. By the time I returned to the model, I was puzzling over how to record a single piece of wood so that someone studying either bay could find it." },
 ];
+// These are reading prompts for the site. The lecture and its notes stay intact.
+const perspectives = [
+  { page: 12, zh: "艺术史", en: "Art history", prompt: {
+    zh: "一朵朵斗栱略有不同，远看一整道檐口，节奏从哪里来？",
+    en: "If the brackets vary, what gives the whole line of eaves its rhythm?",
+  } },
+  { page: 36, zh: "人类史", en: "Human history", prompt: {
+    zh: "六百多年后，两位老木匠还能从元代的墨书里读懂多少同行的手艺？",
+    en: "What could two carpenters recognise of their own craft in marks left six centuries earlier?",
+  } },
+  { page: 16, zh: "社会史", en: "Social history", prompt: {
+    zh: "四月初八，进香、看戏、做买卖的人怎样挤满了山门外的路？",
+    en: "How did pilgrims, theatre audiences and traders all come to fill the roads outside the gate?",
+  } },
+  { page: 35, zh: "技术史", en: "History of technology", prompt: {
+    zh: "榫口边只剩半截墨迹。木匠先写字，还是先开榫？",
+    en: "An ink mark breaks off at a joint. Which came first, the writing or the cut?",
+  } },
+  { page: 11, zh: "设计史", en: "Design history", prompt: {
+    zh: "大修时，三朵残件拼成一个范本。照它复制四十一朵斗栱，哪些细节会随之消失？",
+    en: "Restorers pieced together one pattern from three surviving brackets. What might be lost in the forty-one copies?",
+  } },
+];
+
 type Slide = {
   title: string;
   notes: string;
@@ -57,7 +82,10 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
   const [page, setPage] = useState(embedded ? 29 : 1);
   const [detail, setDetail] = useState(false);
   const [zoom, setZoom] = useReaderState<PlateCrop>("zhenru");
-  const [failed, setFailed] = useState(false);
+  const [plateState, setPlateState] = useState<"waiting" | "ready" | "failed">("waiting");
+  const loading = plateState === "waiting";
+  const failed = plateState === "failed";
+  const waitLabel = zh ? "正在载入图版…" : "Loading slide…";
   const { slides, retry } = useLecture();
   const root = useRef<HTMLDivElement>(null);
   const reading = useRef<HTMLDivElement>(null);
@@ -73,7 +101,7 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
   const caption = (slide?.title || title) + (detail ? (zh ? "（补图）" : " (detail)") : "");
 
   const turn = useCallback((n: number) => {
-    if (n < 1 || n > pageCount || n === page) return;
+    if (n < 1 || n > pageCount) return;
     // After a long note, bring the next plate just below the pinned toolbar.
     const panel = root.current?.closest<HTMLElement>(".archive__project-detail, .quick-read-page");
     const tools = panel?.querySelector(".archive__project-toolbar, .quick-read-page__header");
@@ -82,10 +110,11 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
       const delta = spread.getBoundingClientRect().top - tools.getBoundingClientRect().bottom;
       if (delta < 0) panel.scrollTop += delta;
     }
+    if (n === page) return;
     setPage(n);
     setDetail(false);
     if (reading.current) reading.current.scrollTop = 0;
-    setFailed(false);
+    setPlateState("waiting");
   }, [page]);
 
   useEffect(() => {
@@ -149,8 +178,9 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
               onClick={() => turn(page + 1)}>→</button>
           </div>
           <button className="zr__plate" type="button"
-            aria-label={failed ? (zh ? "重新载入图版" : "Reload slide") : (zh ? "放大图版 " : "Enlarge slide ") + caption}
-            aria-haspopup={failed ? undefined : "dialog"}
+            aria-busy={loading} aria-disabled={loading}
+            aria-label={loading ? waitLabel : failed ? (zh ? "重新载入图版" : "Reload slide") : (zh ? "放大图版 " : "Enlarge slide ") + caption}
+            aria-haspopup={failed || loading ? undefined : "dialog"}
             onPointerDown={event => {
               ignoreTap.current = false;
               if (!event.isPrimary || event.pointerType === "mouse") return;
@@ -169,7 +199,8 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
             }}
             onClick={event => {
               if (event.detail && ignoreTap.current) return;
-              if (failed) { setFailed(false); return; }
+              if (loading) return;
+              if (failed) { setPlateState("waiting"); return; }
               const box = event.currentTarget.getBoundingClientRect();
               setZoom({
                 x: event.detail ? (event.clientX - box.left) / box.width : .5,
@@ -179,12 +210,13 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
             }}>
             {failed ? <span>{zh ? "图版未载入，点此重试" : "Slide unavailable. Tap to retry."}</span> :
               <img key={image} src={image} alt={caption} lang="zh" width="1920" height="1080" draggable={false}
-                onError={() => setFailed(true)} />}
+                onLoad={() => setPlateState("ready")} onError={() => setPlateState("failed")} />}
+            {loading && <ZhenruLoading key={image} message={waitLabel} />}
           </button>
           <div className="zr__artline">
-            <span>{zh ? "点图放大" : "Select to enlarge"} ＋</span>
+            <span role="status">{failed ? (zh ? "图版未载入" : "Slide unavailable") : loading ? waitLabel : (zh ? "点图放大 ＋" : "Select to enlarge ＋")}</span>
             {page === 10 || page === 20 ? (
-              <button type="button" aria-pressed={detail} onClick={() => { setDetail(!detail); setFailed(false); }}>
+              <button type="button" aria-pressed={detail} onClick={() => { setDetail(!detail); setPlateState("waiting"); }}>
                 {detail ? (zh ? "回到主图" : "Show main slide") : (zh ? "展开补图" : "Reveal detail")}
               </button>
             ) : <>
@@ -223,6 +255,20 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
           )}
         </section>
       </div>
+      <nav className="zr__lenses" aria-labelledby={embedded ? "zr-education-lenses" : "zr-project-lenses"}>
+        <h3 id={embedded ? "zr-education-lenses" : "zr-project-lenses"}>{zh ? "跨学科选读" : "Reading across disciplines"}</h3>
+        {perspectives.map(item => (
+          <button type="button" key={item.page} aria-current={item.page === page ? "page" : undefined}
+            onClick={() => {
+              turn(item.page);
+              root.current?.querySelector<HTMLButtonElement>(".zr__plate")?.focus({ preventScroll: true });
+            }}>
+            <strong>{item[language]}</strong>
+            <span>{item.prompt[language]}</span>
+            <span className="zr__reference">{zh ? `第 ${pad(item.page)} 页` : `Slide ${pad(item.page)}`} <span aria-hidden="true">↑</span></span>
+          </button>
+        ))}
+      </nav>
       <footer className="zr__links">
         <span>{zh ? "设计理论 · 定性历史研究" : "Design theory · Historical research"}</span>
         <a href={entry.links[1].url} target="_blank" rel="noreferrer">GitHub ↗</a>

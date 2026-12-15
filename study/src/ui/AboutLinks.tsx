@@ -15,11 +15,11 @@ type Props = {
 function Preview({ href, projects, articles }: Omit<Props, "children"> & { href: string }) {
   const { language, copy } = useLanguage();
   if (href === "#works") {
-    const work = projects.find(item => item.id === "knock-knock") ?? projects[0];
+    const work = projects.find(item => item.id === "bioaz-agent-workbench") ?? projects[0];
     if (!work) return null;
     const { title, summary } = projectText(work, language);
     return <>
-      <img src={work.id === "knock-knock" ? "/visuals/selected-works/knock-knock-cutout.png" : work.cover} alt="" />
+      <img src={work.id === "bioaz-agent-workbench" ? "/visuals/selected-works/bioaz-cutout.png" : work.cover} alt="" />
       <div><small>{copy.selectedWorks}</small><strong>{title}</strong>{summary}</div>
     </>;
   }

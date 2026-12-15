@@ -5,7 +5,8 @@ import { projectText, themeText, useLanguage } from "../i18n";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ExperienceBadgeScene, type BadgeItem } from "./ExperienceBadgeScene";
-import { BioAZProjects, type BioAZProjectId } from "./BioAZProjects";
+import { BioAZProjects } from "./BioAZProjects";
+import { bioAZProjectCount, type BioAZProjectId } from "./bioazCases";
 import { EducationArchive } from "./EducationArchive";
 import type { EducationFolderId } from "../data/education";
 import "./QuickReadPage.css";
@@ -54,7 +55,7 @@ function ExperiencePage({ language, bioAZProject, onBioAZProjectChange }: { lang
   return (
     <div className="quick-read-page__content quick-read-page__content--experience">
       <div className="quick-read-page__intro">
-        <p className="quick-read-page__eyebrow">01 / {zh ? "实习经历 · 产品设计" : "INTERNSHIP · PRODUCT DESIGN"}</p>
+        <p className="quick-read-page__eyebrow">01 / {zh ? `产品设计 · ${bioAZProjectCount} 项工作` : `PRODUCT DESIGN · ${bioAZProjectCount} PROJECTS`}</p>
         <h1 id="quick-read-title" tabIndex={-1}>{zh ? "我在 BioAZ 的实习" : "My internship at BioAZ"}</h1>
       </div>
       <div className="bioaz-study">

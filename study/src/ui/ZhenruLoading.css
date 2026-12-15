@@ -1,0 +1,40 @@
+.zr-drawing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: clamp(4px, 1.2vw, 12px);
+  color: #993d2c;
+  background: #faf8f1;
+  font: 13px/1.4 var(--font-sans);
+  pointer-events: none;
+  /* Cached pages should arrive before the drawing appears. */
+  animation: zr-ink-in 180ms 140ms backwards;
+}
+.zr__plate[aria-busy="true"] + .zr__artline [role="status"] { opacity: 0; }
+.zr-drawing--standalone {
+  position: relative;
+  min-height: clamp(185px, 42vh, 420px);
+}
+.zr-drawing svg { display: block; width: clamp(138px, 47%, 284px); }
+.zr-drawing__base path, .zr-drawing__roof path[pathLength] {
+  stroke-dasharray: 1;
+  animation: zr-ink-trace 540ms 180ms ease-out backwards;
+}
+.zr-drawing__posts {
+  transform-origin: 50% 82%;
+  animation: zr-ink-raise 530ms 490ms cubic-bezier(.21,.75,.3,1) backwards;
+}
+.zr-drawing__beams { animation: zr-ink-in 350ms 880ms backwards; }
+.zr-drawing__roof path[pathLength] { animation-delay: 1020ms; animation-duration: 860ms; }
+.zr-drawing__roof path:last-child { animation: zr-ink-in 590ms 1490ms backwards; }
+.zr-drawing > span { animation: zr-ink-wait 1.5s 2s ease-in-out infinite alternate; }
+@keyframes zr-ink-trace { from { stroke-dashoffset: 1; } }
+@keyframes zr-ink-raise { from { transform: scaleY(0); } }
+@keyframes zr-ink-in { from { opacity: 0; } }
+@keyframes zr-ink-wait { to { opacity: .75; } }
+@media (prefers-reduced-motion: reduce) {
+  .zr-drawing { animation-duration: 1ms; }
+  .zr-drawing * { animation: none !important; }
+}
