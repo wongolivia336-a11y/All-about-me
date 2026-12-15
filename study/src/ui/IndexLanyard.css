@@ -330,3 +330,37 @@
   .fh-bioaz-notes .fh-bioaz-review:hover { rotate: -2deg; }
   .fh-bioaz-notes button:hover .fh-bioaz-arrow { translate: 2px -2px; }
 }
+
+.fh-bioaz-index {
+  display: flex;
+  justify-content: center;
+  margin: -6px auto 0;
+}
+.fh-bioaz-index button {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 16px;
+  padding: 6px 0;
+  border: 0;
+  min-height: 44px;
+  color: #505f56;
+  background: transparent;
+  font: 450 clamp(14px, 1.5vw, 16px)/1.5 var(--font-sans);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.fh-bioaz-index button span {
+  color: #29332d;
+  font-weight: 550;
+  text-decoration: underline solid #aab99e 1px;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+.fh-bioaz-index button i { font-style: normal; }
+.fh-bioaz-index button:focus-visible { outline: 2px solid #536787; outline-offset: 4px; }
+.fh-bioaz-index button:hover span { text-decoration-color: currentColor; }
+@media (max-width: 680px) {
+  .fh-bioaz-index { margin-top: 24px; }
+}

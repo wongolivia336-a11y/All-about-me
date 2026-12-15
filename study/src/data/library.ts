@@ -59,7 +59,7 @@ export const library: readonly ArchiveEntry[] = [
     type: "project",
     status: "published",
     year: 2026,
-    summary: "我设计的工作台原型，能逐项核对报价，也能对照原始材料审阅 AI 写的报告。",
+    summary: "从报价到报告，我参与设计了 AI 工作台、知识库检索、QA 标注和自动化评测。",
     cover: "/portfolio/mono/01_bioaz-research_wide.png",
     detailCover: "/portfolio/mono/01_bioaz-research.png",
     coverKind: "conceptual",

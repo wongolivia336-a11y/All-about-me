@@ -3,7 +3,7 @@ import { tactileFeedback } from "../interaction/tactile";
 import { useLanguage } from "../i18n";
 import { LanyardConnector, LanyardPin } from "./LanyardHardware";
 import { useLanyardMotion } from "./useLanyardMotion";
-import type { BioAZProjectId } from "./BioAZProjects";
+import { bioAZProjectCount, type BioAZProjectId } from "./bioazCases";
 import "./IndexLanyard.css";
 
 export interface BadgeItem {
@@ -154,6 +154,16 @@ export function IndexLanyard({ onOpen }: { onOpen: (project: BioAZProjectId) => 
     <div className="record-content fh-lanyard-index">
       <LanyardBadge item={item} language={language} flipped={back} turn={() => setBack(value => !value)} onOpen={() => onOpen("workbench")} />
       <BioAZNotes zh={language === "zh"} onOpen={onOpen} />
+      <div className="fh-bioaz-index">
+        <button type="button" aria-haspopup="dialog" onClick={event => {
+          event.currentTarget.focus({ preventScroll: true });
+          onOpen("knowledge");
+          tactileFeedback("press");
+        }}>
+          {language === "zh" ? "知识库、QA 审核与自动化评测" : "Knowledge base, QA and evals"}
+          <span>{language === "zh" ? `全部 ${bioAZProjectCount} 项` : `All ${bioAZProjectCount} projects`} <i aria-hidden="true">↗</i></span>
+        </button>
+      </div>
     </div>
   );
 }

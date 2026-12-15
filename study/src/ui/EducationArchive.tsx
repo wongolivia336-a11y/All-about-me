@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState, type CSSProperties } from "react";
 import { educationFolders, type EducationFolderId } from "../data/education";
 import { library } from "../data/library";
 import { PaperFolder } from "./PaperFolder";
+import { ZhenruLoading } from "./ZhenruLoading";
 import "./EducationArchive.css";
 
 const ZhenruStudy = lazy(() => import("./ZhenruStudy"));
@@ -44,7 +45,7 @@ export function EducationArchive({ language, initialFolder }: {
       </div>
 
       {research ? (
-        <Suspense fallback={<p id="quick-read-title" role="status">{zh ? "正在加载讲稿…" : "Loading lecture notes…"}</p>}>
+        <Suspense fallback={<ZhenruLoading standalone message={zh ? "正在打开《错位的中心》…" : "Opening Displaced Centers…"} />}>
           <ZhenruStudy entry={research} embedded />
         </Suspense>
       ) : <>

@@ -1,10 +1,10 @@
-/* One badge, three decisions. On phones the selected note comes first. */
+/* A single internship. Keep its project index above the notes on every screen. */
 .quick-read-page .bioaz-study {
   display: grid;
   grid-template-columns: minmax(214px, .76fr) minmax(0, 1.24fr);
-  grid-template-areas: "badge notes";
+  grid-template-areas: "tabs tabs" "badge notes";
   align-items: start;
-  gap: clamp(20px, 4vw, 56px);
+  gap: 12px clamp(20px, 4vw, 56px);
 }
 .bioaz-study__badge {
   grid-area: badge;
@@ -19,17 +19,20 @@
   font: 400 13px/1.5 var(--font-sans);
   text-wrap: balance;
 }
-.bioaz-projects {
+.bioaz-projects { display: contents; }
+.bioaz-projects__note {
   grid-area: notes;
   min-width: 0;
   color: var(--sheet-ink, #303330);
   font-family: var(--font-sans);
 }
 .bioaz-projects__tabs {
+  grid-area: tabs;
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  max-width: 420px;
+  flex-wrap: wrap;
+  gap: 0 clamp(14px, 2.65vw, 34px);
+  align-items: center;
+  min-width: 0;
   border-bottom: 1px solid var(--sheet-line, #dfdfd8);
 }
 .bioaz-projects .bioaz-projects__tabs button {
@@ -41,6 +44,7 @@
   background: none;
   color: #656456;
   font: 520 clamp(13px, 1.45vw, 15px)/1.2 var(--font-sans);
+  scroll-margin-top: 106px;
   cursor: pointer;
   touch-action: manipulation;
   isolation: isolate;
@@ -56,8 +60,9 @@
   transform: scaleX(0);
   transform-origin: left;
 }
-.bioaz-projects__tabs button[data-case="dmpk"]::before { background: #d6e0c9; }
-.bioaz-projects__tabs button[data-case="report"]::before { background: #f2d3c7; }
+.bioaz-projects__tabs button:is([data-case="knowledge"], [data-case="dmpk"])::before { background: #d6e0c9; }
+.bioaz-projects__tabs button:is([data-case="qa"], [data-case="report"])::before { background: #f2d3c7; }
+.bioaz-projects__tabs button:is([data-case="eval"], [data-case="oncology"])::before { background: #f0e0b7; }
 .bioaz-projects__tabs button[aria-selected="true"] { color: #242b24; font-weight: 650; }
 .bioaz-projects__tabs button[aria-selected="true"]::before { transform: scaleX(1); }
 .bioaz-projects__note h2 {
@@ -72,6 +77,48 @@
   color: #43453c;
   font: 400 clamp(14px, 1.4vw, 16px)/1.65 var(--font-sans);
   text-wrap: pretty;
+}
+.bioaz-path {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 480px;
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+  color: #39576d;
+  text-align: center;
+  font: 500 clamp(12px, 1.2vw, 14px)/1.4 var(--font-sans);
+}
+.bioaz-path li {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  position: relative;
+  gap: 6px;
+  padding-inline: 2px;
+  text-wrap: balance;
+}
+.bioaz-path li::before {
+  position: absolute;
+  content: "";
+  width: 37px;
+  height: 30px;
+  background: #cad6e65e;
+  border-radius: 62% 46% 52% 45%;
+  transform: translate(-1px, 3px) rotate(-8deg);
+}
+.bioaz-path li:nth-child(3)::before { background: #ecceb4a6; }
+.bioaz-path svg { position: relative; width: 30px; height: 30px; }
+.bioaz-path li + li::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: -4px;
+  width: 7px;
+  height: 7px;
+  border: solid #8897a0;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
 }
 .bioaz-projects__links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .bioaz-projects__links a {
@@ -95,8 +142,9 @@
 @media (max-width: 760px) {
   .quick-read-page .bioaz-study {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "notes" "badge";
+    grid-template-areas: "tabs" "notes" "badge";
     gap: 10px;
   }
-  .bioaz-projects__tabs { max-width: none; }
+  .bioaz-projects__tabs { column-gap: 12px; }
+  .bioaz-projects__note h2 { margin-top: 10px; }
 }

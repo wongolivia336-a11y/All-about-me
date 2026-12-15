@@ -11,6 +11,7 @@ import { useReaderState } from "./useReaderState";
 import { ResumePages } from "./ResumePages";
 import { HEART_PETAL } from "../data/heartPalette";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -55,10 +56,7 @@ const DOODLES = [
   "M6 35L24 15L40 29L65 6M55 6H65V16",
   "M5 8Q20 4 35 15Q50 4 65 8V34Q50 29 35 38Q20 29 5 34Z M35 15V38",
 ] as const;
-const SAT = (n: number) => Math.max(0, Math.min(1, n));
 const CLAMP = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
-const EASE = (n: number) => { const t = SAT(n); return t * t * (3 - 2 * t); };
-const LERP = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -351,7 +349,7 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
   const modules: CloverModule[] = [
     { title: firstProject?.title ?? moduleLabels[0], description: language === "zh" ? "一封信，连同信里的家用，从南洋寄回潮汕。" : "A letter travels home to Chaoshan with money for the family.", tags: firstProject?.tags ?? [], image: firstEntry?.cover },
     { title: firstArticle?.title[language] ?? moduleLabels[1], description: language === "zh" ? "AI 替我读完了论文。我读完了它的回答。" : "The AI read the paper. I read its answer.", tags: firstArticle?.topics[language] ?? [], image: firstArticleImage?.type === "image" ? firstArticleImage.src : undefined },
-    { title: "BioAZ", description: language === "zh" ? "研究还没开始，先得把报价单上的每一行讲明白。" : "Before a study begins, someone has to explain each line of the quote.", tags: language === "zh" ? ["AI 产品", "Agent 工作流"] : ["AI product", "Agent workflow"], image: "/visuals/quick-read/experience/bioaz-workflow.png" },
+    { title: "BioAZ", description: language === "zh" ? "在 BioAZ，跟着一项研究，从报价走到审核和评测。" : "From a study quote to a report, and how we evaluated the tools.", tags: language === "zh" ? ["知识库", "QA 标注", "Eval"] : ["Search", "QA", "Evals"], image: "/visuals/quick-read/experience/bioaz-workflow.png" },
     { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "画大学路的地图，也画真如寺屋顶底下的另一座屋顶。" : "I mapped Daxue Road and studied the roof inside a roof at Zhenru Temple.", tags: language === "zh" ? ["同济大学", "大学路", "真如寺"] : ["Tongji", "Daxue Road", "Zhenru"], image: "/visuals/quick-read/education/ai-data-design.png" },
   ];
   const module = modules[activeLeaf];
@@ -770,12 +768,11 @@ interface CollectedSticker {
   returnScrollTop: number;
 }
 
-function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean }) {
+function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }) {
+  const { language } = useLanguage();
   const reduced = useReducedMotion();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pocketToggleRef = useRef<HTMLButtonElement | null>(null);
-  const collectedSignatureRef = useRef("");
-  const availableCountRef = useRef(-1);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const pocketToggleRef = useRef<HTMLButtonElement>(null);
   const [rememberedNames] = useState(() => {
     try {
       const saved: unknown = JSON.parse(window.localStorage.getItem(STICKER_STORAGE_KEY) ?? "[]");
@@ -786,17 +783,23 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
   const collectedNamesRef = useRef(rememberedNames);
   const [collected, setCollected] = useState<CollectedSticker[]>([]);
   const [slots, setSlots] = useState<StickerSpec[]>([]);
+  // The scroll root belongs to an ancestor. Its ref is attached after child layout effects.
   useEffect(() => {
     const root = rootRef.current;
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!root || !canvas || !ctx || !active) return;
+    const layer = layerRef.current;
+    if (!root || !layer || !active) return;
     const nav = root.querySelector<HTMLElement>(".nav");
-    let sw = 0, sh = 0, dpr = 1, px = -100, py = -100, lastFrameTime = performance.now(), lastScrollAt = -1e5, frame = 0, disposed = false;
-    const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(draw); };
-    let needsClear = true;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    type Prepared = StickerSpec & { anchor: HTMLElement; image: HTMLImageElement; backImage: HTMLImageElement; front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement; frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement; textureWidth: number; angle: number; tw: number; th: number; hover: number; side: number; peel: number; settled: null | { at: number; target: 0 | 1 }; ready: boolean };
+    let sw = 0, dpr = 1, frame = 0, layoutFrame = 0;
+    let lastFrameTime = 0, lastScrollAt = -Infinity, disposed = false;
+    type Placement = { x: number; y: number; width: number; height: number; scrollY: number };
+    type Prepared = StickerSpec & {
+      anchor: HTMLElement; canvas: HTMLCanvasElement; position?: Placement;
+      image: HTMLImageElement; backImage: HTMLImageElement;
+      front?: HTMLCanvasElement; back?: HTMLCanvasElement; edge?: HTMLCanvasElement;
+      frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement;
+      textureWidth: number; angle: number; tw: number; th: number;
+      hover: number; side: number; ready: boolean;
+    };
     const makeCanvas = () => document.createElement("canvas");
     const stickerObjects: Prepared[] = [];
     // The opening screen needs only the printed face and its paper edge. Bake
@@ -821,7 +824,7 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
     };
     const prepare = (object: Prepared) => {
       const image = object.image, back = object.backImage;
-      if (!image.complete || !image.naturalWidth || (!reducedMotion.matches && (!back.complete || !back.naturalWidth)) || object.ready) return;
+      if (!image.complete || !image.naturalWidth || object.ready) return;
       // Allocate the set of peel textures at the largest useful displayed size.
       const printed = printWidth(object);
       const w = Math.min(image.naturalWidth, Math.ceil(printed * Math.max(1.45, dpr)));
@@ -830,53 +833,13 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       object.textureWidth = w; object.angle = angle; object.tw = tw; object.th = th;
       const orient = (source: HTMLImageElement) => { const target = makeCanvas(); target.width = tw; target.height = th; const c = target.getContext("2d")!; c.translate(tw / 2, th / 2); c.rotate(angle); c.drawImage(source, -w / 2, -h / 2, w, h); return target; };
       object.front = orient(image); object.edge = tint(object.front, "rgba(133,119,95,.70)");
-      if (!reducedMotion.matches) {
+      if (!reduced && back.naturalWidth) {
         object.back = orient(back);
         object.frontShades = [object.front];
         object.backShades = [object.back];
         object.scratch = makeCanvas();
       }
       object.ready = true;
-    };
-    for (const spec of STICKER_SPECS) {
-      const anchor = root.querySelector<HTMLElement>(spec.selector);
-      if (!anchor) continue;
-      const image = new Image(), backImage = new Image();
-      const object: Prepared = { ...spec, anchor, image, backImage, textureWidth: 0, angle: 0, tw: 0, th: 0, hover: 0, side: spec.dir, peel: 0, settled: null, ready: false };
-      // A cached image can be complete before load fires. Never overwrite
-      // the baked width with its natural width after the first paint.
-      image.onload = schedule;
-      backImage.onload = schedule;
-      image.src = `/visuals/four-hearts-v9/${spec.name}.png`;
-      backImage.src = `/visuals/four-hearts-v9/${spec.name}-back.png`;
-      stickerObjects.push(object);
-    }
-    const resize = () => {
-      const nextWidth = window.innerWidth, nextHeight = window.innerHeight, nextDpr = CLAMP(window.devicePixelRatio || 1, 1, 2);
-      if (sw === nextWidth && sh === nextHeight && dpr === nextDpr && canvas.width) return;
-      if (nextWidth !== sw || nextDpr !== dpr) for (const sticker of stickerObjects) sticker.ready = false;
-      needsClear = true;
-      sw = nextWidth; sh = nextHeight; dpr = nextDpr;
-      canvas.width = Math.round(sw * dpr); canvas.height = Math.round(sh * dpr); canvas.style.width = `${sw}px`; canvas.style.height = `${sh}px`; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    const onResize = () => { resize(); schedule(); };
-    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
-    resizeObserver?.observe(root);
-    const page = root.querySelector<HTMLElement>(".v9-page");
-    if (page) resizeObserver?.observe(page);
-    const hitAreas: { x: number; y: number; halfW: number; halfH: number }[] = [];
-    const hitsSticker = () => hitAreas.some(area =>
-      Math.abs(px - area.x) < area.halfW && Math.abs(py - area.y) < area.halfH);
-    const pointer = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || reducedMotion.matches) return;
-      const leaving = hitsSticker();
-      px = event.clientX; py = event.clientY;
-      if (leaving || hitsSticker()) schedule();
-    };
-    const pointerLeave = () => {
-      if (hitsSticker()) schedule();
-      px = py = -100;
     };
     const anchorRects = new Map<HTMLElement, {
       rect: DOMRect; headingRect?: DOMRect; action?: DOMRect; pager?: DOMRect;
@@ -898,8 +861,8 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       let x = rect.left + rect.width * object.x, y: number;
       if (object.zone === "heroBottom") {
         // The clover stacks under the paragraph on narrow screens.
-        const row = sw < 850;
-        const inset = row ? (object.name === "bubble" ? 97 : 46) : object.name === "bubble" ? 110 : object.name === "hearts" ? 90 : 65;
+        const row = sw <= 850;
+        const inset = row ? (object.name === "bubble" ? 97 : 46) : object.name === "bubble" ? 110 : object.name === "hearts" ? 57 : 65;
         y = rect.bottom - inset;
         if (row) {
           x = rect.left + rect.width * (object.name === "hearts" ? .16 : object.name === "whatif" ? .49 : .84);
@@ -933,15 +896,19 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
       x = CLAMP(x, width * .55 + 7, sw - width * .55 - 7);
       return { x, y, width, height };
     };
-    const drawBent = (object: Prepared, x: number, y: number, width: number, rotation: number, curl: number, side: number, alpha: number, flight: number) => {
-      if (!object.front || !object.edge) return;
-      const c = ctx, scale = width / object.textureWidth, tw = object.tw * scale, th = object.th * scale;
-      needsClear = true;
-      c.save(); c.globalAlpha = alpha; c.translate(x, y); c.rotate(rotation * Math.PI / 180);
-      // Scale the final composite, keeping the peel texture at a stable resolution.
-      const travelScale = LERP(1, 32 / width, flight);
-      c.scale(travelScale, travelScale);
-      if (curl < .006) {
+    const paint = (object: Prepared) => {
+      if (!object.position || !object.ready || !object.front || !object.edge) return;
+      const { canvas, hover: curl, side, rotation } = object;
+      const c = canvas.getContext("2d");
+      if (!c) return;
+      const { width } = object.position;
+      const scale = width / object.textureWidth, tw = object.tw * scale, th = object.th * scale;
+      c.resetTransform();
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      c.save();
+      c.setTransform(dpr, 0, 0, dpr, canvas.width / 2, canvas.height / 2);
+      c.rotate(rotation * Math.PI / 180);
+      if (curl < .006 || !object.back) {
         c.save(); c.rotate(-object.angle); c.shadowColor = "rgba(54,43,27,.16)"; c.shadowBlur = 2.1; c.shadowOffsetY = 1.6;
         c.drawImage(object.edge, -tw / 2, -th / 2 + .65, tw, th); c.shadowColor = "transparent"; c.drawImage(object.front, -tw / 2, -th / 2, tw, th); c.restore(); c.restore(); return;
       }
@@ -965,141 +932,185 @@ function StickerCanvas({ rootRef, active }: { rootRef: RootRef; active: boolean 
           : `rgba(70,60,42,${shade * .019})`);
         g.save(); g.translate(0, yy); if (q.y < p.y) g.scale(1, -1); g.drawImage(texture, 0, sy, object.tw, dh, xx, -hh / 2, tw * k, hh); g.restore();
       }
-      c.shadowColor = `rgba(61,49,31,${.12 * (1 - flight * .7)})`; c.shadowBlur = 2.5 + curl * 5; c.shadowOffsetX = 1.2 + side * curl * 2; c.shadowOffsetY = 2 + curl * 5;
+      c.shadowColor = "rgba(61,49,31,.12)"; c.shadowBlur = 2.5 + curl * 5; c.shadowOffsetX = 1.2 + side * curl * 2; c.shadowOffsetY = 2 + curl * 5;
       c.drawImage(scratch, -cw / ss / 2, -ch / ss / 2, cw / ss, ch / ss); c.restore();
     };
-    const draw = (time: number) => {
+
+    // Only a deliberate hover curls the paper. Scrolling never drives a sticker's
+    // translation, scale or rotation; the browser scrolls the printed pixels.
+    let hovered: Prepared | undefined;
+    let targetCurl = 0, targetSide = 0;
+    const animate = (time: number) => {
       frame = 0;
-      let needsAnimation = false;
-      const dt = Math.min(.05, (time - lastFrameTime) / 1000 || .016);
+      const dt = Math.min(.05, (time - lastFrameTime) / 1000);
       lastFrameTime = time;
-      // Clear the complete backing store after a resize or a painted frame.
-      // Once the last sticker leaves, empty frames need no bitmap updates.
-      if (needsClear) {
-        ctx.clearRect(0, 0, sw, sh);
-        needsClear = false;
+      let moving = false;
+      for (const sticker of stickerObjects) {
+        const over = sticker === hovered;
+        if (!sticker.hover && !over) continue;
+        const goal = over ? targetCurl : 0;
+        const side = over ? targetSide : sticker.dir;
+        sticker.hover += (goal - sticker.hover) * (1 - Math.exp(-14 * dt));
+        sticker.side += (side - sticker.side) * (1 - Math.exp(-10 * dt));
+        if (Math.abs(goal - sticker.hover) < .003) sticker.hover = goal;
+        else moving = true;
+        if (over && Math.abs(side - sticker.side) > .003) moving = true;
+        paint(sticker);
       }
-      anchorRects.clear();
-      hitAreas.length = 0;
-      const rootBounds = root.getBoundingClientRect();
-      const navBottom = nav?.getBoundingClientRect().bottom ?? 0;
-      const rootScroll = root.scrollTop;
-      const rootHeight = root.clientHeight || sh;
-      const collectedNow: CollectedSticker[] = [];
-      const visibleSlots: StickerSpec[] = []; let collectionChanged = false;
-      const hasOpenDialog = Boolean(document.querySelector('dialog[open], .v9-detail-layer .quick-read-page[role="dialog"]'));
-      const pocketBounds = pocketToggleRef.current?.querySelector(".v9-sticker-pocket__mark")?.getBoundingClientRect();
-      const pocketX = pocketBounds ? pocketBounds.left + pocketBounds.width / 2 : sw / 2;
-      const pocketY = pocketBounds ? pocketBounds.top + pocketBounds.height / 2 : sh - 35;
-      if (!hasOpenDialog) for (const object of stickerObjects) {
-        const anchor = stickerAnchor(object); if (!anchor) continue;
-        visibleSlots.push(object);
-        const { x, y, width, height } = anchor;
-        const anchorScrollY = y - rootBounds.top + rootScroll;
-        const scrollLine = rootScroll + rootHeight * .44;
-        const sequenceOffset = object.order * Math.max(24, Math.min(58, rootHeight * .07));
-        const peelProgress = SAT((scrollLine - anchorScrollY - sequenceOffset) / (rootHeight * .32));
-        // The top sticker must be completely restored at scrollTop 0, even on short viewports.
-        const heroTopProgress = SAT((rootScroll - Math.max(0, anchorScrollY - rootHeight * .18)) / (rootHeight * .32));
-        const scrollProgress = object.zone === "heroTop" ? heroTopProgress : peelProgress;
-        // Finish a paused peel, and keep that finish through tiny scroll adjustments.
-        let targetProgress = scrollProgress;
-        if (!reducedMotion.matches) {
-          const settled = object.settled;
-          const hold = settled && (settled.target === 1 ? scrollProgress >= settled.at - .08 : scrollProgress <= settled.at + .08);
-          if (hold) targetProgress = settled.target;
-          else {
-            object.settled = null;
-            if (time - lastScrollAt > 220) {
-              const target: 0 | 1 = scrollProgress >= .5 ? 1 : 0;
-              object.settled = { at: scrollProgress, target };
-              targetProgress = target;
-            }
-          }
-        }
-        if ((targetProgress <= 0 && y > sh + height * 1.6) || (targetProgress >= 1 && y < -height * 1.6)) object.peel = targetProgress;
-        else {
-          object.peel += (targetProgress - object.peel) * (1 - Math.exp(-14 * dt));
-          if (Math.abs(targetProgress - object.peel) < .003) object.peel = targetProgress;
-        }
-        if (!reducedMotion.matches && Math.abs(targetProgress - object.peel) >= .003) needsAnimation = true;
-        const collectedProgress = reducedMotion.matches ? targetProgress : object.peel;
-        if (collectedProgress >= .995 && !collectedNamesRef.current.has(object.name)) {
-          collectedNamesRef.current.add(object.name); collectionChanged = true;
-        }
-        if (collectedNamesRef.current.has(object.name)) {
-          const sectionId = object.anchor.closest<HTMLElement>("[id]")?.id ?? "index";
-          const returnScrollTop = object.zone === "heroTop" ? anchorScrollY - rootHeight * .35 : anchorScrollY + sequenceOffset - rootHeight * .61;
-          collectedNow.push({ spec: object, sectionId, returnScrollTop });
-        }
-        const offscreen = y < -height * 2 || y > sh + height * 2;
-        if (!object.ready && !offscreen) prepare(object);
-        if (!object.ready || offscreen) continue;
-        const t = reducedMotion.matches ? (targetProgress >= .995 ? 1 : 0) : object.peel;
-        if (t < .34) hitAreas.push({ x, y, halfW: width * .54, halfH: height * .55 });
-        const localX = px - x, localY = py - y;
-        const near = !reducedMotion.matches && time - lastScrollAt > 180 && t < .34 && Math.abs(localX) < width * .54 && Math.abs(localY) < height * .55;
-        const hoverGoal = near ? .21 + .19 * (1 - Math.min(1, Math.abs(localY + height * .45) / height)) : 0;
-        object.hover += (hoverGoal - object.hover) * (1 - Math.exp(-12 * dt));
-        if (Math.abs(object.hover - hoverGoal) < .004) object.hover = hoverGoal;
-        else needsAnimation = true;
-        if (near && t < .07) {
-          const sideGoal = CLAMP(localX / (width * .35), -1, 1);
-          object.side += (sideGoal - object.side) * (1 - Math.exp(-9 * dt));
-          if (Math.abs(sideGoal - object.side) > .004) needsAnimation = true;
-        } else if (t < .025) {
-          object.side += (object.dir - object.side) * (1 - Math.exp(-6 * dt));
-          if (Math.abs(object.dir - object.side) > .004) needsAnimation = true;
-        }
-        if (t === 0 && !near && time - lastScrollAt < 220) { object.hover = 0; object.side = object.dir; }
-        const peel = EASE(t / .48), flight = EASE((t - .45) / .55), curl = Math.max(object.hover * (1 - flight), peel * (1 - .66 * EASE((t - .68) / .32)));
-        const targetX = pocketX + object.dir * 8, targetY = pocketY;
-        const xx = LERP(x, targetX, Math.pow(flight, .70)) + Math.sin(flight * Math.PI) * object.dir * 12;
-        const yy = LERP(y, targetY, Math.pow(flight, 1.18)) - peel * 8;
-        const rotation = object.rotation + object.dir * flight * 49 + object.side * curl * 3;
-        let alpha = 1 - EASE((t - .96) / .04);
-        alpha *= SAT((yy - navBottom - height * .35) / Math.max(1, height * .3));
-        if (t >= 1 || alpha <= .001 || yy + height < 0) continue;
-        drawBent(object, xx, yy, width, rotation, curl, object.side, alpha, flight);
-      }
-      if (!hasOpenDialog) {
-        if (collectionChanged) {
-          try { window.localStorage.setItem(STICKER_STORAGE_KEY, JSON.stringify([...collectedNamesRef.current])); } catch { /* The current visit still keeps its collection. */ }
-        }
-        const order = new Map<string, number>();
-        let orderIndex = 0;
-        for (const name of collectedNamesRef.current) order.set(name, orderIndex++);
-        collectedNow.sort((a, b) => (order.get(a.spec.name) ?? 0) - (order.get(b.spec.name) ?? 0));
-        if (availableCountRef.current !== visibleSlots.length) { availableCountRef.current = visibleSlots.length; setSlots(visibleSlots.map(({name}) => STICKER_SPECS.find(spec => spec.name === name)!)); }
-        const signature = `${collectedNow.map(({ spec }) => spec.name).join("|")}@${sw}x${sh}:${root.scrollHeight}`;
-        if (collectedSignatureRef.current !== signature) { collectedSignatureRef.current = signature; setCollected(collectedNow); }
-      }
-      if (needsAnimation) schedule();
+      if (moving) frame = requestAnimationFrame(animate);
     };
-    let hoverResumeTimer: number | null = null;
+    const pointer = (event: PointerEvent) => {
+      if (reduced || event.pointerType !== "mouse" || performance.now() - lastScrollAt < 110) return;
+      const previous = hovered;
+      hovered = undefined;
+      if (event.type !== "pointerleave" && event.clientY > navBottom) {
+        const bounds = layer.getBoundingClientRect();
+        for (const sticker of stickerObjects) {
+          if (!sticker.position || !sticker.back) continue;
+          const { x, y, width, height } = sticker.position;
+          const dx = event.clientX - bounds.left - x, dy = event.clientY - bounds.top - y;
+          if (Math.abs(dx) >= width * .54 || Math.abs(dy) >= height * .55) continue;
+          hovered = sticker;
+          targetCurl = .16 + .16 * (1 - Math.min(1, Math.abs(dy + height * .45) / height));
+          targetSide = CLAMP(dx / (width * .35), -1, 1);
+          break;
+        }
+      }
+      if (!frame && (previous || hovered)) frame = requestAnimationFrame(animate);
+    };
+    const names = collectedNamesRef.current;
+    let navBottom = 0, collectionLine = 0;
+    let available: CollectedSticker[] = [];
+    const collect = (layoutChanged = false) => {
+      const line = root.scrollTop + collectionLine;
+      let changed = false;
+      for (const sticker of stickerObjects) {
+        if (!sticker.position || sticker.position.scrollY > line || names.has(sticker.name)) continue;
+        names.add(sticker.name);
+        changed = true;
+      }
+      if (changed) {
+        try { window.localStorage.setItem(STICKER_STORAGE_KEY, JSON.stringify([...names])); } catch { /* Keep this visit's collection. */ }
+      }
+      if (changed || layoutChanged) {
+        const byName = new Map(available.map(item => [item.spec.name, item]));
+        setCollected([...names].flatMap(name => byName.get(name) ?? []));
+      }
+    };
     const scroll = () => {
       lastScrollAt = performance.now();
-      if (hoverResumeTimer !== null) window.clearTimeout(hoverResumeTimer);
-      hoverResumeTimer = window.setTimeout(() => { hoverResumeTimer = null; schedule(); }, 240);
-      schedule();
+      if (hovered || frame) {
+        hovered = undefined;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        for (const sticker of stickerObjects) {
+          if (!sticker.hover) continue;
+          sticker.hover = 0;
+          sticker.side = sticker.dir;
+          paint(sticker);
+        }
+      }
+      collect();
     };
-    root.addEventListener("scroll", scroll, { passive: true }); root.addEventListener("pointermove", pointer); root.addEventListener("pointerleave", pointerLeave);
-    window.addEventListener("resize", onResize); window.addEventListener("hashchange", schedule);
-    document.addEventListener("click", schedule); document.addEventListener("keydown", schedule); document.addEventListener("visibilitychange", schedule);
-    schedule();
+
+    // Resolve into paper coordinates on layout changes, never per scroll frame.
+    // A small canvas per print also avoids allocating a document-sized bitmap.
+    const layout = () => {
+      layoutFrame = 0;
+      if (disposed) return;
+      const bounds = layer.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      const rootBounds = root.getBoundingClientRect();
+      const nextDpr = CLAMP(window.devicePixelRatio || 1, 1, 2);
+      const resize = sw !== window.innerWidth || dpr !== nextDpr;
+      sw = window.innerWidth;
+      dpr = nextDpr;
+      navBottom = nav?.getBoundingClientRect().bottom ?? rootBounds.top;
+      collectionLine = navBottom - rootBounds.top;
+      const paperTop = bounds.top - rootBounds.top + root.scrollTop;
+      const returnOffset = Math.max(collectionLine + 80, root.clientHeight * .52);
+      anchorRects.clear();
+      available = [];
+      for (const sticker of stickerObjects) {
+        const { canvas } = sticker;
+        const anchor = stickerAnchor(sticker);
+        if (!anchor) {
+          sticker.position = undefined;
+          canvas.hidden = true;
+          continue;
+        }
+        const x = anchor.x - bounds.left, y = anchor.y - bounds.top;
+        const scrollY = paperTop + y;
+        const { width, height } = anchor;
+        const repaint = resize || !sticker.ready || sticker.position?.width !== width || sticker.position?.height !== height;
+        sticker.position = { x, y, width, height, scrollY };
+        const spec = STICKER_SPECS.find(item => item.name === sticker.name)!;
+        available.push({ spec, sectionId: sticker.anchor.id, returnScrollTop: scrollY - returnOffset });
+        if (resize) sticker.ready = false;
+        prepare(sticker);
+        canvas.hidden = !sticker.ready;
+        if (!sticker.ready) continue;
+        const size = Math.ceil(Math.hypot(width, height) + 24);
+        canvas.style.left = `${x - size / 2}px`;
+        canvas.style.top = `${y - size / 2}px`;
+        if (repaint) {
+          canvas.width = canvas.height = Math.round(size * dpr);
+          canvas.style.width = canvas.style.height = `${size}px`;
+          paint(sticker);
+        }
+      }
+      setSlots(available.map(({ spec }) => spec));
+      collect(true);
+    };
+    const invalidate = () => {
+      if (!layoutFrame && !disposed) layoutFrame = requestAnimationFrame(layout);
+    };
+    const observer = new ResizeObserver(invalidate);
+    observer.observe(layer);
+    if (nav) observer.observe(nav);
+    for (const spec of STICKER_SPECS) {
+      const anchor = root.querySelector<HTMLElement>(spec.selector);
+      const canvas = layer.querySelector<HTMLCanvasElement>(`[data-sticker="${spec.name}"]`);
+      if (!anchor || !canvas) continue;
+      observer.observe(anchor);
+      const action = anchor.querySelector(".v9-section-action");
+      if (action) observer.observe(action);
+      const image = new Image(), backImage = new Image();
+      const sticker: Prepared = {
+        ...spec, anchor, canvas, image, backImage, textureWidth: 0, angle: 0, tw: 0, th: 0,
+        hover: 0, side: spec.dir, ready: false,
+      };
+      image.onload = invalidate;
+      image.src = `/visuals/four-hearts-v9/${spec.name}.png`;
+      if (!reduced) {
+        backImage.onload = () => { sticker.ready = false; invalidate(); };
+        backImage.src = `/visuals/four-hearts-v9/${spec.name}-back.png`;
+      }
+      stickerObjects.push(sticker);
+    }
+    layout();
+    document.fonts.ready.then(invalidate);
+    root.addEventListener("scroll", scroll, { passive: true });
+    root.addEventListener("pointermove", pointer);
+    root.addEventListener("pointerleave", pointer);
+    window.addEventListener("resize", invalidate);
     return () => {
       disposed = true;
-      if (hoverResumeTimer !== null) window.clearTimeout(hoverResumeTimer);
-      root.removeEventListener("scroll", scroll); root.removeEventListener("pointermove", pointer); root.removeEventListener("pointerleave", pointerLeave);
-      window.removeEventListener("resize", onResize); window.removeEventListener("hashchange", schedule);
-      document.removeEventListener("click", schedule); document.removeEventListener("keydown", schedule); document.removeEventListener("visibilitychange", schedule);
-      resizeObserver?.disconnect(); cancelAnimationFrame(frame); ctx.clearRect(0, 0, sw, sh);
-      for (const object of stickerObjects) { object.image.onload = null; object.backImage.onload = null; object.image.src = ""; object.backImage.src = ""; }
+      root.removeEventListener("scroll", scroll);
+      root.removeEventListener("pointermove", pointer);
+      root.removeEventListener("pointerleave", pointer);
+      window.removeEventListener("resize", invalidate);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(layoutFrame);
+      for (const sticker of stickerObjects) sticker.image.onload = sticker.backImage.onload = null;
     };
-  }, [active, reduced, rootRef]);
+  }, [active, language, reduced, rootRef]);
   if (!active || typeof document === "undefined") return null;
   return <>
-    {createPortal(<canvas ref={canvasRef} className="sticker-canvas v9-sticker-canvas" id="sticker-v8" aria-hidden="true" />, document.body)}
+    <div ref={layerRef} className="v9-paper-stickers" aria-hidden="true">
+      {STICKER_SPECS.map(spec => <canvas key={spec.name} data-sticker={spec.name} />)}
+    </div>
     {createPortal(<StickerPocket rootRef={rootRef} collected={collected} slots={slots} toggleRef={pocketToggleRef} reduced={reduced} />, document.body)}
   </>;
 }
@@ -1261,7 +1272,7 @@ function StickerPocket({ rootRef, collected, slots, toggleRef, reduced }: {
     journal: { zh: "手记", en: "Journal" },
     experience: { zh: "实习", en: "Experience" },
     education: { zh: "教育", en: "Education" },
-    manifesto: { zh: "合照以后", en: "After the group photo" },
+    manifesto: { zh: "关于 AI 与人的七则手记", en: "Seven notes on AI and people" },
     closing: { zh: "页尾", en: "Closing" },
   };
 
@@ -1353,59 +1364,59 @@ function StickerPocket({ rootRef, collected, slots, toggleRef, reduced }: {
 
 const SHOTS = [
   {
-    label: { en: "01 / Before class", zh: "01 / 课前" }, kicker: { en: "Before class / 01", zh: "课前 / 01" },
-    title: { en: "A question\nfor Pieter", zh: "有个问题\n想问他" },
+    label: { en: "01 / Perspective", zh: "01 / 起点" }, kicker: { en: "Perspective / 01", zh: "起点 / 01" },
+    title: { en: "Working\nbackwards", zh: "从生活\n往回想" },
     copy: {
-      en: "I was helping out in a user research class. Before Pieter Desmet came to speak, I read his thesis on design and emotion.",
-      zh: "我在袁晓芳老师的用户研究课上旁听，也做助教。Pieter Desmet 来讲座前，我先读了他的博士论文。",
+      en: "I like the order Steve Jobs proposed. Start with the experience you want someone to have, then work back to the technology.",
+      zh: "乔布斯谈产品，有个次序我很认同。先想人会有怎样的体验，再倒过来找合适的技术。做 AI 产品时，尤其容易把次序弄反。",
     },
   },
   {
-    label: { en: "02 / On the screen", zh: "02 / 投影" }, kicker: { en: "On the screen / 02", zh: "投影 / 02" },
-    title: { en: "A dishwasher\ntablet", zh: "一块洗碗片" },
+    label: { en: "02 / Practice", zh: "02 / 手艺" }, kicker: { en: "Practice / 02", zh: "手艺 / 02" },
+    title: { en: "An eye for it", zh: "判断力的\n来处" },
     copy: {
-      en: "On the screen, a box of dishwasher tablets and a chart of over thirty emotions. Who knew so much went on while the dishes got done?",
-      zh: "投影上是一盒洗碗片。底下的折线起起伏伏，讲的是三十多种情绪。原来洗一回碗，心里也能有这么多事。",
+      en: "I’m told I can leave the making to AI and keep the judgement. So much of my judgement came from making things badly at first.",
+      zh: "时常听人说，把执行交给 AI，人来做判断。可我今天的这点眼力，恰恰是从前亲手做了许多不大好的东西，才慢慢有的。",
     },
   },
   {
-    label: { en: "03 / Drifting off", zh: "03 / 走神" }, kicker: { en: "Drifting off / 03", zh: "走神 / 03" },
-    title: { en: "Guilty\npleasure", zh: "有点心虚的\n快乐" },
+    label: { en: "03 / Learning", zh: "03 / 学习" }, kicker: { en: "Learning / 03", zh: "学习 / 03" },
+    title: { en: "Two speeds", zh: "两种速度" },
     copy: {
-      en: "My mind wandered back to the phrase “guilty pleasure.” Sometimes I suspect the guilt is half the fun.",
-      zh: "我又想起 guilty pleasure。有时候，那一点点过意不去，兴许就是快乐的一部分。",
+      en: "What an expert is glad to skip may be just what a beginner needs to learn. I’d like a tool to leave room for both.",
+      zh: "同一段过程，熟手巴不得省掉，初学的人却要靠它长进。设计一件工具，我希望它容得下这两种速度。",
     },
   },
   {
-    label: { en: "04 / Two words", zh: "04 / 两个词" }, kicker: { en: "Two words / 04", zh: "两个词 / 04" },
-    title: { en: "Taken apart", zh: "分开写写看" },
+    label: { en: "04 / Agency", zh: "04 / 委托" }, kicker: { en: "Agency / 04", zh: "委托 / 04" },
+    title: { en: "What did I\nagree to?", zh: "委托的边界" },
     copy: {
-      en: "Give me two boxes, one for guilt, one for pleasure. I can tick both. Reading them back, I barely recognise the feeling.",
-      zh: "内疚一栏，快乐一栏，我倒是都能打个勾。可是分开来念，怎么又不大像刚才那种心情了？",
+      en: "I want to know when an AI starts making decisions on my behalf. I should be able to move that boundary, too.",
+      zh: "我愿意托 AI 办一件事。可它从哪一步起，连我的主意也替我拿了？做产品的人，有责任让这条界线看得见，也改得动。",
     },
   },
   {
-    label: { en: "05 / A question", zh: "05 / 提问" }, kicker: { en: "A question / 05", zh: "提问 / 05" },
-    title: { en: "What gets\nleft out?", zh: "漏掉的那点\n要紧吗？" },
+    label: { en: "05 / Evaluation", zh: "05 / 评测" }, kicker: { en: "Evaluation / 05", zh: "评测 / 05" },
+    title: { en: "Who sets\nthe test?", zh: "谁来出题" },
     copy: {
-      en: "I wanted to ask him what mattered more. How closely a category fits the feeling, or how useful it is to a designer?",
-      zh: "给情绪归类，难免要舍掉些细微之处。我想问老师，这套分类分得准不准，和设计师用起来顺不顺手，哪个更要紧？",
+      en: "When we set a benchmark, we decide what counts as success. I keep wondering whose experience didn’t make it into the test.",
+      zh: "做自动化评测，最让我在意的是出题。我们把什么算作成功，产品就会朝着什么去优化。谁的处境没被写进题目里呢？",
     },
   },
   {
-    label: { en: "06 / In English", zh: "06 / 用英语" }, kicker: { en: "In English / 06", zh: "用英语 / 06" },
-    title: { en: "Class was\nover.", zh: "下课了。" },
+    label: { en: "06 / Dignity", zh: "06 / 尊严" }, kicker: { en: "Dignity / 06", zh: "尊严 / 06" },
+    title: { en: "What we’re worth", zh: "人的分量" },
     copy: {
-      en: "In Chinese I could have asked him three times over. I was still working on the English when he suggested a group photo.",
-      zh: "用中文，我在心里已经问了好几遍。换成英语，左想右想，一直捱到下课。老师提议大家拍张合照。",
+      en: "If human dignity rests on what AI still can’t do, we have to give up a little more of it with every advance.",
+      zh: "我不愿把人的尊严寄托在「还有哪些事 AI 做不到」上。照这样算，技术每进步一点，人就得往后退一点。",
     },
   },
   {
-    label: { en: "07 / The group photo", zh: "07 / 合照" }, kicker: { en: "The group photo / 07", zh: "合照 / 07" },
-    title: { en: "Afterwards", zh: "镜头这边" },
+    label: { en: "07 / Time", zh: "07 / 生命" }, kicker: { en: "Time / 07", zh: "生命 / 07" },
+    title: { en: "Whose time?", zh: "时间的去处" },
     copy: {
-      en: "I took the photo. That gave me a chance to walk up and ask him. How did I feel afterwards? I’d have to tick more than one box.",
-      zh: "我去帮大家拍照。拍完，倒有了开口的由头，终于把问题问了出来。要我填一填那一刻的心情，恐怕得多勾几格。",
+      en: "I care about efficiency because life is short. When a product saves someone an hour, do they get to keep it?",
+      zh: "一生能用的时间有限，我当然在意效率。也因此，我很想知道，一个产品替人省下的时间，究竟有多少又回到了他自己手里。",
     },
   },
 ] as const;
@@ -1429,7 +1440,7 @@ function Manifesto({ rootRef, active, onSkip, onJournalOpen }: Pick<IndexV9PageP
     root.scrollTo({ top: root.scrollTop + bounds.top - rootBounds.top - top + range * (.025 + .87 * index / (SHOTS.length - 1)), behavior: reduced ? "instant" : "smooth" });
   };
   return (
-    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label={language === "zh" ? "合照以后" : "After the group photo"}>
+    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label={language === "zh" ? "关于 AI 与人的七则手记" : "Seven notes on AI and people"}>
       <div ref={stickyRef} className="manifest-sticky" data-shot={currentChapter} data-cursor="field">
         <canvas ref={canvasRef} id="field" aria-hidden="true" />
         <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter].label[language]}</span><button className="cine-skip" type="button" data-cursor="link" onClick={onSkip}><span>{language === "zh" ? "到页尾" : "To the footer"}</span><span className="cine-skip__arrow" aria-hidden="true">↓</span></button></div>
@@ -1443,7 +1454,7 @@ function Manifesto({ rootRef, active, onSkip, onJournalOpen }: Pick<IndexV9PageP
                 <button className="cine-journal" data-cursor="link" type="button"
                   tabIndex={reduced || currentChapter === index ? 0 : -1}
                   onClick={event => onJournalOpen("humanism-in-ai", event.currentTarget)}>
-                  {language === "zh" ? "读这篇手记" : "Read my notes"} <span aria-hidden="true">↗</span>
+                  {language === "zh" ? "读人本设计手记" : "Read the essay"} <span aria-hidden="true">↗</span>
                 </button>
               )}
             </article>
@@ -1699,8 +1710,8 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           <p className="desk-hello">{language === "zh" ? "你好，我是" : "Hi, I’m"}</p>
           <h1 id="desk-name">Olivia Wong</h1>
           <p className="desk-bio">{language === "zh"
-            ? <>我在同济大学读研，做 <strong>AI 产品和交互设计</strong>。<span className="desk-pause">我叫王心蕊。名字里有四颗心，三颗藏在「蕊」里。</span></>
-            : <>I’m a graduate student at Tongji University. I design <strong>AI products and interactions</strong>.<span className="desk-pause">My Chinese name is 王心蕊. Look closely and you’ll find four hearts, one 心 and three more tucked inside 蕊.</span></>}</p>
+            ? <>我在同济读研，工业设计出身。做 <strong>AI 产品</strong>，也写代码。<span className="desk-pause">我关心技术能做什么，更关心有了它，人会怎样生活。</span></>
+            : <>I studied industrial design. Now I’m at Tongji, designing and coding <strong>AI products</strong>.<span className="desk-pause">I’m curious about what technology can do. I care even more about what it’s like to live with it.</span></>}</p>
           <div className="desk-actions">
             <a href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>{language === "zh" ? "看作品" : "View work"} <span aria-hidden="true">↓</span></a>
             <ResumeButton open={resumeOpen} onOpen={() => setResumeOpen(true)} />
@@ -1745,13 +1756,14 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </section>
       <section id="about" className="wrap hero">
         <div className="hero-copy">
-          <h2>{language === "zh" ? "敲门和应门之间" : "The wait after a knock"}</h2>
+          <h2 lang="en">{copy.aboutTitle}</h2>
           <AboutLinks projects={projects} articles={journalList}>
-            {language === "zh" ? (
-              <>敲了门，得容人家搁下手里的东西，穿过半间屋子，来给你开门。做 KNOCK KNOCK 的时候，我老惦记着这几步路。一个小机器人，要等多久再亮灯，才像是在应门？<br /><br />我的<a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗︎</a>和一些<a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗︎</a>都在这儿。代码在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>。</>
-            ) : (
-              <>When you knock, it takes someone a moment to put down what they’re holding and cross the room. I kept thinking about those few steps while working on KNOCK KNOCK. How long should a little robot wait before its light comes on?<br /><br />Here are my <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗︎</a> and a few of my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗︎</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>.</>
-            )}
+            {copy.aboutBody.split("\n\n").map(paragraph => (
+              <Fragment key={paragraph}>{paragraph}<br /><br /></Fragment>
+            ))}
+            <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>{language === "zh" ? "作品" : "Projects"} ↗︎</a>{"　"}
+            <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>{language === "zh" ? "手记" : "Journal"} ↗︎</a>{"　"}
+            <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>
           </AboutLinks>
           <div className="hero-contact"><ContactLinks compact /></div>
         </div>
@@ -1784,10 +1796,10 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </section>
       <Manifesto rootRef={rootRef} active={active} onJournalOpen={onJournalOpen} onSkip={() => scrollTo("closing")} />
       <footer id="closing" className="wrap footer">
-        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "王心蕊 · 上海" : "Olivia Wong · Shanghai"}</div><h2>{language === "zh" ? "来信" : <>Write to <i>me</i></>}</h2><p className="footer-about">{language === "zh" ? <>如果你读到半路想起一件自己的事，<br />写来给我听吧。</> : "If something here reminded you of a story of your own, I’d love to hear it."}</p></div><IndexFooterClover label={language === "zh" ? "转一转四叶草" : "Turn the Four Hearts mark"}><BrandMark variant="color" className="footer-clover-art" /></IndexFooterClover></div>
+        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "王心蕊 · 上海" : "Olivia Wong · Shanghai"}</div><h2>{language === "zh" ? "一起想想" : <>Think with <i>me</i></>}</h2><p className="footer-about">{language === "zh" ? <>如果有件事，技术上已经做得到，<br />你还在想它值不值得做，欢迎写信给我。</> : "If you know something can be built and you’re still wondering whether it should be, I’d love to hear from you."}</p></div><IndexFooterClover label={language === "zh" ? "转一转四叶草" : "Turn the Four Hearts mark"}><BrandMark variant="color" className="footer-clover-art" /></IndexFooterClover></div>
         <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><a className="footer-contact" href={`mailto:${CONTACT_EMAIL}`} data-cursor="link"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6" /></svg><span>{language === "zh" ? "联系我" : "Email me"}</span></a><button className="footer-back-top" type="button" data-cursor="link" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("top")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
       </footer>
-      <StickerCanvas rootRef={rootRef} active={active} />
+      <PageStickers rootRef={rootRef} active={active} />
 
       {imageEntry && <ImageDialog entry={imageEntry} onClose={onImageClose} />}
       <IndexDialog open={active && sectionDialog === "works"} eyebrow={language === "zh" ? "作品" : "WORK"}
