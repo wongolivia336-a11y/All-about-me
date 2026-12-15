@@ -32,6 +32,8 @@ interface StudyState {
   lampInteracting: boolean;
   /** the speaker. Browsers block autoplay, so this only ever starts on a click */
   musicPlaying: boolean;
+  /** Actual playback drives the turntable and the 3D speaker light. */
+  speakerSource: "loop" | "video" | null;
   /** set when playback was refused — usually because no audio file is present */
   musicUnavailable: boolean;
   /** disables the quiet mechanical audio and vibration feedback globally */
@@ -50,6 +52,7 @@ let state: StudyState = {
   lastNonZeroLampBrightness: DEFAULT_LAMP_BRIGHTNESS,
   lampInteracting: false,
   musicPlaying: false,
+  speakerSource: null,
   musicUnavailable: false,
   tactileMuted: (() => { try { return window.localStorage.getItem("four-hearts-quiet") === "1"; } catch { return false; } })(),
   volume: 0.6,
@@ -179,6 +182,14 @@ export function usePostFXLighting() {
   const effectiveBrightness = useStudyValue(currentEffectiveLampBrightness);
   return { isNight, effectiveBrightness };
 }
+
+export function setSpeakerPlaying(source: NonNullable<StudyState["speakerSource"]>, playing: boolean) {
+  // A late pause from an old track must not extinguish the new one's light.
+  if (playing && state.speakerSource !== source) setState({ speakerSource: source });
+  if (!playing && state.speakerSource === source) setState({ speakerSource: null });
+}
+
+export const useSpeakerSource = () => useStudyValue(() => state.speakerSource);
 
 export function useMusicState() {
   const musicPlaying = useStudyValue(() => state.musicPlaying);

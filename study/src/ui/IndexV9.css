@@ -164,6 +164,9 @@
 .archive--v9 .v9-paper-stickers { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: clip; }
 .archive--v9 .v9-paper-stickers canvas { position: absolute; max-width: none; }
 .archive--v9 .v9-paper-stickers canvas[hidden] { display: none; }
+.v9-lifted-stickers { position:fixed; inset:0; z-index:23; contain:strict; pointer-events:none; }
+.v9-lifted-stickers canvas { position:absolute; inset:0 auto auto 0; max-width:none; will-change:transform; }
+@media (prefers-reduced-motion:reduce) { .v9-lifted-stickers { display:none; } }
 .archive--v9 .nav{z-index:30}
 .archive--v9 .journal-grid{display:flex!important;align-items:flex-start;gap:25px;width:100%;padding:58px 5px 38px;overflow-x:auto!important;overflow-y:hidden!important;grid-template-columns:none!important;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#c9c3b7 transparent;cursor:grab;touch-action:pan-x pan-y}
 .archive--v9 .journal-grid.is-dragging{cursor:grabbing;scroll-snap-type:none;user-select:none}
@@ -579,6 +582,19 @@
 .v9-sticker-pocket .v9-sticker-pocket__item:hover,.v9-sticker-pocket .v9-sticker-pocket__item:focus-visible { z-index:2; scale:1.07; }
 .v9-sticker-pocket .v9-sticker-pocket__item[data-dragging] { z-index:4; scale:1.09; cursor:grabbing; transition:none; filter:drop-shadow(0 6px 5px #53604a2b); }
 .v9-sticker-pocket__item img { pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .v9-pocket-glint {
+    position:absolute; inset:0; border-radius:50%; pointer-events:none;
+    background:radial-gradient(ellipse at 38% 28%,#fffbeecc 0%,#ffecab42 45%,transparent 72%);
+    box-shadow:inset 0 0 6px #ffffeead, 0 0 12px #f1c99066;
+    animation:v9-pocket-catch .58s ease-out both;
+  }
+}
+@keyframes v9-pocket-catch {
+  from { opacity:0; transform:scale(.58); }
+  24% { opacity:.85; transform:scale(.95); }
+  to { opacity:0; transform:scale(1.18); }
+}
 .v9-sticker-pocket__arrival { animation:v9-sticker-arrival .65s cubic-bezier(.2,.75,.25,1) both; }
 @keyframes v9-sticker-arrival { 0% { transform:scale(.88) rotate(-9deg); } 42% { transform:scale(1.2) rotate(9deg); } 72% { transform:scale(.96) rotate(-3deg); } 100% { transform:scale(1) rotate(0); } }
 @media(max-width:480px) {

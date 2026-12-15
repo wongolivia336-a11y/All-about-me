@@ -1,3 +1,4 @@
+import { foldAt, pocketPath } from "./stickerMotion";
 import { currentIndexReturn } from "./useIndexReturn";
 import { AboutLinks } from "./AboutLinks";
 import { JournalShelf } from "./JournalNote";
@@ -773,6 +774,8 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
   const reduced = useReducedMotion();
   const layerRef = useRef<HTMLDivElement>(null);
   const pocketToggleRef = useRef<HTMLButtonElement>(null);
+  const airRef = useRef<HTMLDivElement>(null);
+  const [arrival, setArrival] = useState(0);
   const [rememberedNames] = useState(() => {
     try {
       const saved: unknown = JSON.parse(window.localStorage.getItem(STICKER_STORAGE_KEY) ?? "[]");
@@ -787,11 +790,12 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
   useEffect(() => {
     const root = rootRef.current;
     const layer = layerRef.current;
-    if (!root || !layer || !active) return;
+    const air = airRef.current;
+    if (!root || !layer || !air || !active) return;
     const nav = root.querySelector<HTMLElement>(".nav");
     let sw = 0, dpr = 1, frame = 0, layoutFrame = 0;
     let lastFrameTime = 0, lastScrollAt = -Infinity, disposed = false;
-    type Placement = { x: number; y: number; width: number; height: number; scrollY: number };
+    type Placement = { x: number; y: number; width: number; height: number; scrollY: number; top: number; span: number };
     type Prepared = StickerSpec & {
       anchor: HTMLElement; canvas: HTMLCanvasElement; position?: Placement;
       image: HTMLImageElement; backImage: HTMLImageElement;
@@ -799,6 +803,8 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
       frontShades?: HTMLCanvasElement[]; backShades?: HTMLCanvasElement[]; scratch?: HTMLCanvasElement;
       textureWidth: number; angle: number; tw: number; th: number;
       hover: number; side: number; ready: boolean;
+      peel: number; returning: boolean; flightStart?: number; lifted?: HTMLCanvasElement;
+      inkStart: number; inkEnd: number;
     };
     const makeCanvas = () => document.createElement("canvas");
     const stickerObjects: Prepared[] = [];
@@ -828,13 +834,28 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
       // Allocate the set of peel textures at the largest useful displayed size.
       const printed = printWidth(object);
       const w = Math.min(image.naturalWidth, Math.ceil(printed * Math.max(1.45, dpr)));
-      const h = Math.round(w * image.naturalHeight / image.naturalWidth), angle = object.dir * .39, ca = Math.cos(angle), sa = Math.sin(angle);
+      const h = Math.round(w * image.naturalHeight / image.naturalWidth), angle = object.rotation * Math.PI / 180 + object.dir * .065, ca = Math.cos(angle), sa = Math.sin(angle);
       const tw = Math.ceil(w * ca + h * Math.abs(sa)) + 4, th = Math.ceil(h * ca + w * Math.abs(sa)) + 4;
       object.textureWidth = w; object.angle = angle; object.tw = tw; object.th = th;
       const orient = (source: HTMLImageElement) => { const target = makeCanvas(); target.width = tw; target.height = th; const c = target.getContext("2d")!; c.translate(tw / 2, th / 2); c.rotate(angle); c.drawImage(source, -w / 2, -h / 2, w, h); return target; };
       object.front = orient(image); object.edge = tint(object.front, "rgba(133,119,95,.70)");
+      // Transparent margins differ between scans. Detect the actual leading and
+      // trailing paper edges once, so the bar meets the illustration itself.
+      const pixels = object.front.getContext("2d")!.getImageData(0, 0, tw, th).data;
+      let first = 3, last = pixels.length - 1;
+      while (first < pixels.length && pixels[first] < 55) first += 4;
+      while (last >= 3 && pixels[last] < 55) last -= 4;
+      object.inkStart = Math.floor(first / (tw * 4));
+      object.inkEnd = Math.floor(last / (tw * 4)) + 1;
       if (!reduced && back.naturalWidth) {
         object.back = orient(back);
+        const paper = object.back.getContext("2d")!;
+        paper.resetTransform();
+        paper.globalCompositeOperation = "destination-in";
+        paper.drawImage(object.front, 0, 0);
+        paper.globalCompositeOperation = "source-atop";
+        paper.globalAlpha = .13;
+        paper.drawImage(object.front, 0, 0);
         object.frontShades = [object.front];
         object.backShades = [object.back];
         object.scratch = makeCanvas();
@@ -896,9 +917,10 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
       x = CLAMP(x, width * .55 + 7, sw - width * .55 - 7);
       return { x, y, width, height };
     };
-    const paint = (object: Prepared) => {
+    const paint = (object: Prepared, canvas = object.canvas, roll = 0) => {
       if (!object.position || !object.ready || !object.front || !object.edge) return;
-      const { canvas, hover: curl, side, rotation } = object;
+      const { side, rotation } = object;
+      const curl = roll ? Math.min(1, roll * 2) : object.hover;
       const c = canvas.getContext("2d");
       if (!c) return;
       const { width } = object.position;
@@ -918,7 +940,10 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
       const cw = Math.ceil((tw * 1.4 + pad * 2) * ss), ch = Math.ceil((th * 1.25 + pad * 2) * ss), scratch = object.scratch;
       if (scratch.width !== cw || scratch.height !== ch) { scratch.width = cw; scratch.height = ch; }
       const g = scratch.getContext("2d")!; g.setTransform(ss, 0, 0, ss, cw / 2, ch / 2); g.clearRect(-cw / ss / 2, -ch / ss / 2, cw / ss, ch / ss);
-      const point = (v: number) => { const d = Math.max(0, bend - v), a = d / radius, z = radius * (1 - Math.cos(a)), yy = v >= bend ? v : bend - radius * Math.sin(a); return { a, z, y: yy }; };
+      const lift = roll * object.position.span;
+      const tilt = object.angle - rotation * Math.PI / 180;
+      c.translate(Math.sin(tilt) * lift, (1 - Math.cos(tilt)) * lift);
+      const point = roll ? foldAt(object.inkStart * scale, object.position.span, roll) : (v: number) => { const d = Math.max(0, bend - v), a = d / radius, z = radius * (1 - Math.cos(a)), yy = v >= bend ? v : bend - radius * Math.sin(a); return { a, z, y: yy }; };
       const strips: { index: number; p: ReturnType<typeof point>; q: ReturnType<typeof point>; z: number }[] = [];
       const n = Math.max(38, Math.ceil(th / 1.8));
       for (let i = 0; i < n; i++) { const v0 = i * th / n, v1 = (i + 1) * th / n, p = point(v0), q = point(v1); strips.push({ index: i, p, q, z: (p.z + q.z) / 2 }); }
@@ -932,32 +957,139 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
           : `rgba(70,60,42,${shade * .019})`);
         g.save(); g.translate(0, yy); if (q.y < p.y) g.scale(1, -1); g.drawImage(texture, 0, sy, object.tw, dh, xx, -hh / 2, tw * k, hh); g.restore();
       }
-      c.shadowColor = "rgba(61,49,31,.12)"; c.shadowBlur = 2.5 + curl * 5; c.shadowOffsetX = 1.2 + side * curl * 2; c.shadowOffsetY = 2 + curl * 5;
+      c.shadowColor = "rgba(61,49,31,.20)"; c.shadowBlur = 2.5 + curl * 5; c.shadowOffsetX = 1.2 + side * curl * 2; c.shadowOffsetY = 2 + curl * 5;
       c.drawImage(scratch, -cw / ss / 2, -ch / ss / 2, cw / ss, ch / ss); c.restore();
     };
 
-    // Only a deliberate hover curls the paper. Scrolling never drives a sticker's
-    // translation, scale or rotation; the browser scrolls the printed pixels.
+    const names = collectedNamesRef.current;
+    let navBottom = 0, collectionLine = 0, paperLeft = 0, viewport = 0;
+    let available: CollectedSticker[] = [];
+    const publish = (changed: boolean) => {
+      if (changed) {
+        try { window.localStorage.setItem(STICKER_STORAGE_KEY, JSON.stringify([...names])); } catch { /* In-memory collection. */ }
+      }
+      const byName = new Map(available.map(item => [item.spec.name, item]));
+      setCollected([...names].flatMap(name => byName.get(name) ?? []));
+    };
+
+    // The flat prints live on the sheet. A second canvas exists only from
+    // contact with the rule until landing, outside the scrolling container.
+    const releaseLayer = (s: Prepared) => {
+      s.lifted?.remove();
+      s.lifted = undefined;
+      s.flightStart = undefined;
+    };
+    const place = (s: Prepared, roll: number, pocket?: DOMRect, elapsed = 0) => {
+      const pos = s.position!;
+      const x = paperLeft + pos.x, y = navBottom - pos.top;
+      const lift = s.lifted ??= makeCanvas();
+      if (!lift.parentNode || lift.width !== s.canvas.width) {
+        lift.dataset.lift = s.name;
+        lift.width = lift.height = s.canvas.width;
+        lift.style.width = lift.style.height = s.canvas.style.width;
+        delete lift.dataset.fold;
+        air.appendChild(lift);
+      }
+      const pose = pocket && pocketPath(elapsed, x, y, pocket.x + pocket.width / 2, pocket.y + pocket.height / 2, s.dir);
+      const size = parseFloat(lift.style.width);
+      lift.style.transform = `translate3d(${(pose?.x ?? x) - size / 2}px,${(pose?.y ?? y) - size / 2}px,0) rotate(${pose?.angle ?? 0}deg) scale(${pose?.scale ?? 1})`;
+      lift.style.opacity = String(pose?.opacity ?? (s.returning ? Math.min(1, (1 - roll) * 4) : 1));
+      const amount = pose?.roll ?? roll;
+      if (lift.dataset.fold !== String(amount)) paint(s, lift, amount);
+      lift.dataset.fold = String(amount);
+      lift.dataset.phase = pose ? "flight" : "peel";
+    };
     let hovered: Prepared | undefined;
     let targetCurl = 0, targetSide = 0;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(animate);
+    };
     const animate = (time: number) => {
       frame = 0;
-      const dt = Math.min(.05, (time - lastFrameTime) / 1000);
+      const dt = Math.max(1, Math.min(34, time - lastFrameTime));
       lastFrameTime = time;
-      let moving = false;
-      for (const sticker of stickerObjects) {
-        const over = sticker === hovered;
-        if (!sticker.hover && !over) continue;
-        const goal = over ? targetCurl : 0;
-        const side = over ? targetSide : sticker.dir;
-        sticker.hover += (goal - sticker.hover) * (1 - Math.exp(-14 * dt));
-        sticker.side += (side - sticker.side) * (1 - Math.exp(-10 * dt));
-        if (Math.abs(goal - sticker.hover) < .003) sticker.hover = goal;
-        else moving = true;
-        if (over && Math.abs(side - sticker.side) > .003) moving = true;
-        paint(sticker);
+      const line = root.scrollTop + collectionLine;
+      let moving = false, changed = false, landed = false;
+      let pocket: DOMRect | undefined;
+      for (const s of stickerObjects) {
+        if (!s.position || !s.ready) continue;
+        const { scrollY, top, span } = s.position;
+        const distance = line - scrollY - top;
+        const target = CLAMP(distance / span, 0, 1);
+        const bank = () => {
+          if (!names.has(s.name)) { names.add(s.name); changed = true; }
+        };
+        if (reduced || !s.back) {
+          s.canvas.style.visibility = "";
+          if (target >= 1) bank();
+          continue;
+        }
+        // Scroll restoration and big navigation jumps must not launch
+        // everything between the two destinations across the current page.
+        if (distance > span + viewport && s.flightStart == null) {
+          s.peel = 1;
+          bank();
+        }
+        if (s.peel === 1 && target < 1) {
+          s.returning = true;
+          releaseLayer(s);
+        }
+        if (target === 0) {
+          if (s.peel || s.lifted) {
+            releaseLayer(s);
+            s.canvas.style.visibility = "";
+            s.peel = 0;
+            s.returning = false;
+          }
+          const over = s === hovered;
+          if (!s.hover && !over) continue;
+          const goal = over ? targetCurl : 0;
+          const side = over ? targetSide : s.dir;
+          s.hover += (goal - s.hover) * (1 - Math.exp(-.014 * dt));
+          s.side += (side - s.side) * (1 - Math.exp(-.010 * dt));
+          if (Math.abs(goal - s.hover) < .003) s.hover = goal;
+          else moving = true;
+          if (over && Math.abs(side - s.side) > .003) moving = true;
+          paint(s);
+          continue;
+        }
+        if (s.hover) { s.hover = 0; s.side = s.dir; paint(s); }
+        if (s.peel < 1) {
+          if (target > s.peel) s.returning = false;
+          // Small deltas track the wheel. One large wheel notch still gets a
+          // few visible frames of curl before the last edge lets go.
+          s.peel = Math.min(target, s.peel + dt / 185);
+          s.canvas.style.visibility = "hidden";
+          if (s.peel < 1) {
+            place(s, s.peel);
+            if (s.peel < target) moving = true;
+            continue;
+          }
+          s.flightStart = time;
+        }
+        if (s.flightStart == null) {
+          if (s.lifted) releaseLayer(s);
+          continue;
+        }
+        pocket ??= pocketToggleRef.current?.querySelector(".v9-sticker-pocket__mark")?.getBoundingClientRect();
+        const elapsed = (time - s.flightStart) / (630 + s.order * 52);
+        if (pocket && elapsed < 1) {
+          place(s, 1, pocket, elapsed);
+          moving = true;
+        } else {
+          releaseLayer(s);
+          bank();
+          landed = true;
+        }
       }
-      if (moving) frame = requestAnimationFrame(animate);
+      if (changed) publish(true);
+      if (landed) setArrival(value => value + 1);
+      if (moving) schedule();
+    };
+    const scroll = () => {
+      lastScrollAt = performance.now();
+      hovered = undefined;
+      schedule();
     };
     const pointer = (event: PointerEvent) => {
       if (reduced || event.pointerType !== "mouse" || performance.now() - lastScrollAt < 110) return;
@@ -966,7 +1098,7 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
       if (event.type !== "pointerleave" && event.clientY > navBottom) {
         const bounds = layer.getBoundingClientRect();
         for (const sticker of stickerObjects) {
-          if (!sticker.position || !sticker.back) continue;
+          if (!sticker.position || !sticker.back || sticker.peel > 0) continue;
           const { x, y, width, height } = sticker.position;
           const dx = event.clientX - bounds.left - x, dy = event.clientY - bounds.top - y;
           if (Math.abs(dx) >= width * .54 || Math.abs(dy) >= height * .55) continue;
@@ -976,41 +1108,7 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
           break;
         }
       }
-      if (!frame && (previous || hovered)) frame = requestAnimationFrame(animate);
-    };
-    const names = collectedNamesRef.current;
-    let navBottom = 0, collectionLine = 0;
-    let available: CollectedSticker[] = [];
-    const collect = (layoutChanged = false) => {
-      const line = root.scrollTop + collectionLine;
-      let changed = false;
-      for (const sticker of stickerObjects) {
-        if (!sticker.position || sticker.position.scrollY > line || names.has(sticker.name)) continue;
-        names.add(sticker.name);
-        changed = true;
-      }
-      if (changed) {
-        try { window.localStorage.setItem(STICKER_STORAGE_KEY, JSON.stringify([...names])); } catch { /* Keep this visit's collection. */ }
-      }
-      if (changed || layoutChanged) {
-        const byName = new Map(available.map(item => [item.spec.name, item]));
-        setCollected([...names].flatMap(name => byName.get(name) ?? []));
-      }
-    };
-    const scroll = () => {
-      lastScrollAt = performance.now();
-      if (hovered || frame) {
-        hovered = undefined;
-        cancelAnimationFrame(frame);
-        frame = 0;
-        for (const sticker of stickerObjects) {
-          if (!sticker.hover) continue;
-          sticker.hover = 0;
-          sticker.side = sticker.dir;
-          paint(sticker);
-        }
-      }
-      collect();
+      if (previous || hovered) schedule();
     };
 
     // Resolve into paper coordinates on layout changes, never per scroll frame.
@@ -1027,6 +1125,9 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
       dpr = nextDpr;
       navBottom = nav?.getBoundingClientRect().bottom ?? rootBounds.top;
       collectionLine = navBottom - rootBounds.top;
+      paperLeft = bounds.left;
+      viewport = root.clientHeight;
+      let changed = false;
       const paperTop = bounds.top - rootBounds.top + root.scrollTop;
       const returnOffset = Math.max(collectionLine + 80, root.clientHeight * .52);
       anchorRects.clear();
@@ -1035,6 +1136,7 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
         const { canvas } = sticker;
         const anchor = stickerAnchor(sticker);
         if (!anchor) {
+          releaseLayer(sticker);
           sticker.position = undefined;
           canvas.hidden = true;
           continue;
@@ -1043,14 +1145,27 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
         const scrollY = paperTop + y;
         const { width, height } = anchor;
         const repaint = resize || !sticker.ready || sticker.position?.width !== width || sticker.position?.height !== height;
-        sticker.position = { x, y, width, height, scrollY };
+        const previouslyReady = sticker.position != null;
         const spec = STICKER_SPECS.find(item => item.name === sticker.name)!;
         available.push({ spec, sectionId: sticker.anchor.id, returnScrollTop: scrollY - returnOffset });
         if (resize) sticker.ready = false;
         prepare(sticker);
         canvas.hidden = !sticker.ready;
         if (!sticker.ready) continue;
-        const size = Math.ceil(Math.hypot(width, height) + 24);
+        const scale = width / sticker.textureWidth;
+        const top = (sticker.inkStart - sticker.th / 2) * scale;
+        const span = Math.max(1, (sticker.inkEnd - sticker.inkStart) * scale);
+        sticker.position = { x, y, width, height, scrollY, top, span };
+        if (resize || !previouslyReady) {
+          releaseLayer(sticker);
+          sticker.peel = CLAMP((root.scrollTop + collectionLine - scrollY - top) / span, 0, 1);
+          if (sticker.peel === 1 && !names.has(sticker.name)) {
+            names.add(sticker.name);
+            changed = true;
+          }
+          canvas.style.visibility = !reduced && sticker.back && sticker.peel === 1 ? "hidden" : "";
+        }
+        const size = Math.ceil(Math.hypot(width, height) + 40);
         canvas.style.left = `${x - size / 2}px`;
         canvas.style.top = `${y - size / 2}px`;
         if (repaint) {
@@ -1060,7 +1175,8 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
         }
       }
       setSlots(available.map(({ spec }) => spec));
-      collect(true);
+      publish(changed);
+      schedule();
     };
     const invalidate = () => {
       if (!layoutFrame && !disposed) layoutFrame = requestAnimationFrame(layout);
@@ -1078,7 +1194,7 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
       const image = new Image(), backImage = new Image();
       const sticker: Prepared = {
         ...spec, anchor, canvas, image, backImage, textureWidth: 0, angle: 0, tw: 0, th: 0,
-        hover: 0, side: spec.dir, ready: false,
+        hover: 0, side: spec.dir, ready: false, peel: 0, returning: false, inkStart: 0, inkEnd: 0,
       };
       image.onload = invalidate;
       image.src = `/visuals/four-hearts-v9/${spec.name}.png`;
@@ -1103,7 +1219,11 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
       observer.disconnect();
       cancelAnimationFrame(frame);
       cancelAnimationFrame(layoutFrame);
-      for (const sticker of stickerObjects) sticker.image.onload = sticker.backImage.onload = null;
+      for (const sticker of stickerObjects) {
+        sticker.image.onload = sticker.backImage.onload = null;
+        releaseLayer(sticker);
+        sticker.canvas.style.visibility = "";
+      }
     };
   }, [active, language, reduced, rootRef]);
   if (!active || typeof document === "undefined") return null;
@@ -1111,7 +1231,8 @@ function PageStickers({ rootRef, active }: { rootRef: RootRef; active: boolean }
     <div ref={layerRef} className="v9-paper-stickers" aria-hidden="true">
       {STICKER_SPECS.map(spec => <canvas key={spec.name} data-sticker={spec.name} />)}
     </div>
-    {createPortal(<StickerPocket rootRef={rootRef} collected={collected} slots={slots} toggleRef={pocketToggleRef} reduced={reduced} />, document.body)}
+    {createPortal(<div aria-hidden="true" className="v9-lifted-stickers" ref={airRef} />, document.body)}
+    {createPortal(<StickerPocket arrival={arrival} rootRef={rootRef} collected={collected} slots={slots} toggleRef={pocketToggleRef} reduced={reduced} />, document.body)}
   </>;
 }
 
@@ -1208,7 +1329,8 @@ function StickerWallItem({ item, index, label, language, boundsRef, onVisit, onL
   </button>;
 }
 
-function StickerPocket({ rootRef, collected, slots, toggleRef, reduced }: {
+function StickerPocket({ rootRef, collected, slots, toggleRef, reduced, arrival }: {
+  arrival: number;
   rootRef: RootRef;
   collected: CollectedSticker[];
   slots: StickerSpec[];
@@ -1221,8 +1343,6 @@ function StickerPocket({ rootRef, collected, slots, toggleRef, reduced }: {
   const [wallOpen, setWallOpen] = useState(false);
   const pocketRef = useRef<HTMLDivElement | null>(null);
   const wallItemsRef = useRef<HTMLDivElement | null>(null);
-  const previousCount = useRef(collected.length);
-  const [arrival, setArrival] = useState(0);
   const [topSticker, setTopSticker] = useState<string | null>(null);
   const [raised, setRaised] = useState(false);
   const outsideClickGuard = useRef<{ target: Node; until: number } | null>(null);
@@ -1250,10 +1370,6 @@ function StickerPocket({ rootRef, collected, slots, toggleRef, reduced }: {
     observer.observe(footer);
     return () => observer.disconnect();
   }, [rootRef, toggleRef, wallOpen, focused]);
-  useEffect(() => {
-    if (collected.length > previousCount.current) setArrival((value) => value + 1);
-    previousCount.current = collected.length;
-  }, [collected.length]);
   const total = slots.length;
   const expanded = hovered || focused || wallOpen;
   const stickerNames: Record<string, { zh: string; en: string }> = {
@@ -1354,7 +1470,7 @@ function StickerPocket({ rootRef, collected, slots, toggleRef, reduced }: {
         {!collected.length && <p className="v9-sticker-pocket__empty">{language === "zh" ? "往下逛，路上的贴纸会收在这里。" : "Keep scrolling and the stickers will find their way in."}</p>}
       </section>
       <button ref={toggleRef} className="v9-sticker-pocket__toggle" type="button" aria-expanded={wallOpen} aria-controls="v9-sticker-pocket-tray" aria-label={language === "zh" ? `${wallOpen ? "关闭" : "打开"}贴纸墙，已收集 ${collected.length} / ${total}` : `${wallOpen ? "Close" : "Open"} sticker wall, ${collected.length} of ${total} collected`} title={language === "zh" ? "贴纸墙" : "Sticker wall"} onClick={() => { tactileFeedback(wallOpen ? "tick" : "paper"); setWallOpen(value => !value); }}>
-        <span className="v9-sticker-pocket__mark" aria-hidden="true"><svg key={arrival} className={arrival ? "v9-sticker-pocket__arrival" : undefined} viewBox="-100 -100 200 200"><use href="#clover" x="-100" y="-100" width="200" height="200" /></svg></span>
+        <span className="v9-sticker-pocket__mark" aria-hidden="true">{arrival > 0 && <span className="v9-pocket-glint" key={"light-" + arrival} />}<svg key={arrival} className={arrival ? "v9-sticker-pocket__arrival" : undefined} viewBox="-100 -100 200 200"><use href="#clover" x="-100" y="-100" width="200" height="200" /></svg></span>
         <span className="v9-sticker-pocket__label">{language === "zh" ? "贴纸" : "Stickers"}</span>
         <span className="v9-sticker-pocket__count" aria-hidden="true">{collected.length} / {total}</span>
       </button>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { RoundedBox } from "@react-three/drei";
 import { Hotspot } from "../interaction/Hotspot";
-import { useMusicState } from "../interaction/studyStore";
+import { useSpeakerSource } from "../interaction/studyStore";
 import { layout } from "./layout";
 import { makeGrilleTexture } from "./theme";
 import { useChiselModelNode } from "./chiselModelNodes";
@@ -15,7 +15,7 @@ export function Marshall() {
   const grille = useMemo(makeGrilleTexture, []);
   const speaker = useChiselModelNode("PROP_music_speaker");
   const { pos, rotY } = layout.marshall;
-  const { musicPlaying } = useMusicState();
+  const speakerSource = useSpeakerSource();
 
   useEffect(() => () => grille.dispose(), [grille]);
 
@@ -98,7 +98,7 @@ export function Marshall() {
         <mesh position={[0.062, 0.039, 0.0545]}>
           <sphereGeometry args={[0.0045, 16, 12]} />
           <meshBasicMaterial
-            color={musicPlaying ? "#f07850" : "#8f6d4d"}
+            color={speakerSource ? "#ffb46a" : "#8f6d4d"}
             toneMapped={false}
           />
         </mesh>
