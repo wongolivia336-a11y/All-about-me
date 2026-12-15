@@ -7,32 +7,32 @@ import "./DomiChat.css";
 const stories = [
   {
     match: /侨批|潮来有信|潮汕|蒲公英|家书|那封信|the letter|qiaopi|letters? (on the tide|home)/i,
-    zh: ["那封信呢？", "从南洋寄回潮汕，家书和钱一起走。你看第三张图，Olivia 把人和人之间的联系画成了蒲公英。", "潮来有信"],
-    en: ["The letter?", "Letters and money travelled home to Chaoshan together. In the third poster, Olivia drew family ties as dandelions.", "Letters on the Tide"],
+    zh: ["什么是侨批？", "一封家书，连同一笔钱，从南洋寄回潮汕。第三张海报上有朵蒲公英，顺着细线看，就知道谁在给谁写信了。", "看《潮来有信》"],
+    en: ["What’s a qiaopi?", "A letter sent home with a remittance, all the way from Southeast Asia to Chaoshan. Follow the fine lines of the dandelion on the third poster to see who wrote to whom.", "Letters on the Tide"],
     href: "#index/question/qiaopi",
   },
   {
     match: /实习|工作台|报价|报告|bioaz|dmpk|agent|internship|workbench|quote/i,
-    zh: ["她的实习", "在 BioAZ，Olivia 把报价和报告放回同一个研究项目里。点下确认之前，得能查到一个数字是怎么算出来的。", "看工作台"],
-    en: ["Internship", "At BioAZ, Olivia brought quotes and reports into one project. Before you sign off, you can trace a number back to its inputs.", "BioAZ"],
+    zh: ["她实习做了什么？", "在 BioAZ，她给审报告的人做了个工作台。比如你看见一个数，心里犯嘀咕，就能回去核对它的出处。", "看工作台"],
+    en: ["Her internship?", "At BioAZ she designed a workbench for people reviewing reports. If a figure looks odd, you can trace it back to its source.", "See the workbench"],
     href: "#index/build/bioaz-agent-workbench",
   },
   {
     match: /手记|写作|写了|写什么|作茧|小说|故事|\b(writ\w+|fiction|stor(?:y|ies)|journal|cocoon)\b/i,
-    zh: ["她写什么？", "她写设计手记，也写小说。《作茧》里，一个年轻诗人到了荒岛，守了五十年岛的老人正要离开。", "读《作茧》"],
-    en: ["Writing", "She writes design notes and fiction. In Cocoon, a young poet reaches an island as its keeper of fifty years prepares to leave.", "Cocoon · 中文"],
+    zh: ["她写什么？", "写手记，也写小说。《作茧》里，年轻诗人一觉醒来，想喊一声守岛的老人，才发觉自己连他叫什么都不知道。", "读《作茧》"],
+    en: ["What does she write?", "Notes and short stories. In Cocoon, a young poet wakes up and goes to call out to the old island keeper. That’s when he realises he never asked his name.", "Read Cocoon in Chinese"],
     href: "#index/journal/cocoon",
   },
   {
     match: /多米|猫|你是|喵|你好|and you|\b(hi|hello|hey)\b|\b(domi|cats?|meow)\b|who are you/i,
-    zh: ["你是谁？", "我是多米，Olivia 家的猫。她还给我做了个桌面分身。戳破一颗泡泡，就能听到一声猫叫。", "看桌面多米"],
-    en: ["And you?", "I’m Domi, Olivia’s cat. She made a desktop version of me, too. Pop one of the bubbles to hear a meow.", "meow gallery"],
+    zh: ["你是谁？", "我是多米，Olivia 家的猫。椅子上的这个是我，电脑里还有一个。戳破一个泡泡，它就叫一声。", "看电脑里的多米"],
+    en: ["Who are you?", "I’m Domi, Olivia’s cat. That’s me on the chair. There’s another me on the computer who meows when you pop a bubble.", "Meet my desktop twin"],
     href: "#index/play/meow-gallery",
   },
   {
     match: /同济|学校|学历|专业|读什么|读书|上学|大学|设计师|她是谁|做什么|作品|介绍|(?:olivia|王心蕊)\s*是谁|^(olivia( wong)?|王心蕊|她)[?？]?\s*$|\b(tongji|study|studies|studying|school|university|portfolio|design|projects?)\b|who(['’]s| is) (she|olivia)|what does (she|olivia) do/i,
-    zh: ["Olivia 是谁？", "王心蕊，Olivia。她在同济大学读人工智能与数据设计，做 AI 产品和用户体验。你想先听她的实习，还是那封漂洋过海的信？", "教育与研究"],
-    en: ["Who’s Olivia?", "Olivia Wong studies AI & Data Design at Tongji University. She designs AI products and user experiences. Curious about her internship or the letter that crossed the sea?", "Education"],
+    zh: ["Olivia 是谁？", "王心蕊。她在同济读人工智能与数据设计。做真如寺模型的时候，她发现大殿的屋顶里面，还藏着一层屋顶。", "看她的研究"],
+    en: ["Who’s Olivia?", "Olivia Wong studies AI and Data Design at Tongji. While modelling the main hall of Zhenru Temple, she found a second roof hidden inside the first.", "Explore her research"],
     href: "#index/quick/education",
   },
 ];
@@ -68,8 +68,8 @@ export function DomiChat() {
           return <div key={index}>
             <p className="domi-chat__question">{question}</p>
             <p>{answer ? <>{answer[1]} <a href={stories[story].href}>{answer[2]} ↗</a></> : zh
-              ? "这个我还不知道。可以问我 Olivia 的学校、实习、侨批、小说，或者我的猫叫泡泡。"
-              : "I don’t know that one. Ask about Olivia’s studies, internship, letters, fiction or my meow bubbles."}</p>
+              ? "这件事我不知道。她的学校、实习、侨批和小说，我倒知道一些。"
+              : "I don’t know that one. Try asking about school, the BioAZ internship, qiaopi or her stories."}</p>
           </div>;
         })}
       </div>

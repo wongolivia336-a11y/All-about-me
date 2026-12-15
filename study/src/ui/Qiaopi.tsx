@@ -10,14 +10,14 @@ const plates = [
   {
     zh: {
       chapter: "此岸", title: "吾在洋地，志在家乡",
-      note: "在地图上，从新加坡回潮安，要画一道很长的弧。翻到信封背面，同一段路只占一枚邮戳的位置。",
-      process: "看完《给阿嬷的情书》，我们想跟着一封信走。我把三张图沿它回家的路排开。第一张画南洋，橙线是寄批，蓝线是回批。",
+      note: "从新加坡到潮安，在地图上要画好长一道弧。翻过信封来，这段路只有一枚邮戳那么大。",
+      process: "看完《给阿嬷的情书》，我和亚倩想跟着一封侨批回家。我把它在路上经过的地方，依次排进三张图里。第一张从南洋画起，橙线是寄批，蓝线是家里捎来的回批。",
       detail: "读信封上的字",
     },
     en: {
       chapter: "Departure", title: "Abroad, with home in mind",
       note: "It takes a long arc to get from Singapore to Chao’an on the map. On the back of an envelope, the journey fits inside a postmark.",
-      process: "After watching Dear You, we wanted to follow a letter home. I arranged the three posters along its route. On our first map, orange lines carry letters home and blue lines trace replies.",
+      process: "After watching Dear You, Yaqian and I wanted to follow a letter home. I laid out the three posters in the order of that journey. The first map traces letters from Southeast Asia in orange and replies from home in blue.",
       detail: "Read the envelope",
     },
     x: .65, y: .89,
@@ -25,14 +25,14 @@ const plates = [
   {
     zh: {
       chapter: "流转", title: "云山阻隔，尺素难通",
-      note: "中间那排小字是批局的名字。翻到从新加坡寄往潮安的记录，光是「万益成」这一家，就有三种写法。",
-      process: "桑基图横着、竖着，我们都排过。最后让线束从上往下穿过批局。侨批多的地方，线便宽一些，远看像海浪。",
+      note: "读到中间那排小字，信就到批局了。从新加坡寄到潮安，光是「万益成」这一家的名号，就有三种写法。",
+      process: "这幅桑基图，我们横着竖着都排过。把批局一字排开，让线束从上往下流过去，才有了海浪的样子。哪一路的侨批多，哪一束就宽。",
       detail: "细看批局名录",
     },
     en: {
       chapter: "Transit", title: "Across mountains and sea",
-      note: "The small names halfway down the poster belong to remittance agencies. In the records from Singapore to Chao’an, one agency, Wan Yi Cheng, appears under three names.",
-      process: "We tried the Sankey diagram both ways. Turned vertically, its bands began to look like waves. A wider band means more records.",
+      note: "Halfway down the poster, the letter reaches one of the agencies that carried mail and money. In the records from Singapore to Chao’an, we found three versions of a single agency’s name, Wan Yi Cheng.",
+      process: "We turned the Sankey diagram on its side and lined up the agencies in a row. As the bands flowed down the page, they began to look like waves. The wider the band, the more records for that route.",
       detail: "Find the agencies",
     },
     x: .27, y: .53,
@@ -40,14 +40,14 @@ const plates = [
   {
     zh: {
       chapter: "彼岸", title: "旦夕言念，祈即回家",
-      note: "到了潮汕，等信的是母亲、妻子、孩子。我喜欢把这些关系画成蒲公英，顺着一根细线读过去，另一头也是一个名字。",
-      process: "我想让人感觉到，已经换了地方。想起回南天的潮气，我们把海浪接成了檐下的雨。雨滴起初按年月排，后来每一行都从两个名字开始。",
+      note: "在潮汕等信的，有母亲，有妻子，也有孩子。我喜欢把一家人画成一株蒲公英。从一个名字出发，顺着细细的一根线读过去，另一头也是一个名字。",
+      process: "到了这一岸，我想换一换天气。想起回南天的潮气，我们把上一张的海浪接成了檐下的雨帘。雨滴起初按年月排，后来每一行都从两个名字开始。",
       detail: "放大这株蒲公英",
     },
     en: {
       chapter: "Arrival", title: "Come home soon",
-      note: "In Chaoshan, mothers, wives and children waited for letters. I liked drawing the family ties as dandelions. Follow a single thread and you find another name.",
-      process: "I wanted the weather to change on the far shore. We thought of the damp spring days in southern China. Waves became rain under the eaves, first arranged by month, then by pair.",
+      note: "Back in Chaoshan, mothers, wives and children waited for the mail. I like the look of a family drawn as a dandelion. Start at one name and follow a fine thread all the way to another.",
+      process: "I wanted the weather to change on this side of the sea. We thought of the damp spring days in southern China and let the waves turn to rain dripping from the eaves. At first we arranged the drops by month. Now each row begins with two names, the writer’s and the reader’s.",
       detail: "Explore the family ties",
     },
     x: .18, y: .795,
@@ -115,8 +115,8 @@ export function Qiaopi({ entry }: { entry: ArchiveEntry }) {
           <p className="qp__authors"><span lang="zh">于亚倩　王心蕊</span> · {entry.year}</p>
         </div>
         <p className="qp__lead">{zh
-          ? "人从潮汕去了南洋。家书和汇款一起寄回来，叫做侨批。"
-          : "People left Chaoshan for Southeast Asia. A qiaopi carried a letter and money home."}</p>
+          ? "潮汕人下南洋，把家书和家用一同寄回来。这样一封信，叫侨批。"
+          : "When people left Chaoshan for Southeast Asia, they sent money home with their letters. The two travelled together as a qiaopi."}</p>
       </div>
 
       <div className="qp__gallery" ref={gallery} onScroll={e => {

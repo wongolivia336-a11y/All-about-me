@@ -3,6 +3,25 @@ import { readingCategories, type ReadingCategoryId } from "../data/reading";
 import { useLanguage } from "../i18n";
 import { Panel } from "./Panel";
 
+const shelfNotes: Record<ReadingCategoryId, { zh: string; en: string }> = {
+  design: {
+    zh: "上用户研究课时，我一直在想，把 guilty pleasure 拆成内疚和快乐，那点滋味还在吗？",
+    en: "In user research class I kept wondering what was left of a guilty pleasure once you’d sorted the guilt from the pleasure.",
+  },
+  phenomenology: {
+    zh: "闭上眼睛想一想自己的房间。你是站在屋里，还是像现在这样，从外面往里看？",
+    en: "Picture your room with your eyes closed. Are you standing inside it or looking in from out here?",
+  },
+  psychoanalysis: {
+    zh: "我梦见过一张铺满练习册的小床。每一本都摊得平平整整，独独没给睡觉的人留地方。",
+    en: "I once dreamt of a child’s bed covered in exercise books. Every one lay perfectly flat and open. There was no room for the child.",
+  },
+  literature: {
+    zh: "写《作茧》时，我让一个年轻诗人做了个梦。梦里有四只火鸡围着火跳舞。",
+    en: "I gave the young poet in my story Cocoon a dream. In it, four turkeys dance around a fire.",
+  },
+};
+
 export function ReadingPanel() {
   const { language } = useLanguage();
   const [selected, setSelected] = useState<ReadingCategoryId>("design");
@@ -47,7 +66,7 @@ export function ReadingPanel() {
             ))}
           </div>
           <p className="reading-panel__note">
-            {isZh ? "按主题整理的选书方向 · 不记录个人阅读状态" : "A subject-based reading map · no personal reading status is implied"}
+            {shelfNotes[category.id][language]}
           </p>
         </div>
       </div>

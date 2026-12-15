@@ -67,10 +67,6 @@
   pointer-events: none;
 }
 
-/* Optical margin for the opening Chinese parenthesis. */
-.archive--v9 #manifesto .cine-shot.s5 h2:lang(zh) {
-  text-indent: -.55em;
-}
 @media (max-width: 740px) and (min-height: 491px) and (max-height: 620px) {
   .archive--v9 #manifesto:not(.reduced) .cine-shot:not(.s2) {
     top: 46%;

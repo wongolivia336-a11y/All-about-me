@@ -15,9 +15,9 @@ function Handovers({ zh }: { zh: boolean }) {
   const { total, blank } = routes[selected];
   const share = (100 * blank / total).toFixed(1);
   return <>
-    <h3>{zh ? "线画到一半，断了。" : "Where the line breaks"}</h3>
-    <p>{zh ? "地图上，一条弧线就能连起两个地名。可要在中间添个名字，写清谁经手了这封信，就难了。" :
-      "The first sketch joined two places with an arc. Adding a column for the agency that handled each letter left gaps in the middle."}</p>
+    <h3>{zh ? "批局那一栏" : "Who carried the mail?"}</h3>
+    <p>{zh ? "起初画地图，知道信从哪里寄来、往哪里去，一条线就画得成。等到要让这条线经过一家批局，笔常常停在半路。" :
+      "We could draw an arc on the map as soon as we knew where a letter came from and where it went. When we tried to add the agency that carried it, we often got stuck halfway."}</p>
     <div className="qp-routes" role="group" aria-label={zh ? "选择一组寄收地" : "Select a pair of places"}>
       {routes.map((row, i) => (
         <button type="button" key={row.en} aria-pressed={selected === i} onClick={() => select(i)}>
@@ -33,8 +33,8 @@ function Handovers({ zh }: { zh: boolean }) {
       <span>{zh ? "未记或不详" : "Unidentified"} <b>{format(blank)}</b></span>
     </div>
     <p className="qp-marginal" aria-live="polite">{zh
-      ? <>斜纹处占这一组的 <strong>{share}%</strong>。信从哪里来、寄往哪里都知道，唯独经手那一栏空着，或写着「不详」。</>
-      : <>For <strong>{share}%</strong> of this group, we know both places but cannot identify the agency. The hatched area keeps those records visible.</>}</p>
+      ? <>这一组有 <strong>{share}%</strong> 的记录，批局一栏空着，或写着「不详」。图里那片斜纹就是它们。</>
+      : <>The hatching marks the <strong>{share}%</strong> of records on this route where the agency field is blank or says “unknown”.</>}</p>
   </>;
 }
 
@@ -49,10 +49,10 @@ const combined = spellings.reduce((sum, row) => sum + row.count, 0);
 function Agency({ zh }: { zh: boolean }) {
   const [joined, setJoined] = useState(false);
   return <>
-    <h3>{zh ? "新嘉坡，还是新加坡？" : "Singapore, spelled two ways"}</h3>
+    <h3>{zh ? "新嘉坡，新加坡" : "Singapore, spelled two ways"}</h3>
     <p>{zh
-      ? "从新加坡寄潮安的侨批里，万益成有三种写法。只认字面，同一家批局就分成了三家。"
-      : "In the Singapore to Chao’an records, the agency Wan Yi Cheng appears three ways. Even a single character can split the count."}</p>
+      ? "按原文逐字统计，新加坡的万益成就要算作三家批局。多读一眼，变的其实是前面的地名。"
+      : "If we counted each spelling separately, we’d have three agencies on the Singapore–Chao’an route. Look closely and the only thing that changes is the place name before Wan Yi Cheng."}</p>
     <div className="qp-ledger" data-joined={joined}>
       <div className="qp-ledger__head"><span>{joined ? (zh ? "批局名" : "Agency") : (zh ? "批局原文" : "As written")}</span><span>{zh ? "记录数" : "Records"}</span></div>
       {spellings.map(({ prefix, count }) => (
@@ -65,11 +65,11 @@ function Agency({ zh }: { zh: boolean }) {
     </div>
     <button type="button" className="qp-merge" onClick={() => setJoined(!joined)}>
       <span aria-hidden="true">{joined ? "↶" : "＋"}</span>
-      {joined ? (zh ? "展开三种原文" : "Show all three entries") : (zh ? "按批局名归在一起" : "Group by agency")}
+      {joined ? (zh ? "展开三种原文" : "Show all three entries") : (zh ? "合并统计" : "Group by agency")}
     </button>
     <p className="qp-marginal" aria-live="polite">{joined
-      ? (zh ? "万益成名下合计 1,267 条。翻回原文，那个「嘉」字还在。" : "1,267 records under one name. The original spellings remain in the archive.")
-      : (zh ? "前两行只差「嘉」和「加」。再往下看，有一条连地名都省去了。" : "Spot 嘉 and 加. The last entry drops the place entirely.")}</p>
+      ? (zh ? "合在万益成名下，一共 1,267 条。再翻回原文，那个「嘉」字还在。" : "That gives Wan Yi Cheng 1,267 records. Open them again and the old spelling is still there.")
+      : (zh ? "前两行只差「嘉」和「加」。再往下看，有一条连地名都省去了。" : "The first two spellings differ by one character, 嘉 or 加. The last entry leaves out Singapore altogether.")}</p>
   </>;
 }
 
@@ -95,16 +95,16 @@ function Rain({ zh }: { zh: boolean }) {
 
   const year = firstYear + index;
   const [read, inferred] = years[index];
-  const label = zh ? `${year} 年，直读 ${read} 条，推定 ${inferred} 条` : `${year}, ${read} direct, ${inferred} inferred`;
+  const label = zh ? `${year} 年，年份可读 ${read} 条，推定 ${inferred} 条` : `${year}, ${read} dated, ${inferred} inferred`;
 
   return <>
-    <h3>{zh ? "「我儿」写了多少次？" : "Two ways to write “my son”"}</h3>
+    <h3>{zh ? "谢树泉写给谢锦濠" : "A father writes to his son"}</h3>
     <p>{zh
-      ? "第四行，谢树泉写给谢锦濠。115 条记录里，99 次写「我儿」，14 次写「吾儿」，一次只写了个「儿」字，还有一处空白。"
-      : "In row four, Xie Shuquan writes to Xie Jinhao. Among 115 entries, 99 say 我儿 and 14 say 吾儿. Both mean “my son”. One says 儿, “son”. One is blank."}</p>
+      ? "第三张图的第四行，是一位父亲写给儿子的信。115 条记录里，99 次写「我儿」，14 次写「吾儿」。有一回只写了一个「儿」字，还有一处空白。"
+      : "In the fourth row of the last poster, Xie Shuquan writes to Xie Jinhao. Of the 115 entries, 99 read 我儿 and 14 read 吾儿. Both mean “my son”. Once he writes just 儿, “son”. One entry is blank."}</p>
     <div className="qp-rain">
       <div className="qp-rain__readout" aria-hidden="true">
-        <b>{year}</b><span>{zh ? "直读" : "Direct"} {read}</span><span>{zh ? "推定" : "Inferred"} {inferred}</span>
+        <b>{year}</b><span>{zh ? "可读" : "Dated"} {read}</span><span>{zh ? "推定" : "Inferred"} {inferred}</span>
       </div>
       <svg viewBox="0 0 332 147" aria-hidden="true" onPointerDown={trace} onPointerMove={trace}>
         <rect x={index * 10} width="10" height="133" fill="#a6472a" opacity=".18" />
@@ -129,8 +129,8 @@ function Rain({ zh }: { zh: boolean }) {
         onChange={(e) => point(e.currentTarget.valueAsNumber - firstYear)} />
     </div>
     <p className="qp-marginal">{zh
-      ? "划过雨帘，一滴一条。61 条能读出年份，21 条靠推定，画成空心。还有 33 条年份未定，先在右边给它们留个位置。"
-      : "Trace the rain. 61 drops have recorded years and 21 hollow drops have estimated ones. The 33 dots at right are undated."}</p>
+      ? "沿着雨帘划过去，每一滴是一条记录。能读出年份的 61 条画成实心，推定的 21 条留了空心。余下 33 条还不知道该落在哪一年，单放在右边。"
+      : "Move along the years. Each drop is one record. We could read the year on 61 of them. The 21 hollow drops mark inferred years. A further 33 records sit to the right, still undated."}</p>
   </>;
 }
 
@@ -142,7 +142,7 @@ export function QiaopiNotes({ page, zh, next }: { page: number; zh: boolean; nex
     <section className="qp-study" aria-label={zh ? "推演手记" : "Process notes"}>
       <Study zh={zh} />
       <div className="qp-study__foot">
-        <small>{zh ? "据 CADAL 侨批数据 B 库复算" : "Recounted from CADAL · B"}</small>
+        <small>{zh ? "据 CADAL 侨批数据 B 库复算" : "Source · CADAL Qiaopi, Table B"}</small>
         <button type="button" onClick={next}>{page === 2 ? (zh ? "回到开头" : "First note") : (zh ? "下一页" : "Next note")} →</button>
       </div>
     </section>

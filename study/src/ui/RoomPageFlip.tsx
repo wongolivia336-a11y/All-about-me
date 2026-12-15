@@ -134,8 +134,8 @@ function createFlipPage(kind: FlipbookKind, index: number, language: "en" | "zh"
       const placeholder = document.createElement("div");
       placeholder.className = "room-page__placeholder";
       appendText(placeholder, "span", "room-page__slot-number", number);
-      appendText(placeholder, "span", "", language === "zh" ? "照片位置" : "Photo slot");
-      appendText(placeholder, "small", "", language === "zh" ? "等待你的照片" : "Waiting for your image");
+      appendText(placeholder, "span", "", language === "zh" ? "空白页" : "Blank page");
+      appendText(placeholder, "small", "", language === "zh" ? "还没贴照片" : "No photograph here yet");
       well.append(placeholder);
     }
     article.append(well);
@@ -156,8 +156,8 @@ function createFlipPage(kind: FlipbookKind, index: number, language: "en" | "zh"
   } else {
     const slot = document.createElement("div");
     slot.className = "room-page__sketch-slot";
-    appendText(slot, "span", "", language === "zh" ? "手稿位置" : "Sketch slot");
-    appendText(slot, "small", "", language === "zh" ? "等待扫描件" : "Waiting for a scan");
+    appendText(slot, "span", "", language === "zh" ? "空白页" : "Blank page");
+    appendText(slot, "small", "", language === "zh" ? "这页还没画" : "No sketch here yet");
     article.append(slot);
   }
 

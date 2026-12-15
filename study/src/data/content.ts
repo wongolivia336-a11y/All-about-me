@@ -14,65 +14,65 @@ export interface Section {
 
 export const content: Partial<Record<HotspotId, Section>> = {
   laptop: {
-    kicker: "Web · GitHub",
-    title: "代码与网页",
-    body: "GitHub 的数据是实时拉取的，每次打开都是当前状态。LinkedIn 只能静态跳转——它的公开 API 在 2015 年就关停了。",
+    kicker: "Macintosh",
+    title: "桌面上的作品",
+    body: "点开桌面上的图标，看看项目，也可以翻翻源码。",
   },
   phone: {
-    kicker: "App",
-    title: "我写的东西",
-    body: "公众号、小红书、网易云——发布在哪儿，就从哪个图标进。这几个平台都不开放 API，所以是跳转，不是嵌入。",
+    kicker: "Contact",
+    title: "找到我",
+    body: "点一下图标，背面有我的二维码。",
   },
   portfolio: {
     kicker: "Portfolio",
-    title: "完整作品集",
-    body: "20 个跨页，四个项目。点开在页面内直接翻，也可以下载 PDF。",
+    title: "作品集",
+    body: "可以在这里翻页，也可以下载 PDF 慢慢看。",
   },
   shelf: {
     kicker: "Reading",
-    title: "书单与笔记",
-    body: "按主题排的一架书，给想接着读的人做个索引。",
+    title: "书架",
+    body: "要是你在文学那一格找不到《空间的诗学》，去现象学那边看看。我把它放在了《存在与时间》旁边。",
   },
   camera: {
     kicker: "Photography",
-    title: "摄影",
-    body: "照片会在这里以一叠可翻阅的相片册呈现。具体照片暂留空位，等你提供素材后替换。",
+    title: "相册",
+    body: "相册里还没贴照片。",
   },
   board: {
     kicker: "About",
-    title: "关于我",
-    body: "软木板留给你的个人便签。等你提供内容后，我们再一起编辑和排布。",
+    title: "王心蕊",
+    body: "我在同济读人工智能与数据设计。有一回听 Pieter Desmet 讲情绪，怕英语说不好，一个问题从上课憋到下课。后来帮大家拍了张合照，拍完倒问出口了。",
   },
   // The music surface is MusicPanel, not the generic panel — but this entry
   // still has to exist, because the Index lists whatever `content` knows about.
   marshall: {
     kicker: "Music",
-    title: "在听什么",
-    body: "点音箱开始播放。歌单链接和音频文件都在 src/data/links.ts 和 public/audio/ 里配。",
+    title: "耳机里",
+    body: "从九月入学到十一月起风，我的耳机里几乎只剩下盯鞋。去听 The Jesus and Mary Chain 那晚，偏偏没听到最喜欢的《My Little Underground》。",
   },
   posters: {
     kicker: "Cinema",
     title: "片单",
-    body: "林奇、杨德昌、侯孝贤。墙上现在挂的是排版占位图——把海报文件放进 public/posters/，再在 data/films.ts 里填上路径就会自动替换。",
+    body: "写《血日》时，我让一台老电视换了个台。沙沙声过去，是《一一》里的洋洋在跟婆婆说话。",
   },
   domi: {
     kicker: "Domi",
     title: "多米",
-    body: "我是多米。想听听 Olivia 的事，还是桌上那封信的来历？",
+    body: "我叫多米，住在王心蕊家。你想先听她的事，还是我的？",
   },
   sketchbook: {
     kicker: "Sketchbook",
-    title: "手稿",
-    body: "现在先用空白纸页搭好翻阅方式；你的速写扫描件之后可以直接替换进来。",
+    title: "速写本",
+    body: "这本速写本还是空的。",
   },
   materials: {
     kicker: "Materials",
-    title: "材料样本",
-    body: "铝、橡木、注塑件、羊毛、磨砂玻璃、釉面陶瓷。六片样本用的是同一套灯光，差别全部来自金属度、粗糙度、清漆层和透射——这盘东西同时也是这个房间材质系统的说明书。",
+    title: "六片材料",
+    body: "铝、橡木、塑料、羊毛、磨砂玻璃和釉面陶瓷。同一盏灯照过去，铝片亮了一道边，羊毛把光含住了。",
   },
   whiteboard: {
     kicker: "Research",
-    title: "研究项目",
-    body: "我把研究项目钉在一起，方便顺着一个问题，读到下一个。",
+    title: "白板",
+    body: "从一封家书里能读出多少人的名字？站在真如寺大殿里，抬头看见的又是哪一层屋顶？",
   },
 };

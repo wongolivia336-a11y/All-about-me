@@ -23,7 +23,8 @@ function PhysicalCard({ active, className, accent, onActivate, children }: {
   );
 }
 export function QuickRead({ active, onOpenPage }: QuickReadProps) {
-  const { copy } = useLanguage();
+  const { copy, language } = useLanguage();
+  const zh = language === "zh";
   const [deckTurn, setDeckTurn] = useState(0);
   const deckDragStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const suppressDeckClick = useRef(false);
@@ -48,9 +49,9 @@ export function QuickRead({ active, onOpenPage }: QuickReadProps) {
         <PhysicalCard active={active} className="quick-read__card--badge" accent="#F5DED8" onActivate={() => onOpenPage("experience")}>
           <span className="quick-read__node" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 15C9 15 7 10 9 6c2-4 7-1 7 6 0-7 5-10 7-6 2 4 0 9-7 9Zm0 2c-7 0-9 5-7 9 2 4 7 1 7-6 0 7 5 10 7 6 2-4 0-9-7-9Z" /><path d="M16 13v6" /></svg></span>
           <div className="quick-read__artifact quick-read__artifact--badge" aria-hidden="true">
-            <span className="quick-read__artifact-index">FIELD NOTE / 01</span>
+            <span className="quick-read__artifact-index">{zh ? "实习" : "INTERNSHIP"} / 01</span>
             <img src="/visuals/quick-read/experience/bioaz-workflow.png" alt="" loading="lazy" decoding="async" />
-            <span className="quick-read__artifact-caption">BIOAZ · PRODUCT PRACTICE</span>
+            <span className="quick-read__artifact-caption">BioAZ · {zh ? "产品设计" : "PRODUCT DESIGN"}</span>
           </div>
           <div className="quick-read__content">
             <p className="archive__eyebrow"><span>{copy.experienceLabel}</span><span>01 / 03</span></p>
@@ -69,9 +70,9 @@ export function QuickRead({ active, onOpenPage }: QuickReadProps) {
         <PhysicalCard active={active} className="quick-read__card--research" accent="#DAEBF5" onActivate={() => onOpenPage("education")}>
           <span className="quick-read__node" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 15C9 15 7 10 9 6c2-4 7-1 7 6 0-7 5-10 7-6 2 4 0 9-7 9Zm0 2c-7 0-9 5-7 9 2 4 7 1 7-6 0 7 5 10 7 6 2-4 0-9-7-9Z" /><path d="M16 13v6" /></svg></span>
           <div className="quick-read__artifact quick-read__artifact--research" aria-hidden="true">
-            <span className="quick-read__artifact-index">STUDY FILE / 02</span>
+            <span className="quick-read__artifact-index">{zh ? "教育与研究" : "RESEARCH"} / 02</span>
             <img src="/visuals/quick-read/education/ai-data-design.png" alt="" loading="lazy" decoding="async" />
-            <span className="quick-read__artifact-caption">TONGJI · AI &amp; DATA DESIGN</span>
+            <span className="quick-read__artifact-caption">{zh ? "同济 · 人工智能与数据设计" : "TONGJI · AI & DATA DESIGN"}</span>
           </div>
           <div className="quick-read__content">
             <p className="archive__eyebrow"><span>{copy.educationLabel}</span><span>02 / 03</span></p>
@@ -135,8 +136,8 @@ export function QuickRead({ active, onOpenPage }: QuickReadProps) {
             <img className="quick-read__work-image quick-read__work-image--1" src="/visuals/quick-read/work/bioaz-agent-workbench.png" alt="" draggable={false} loading="lazy" decoding="async" />
             <img className="quick-read__work-image quick-read__work-image--2" src="/visuals/quick-read/work/knock-knock-care.png" alt="" draggable={false} loading="lazy" decoding="async" />
             <img className="quick-read__work-image quick-read__work-image--3" src="/visuals/quick-read/work/qiaopi-letter-routes.png" alt="" draggable={false} loading="lazy" decoding="async" />
-            <span className="quick-read__artifact-index">SELECTED / {deckNumber(0)}</span>
-            <span className="quick-read__artifact-caption">THREE PROJECT STORIES</span>
+            <span className="quick-read__artifact-index">{zh ? "作品" : "WORK"} / {deckNumber(0)}</span>
+            <span className="quick-read__artifact-caption">{zh ? "三件作品" : "THREE PROJECTS"}</span>
           </button>
           <div className="quick-read__content">
             <p className="archive__eyebrow"><span>{copy.selectedWorkLabel}</span><span>03 / 03</span></p>

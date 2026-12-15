@@ -55,7 +55,7 @@ function ExperiencePage({ language, bioAZProject, onBioAZProjectChange }: { lang
     <div className="quick-read-page__content quick-read-page__content--experience">
       <div className="quick-read-page__intro">
         <p className="quick-read-page__eyebrow">01 / {zh ? "实习经历 · 产品设计" : "INTERNSHIP · PRODUCT DESIGN"}</p>
-        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "在 BioAZ 做设计" : "Designing at BioAZ"}</h1>
+        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "我在 BioAZ 的实习" : "My internship at BioAZ"}</h1>
       </div>
       <div className="bioaz-study">
         <BioAZProjects language={language} project={bioAZProject} onSelect={onBioAZProjectChange} />
@@ -63,8 +63,8 @@ function ExperiencePage({ language, bioAZProject, onBioAZProjectChange }: { lang
           <ExperienceBadgeScene items={visibleItems} selectedIndex={selected} flippedIndex={flipped} onSelect={selectBadge}
             onFlip={toggleBadge} onFlipBack={() => setFlipped(null)} reducedMotion={reducedMotion} language={language} />
           <figcaption>{reducedMotion
-            ? (zh ? "点工牌翻面。" : "Tap the badge to turn it over.")
-            : (zh ? "拉拉挂绳，或点工牌翻面。" : "Tug the cord or tap the badge to turn it over.")}</figcaption>
+            ? (zh ? "点一下工牌，看看背面。" : "Tap the badge to see the back.")
+            : (zh ? "拉动挂绳，点工牌看背面。" : "Pull the cord. Tap the badge to see the back.")}</figcaption>
         </figure>
       </div>
     </div>
@@ -96,9 +96,9 @@ function WorkPage({ language, entries, initialProjectId, onProjectOpen }: {
   return (
     <div className="quick-read-page__content quick-read-page__content--work">
       <div className="quick-read-page__intro">
-        <p className="quick-read-page__eyebrow">03 / {zh ? "精选作品 · 海报墙" : "SELECTED WORK · POSTER WALL"}</p>
-        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "从一张海报开始。" : "Pick a poster"}</h1>
-        <p>{zh ? "点海报读简介，也可以用左右方向键翻页。" : "Choose a poster for a preview, or use the left and right arrow keys."}</p>
+        <p className="quick-read-page__eyebrow">03 / {zh ? "精选作品" : "SELECTED WORK"}</p>
+        <h1 id="quick-read-title" tabIndex={-1}>{zh ? "工作台、机器人和一封家书" : "A workbench, a robot and a letter home"}</h1>
+        <p>{zh ? "点海报或按左右方向键，切换项目简介。" : "Select a poster or use the arrow keys to preview a project."}</p>
       </div>
 
       <div className="quick-read-page__poster-grid">
@@ -131,7 +131,7 @@ function WorkPage({ language, entries, initialProjectId, onProjectOpen }: {
                       ? <img src={entry.cover} alt="" loading="lazy" decoding="async" />
                       : <span className="quick-read-page__poster-fallback">{definition.shortLabel}</span>}
                   <span className="quick-read-page__poster-number">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="quick-read-page__poster-open-label">{zh ? "查看故事" : "VIEW STORY"} <i aria-hidden="true">↗</i></span>
+                  <span className="quick-read-page__poster-open-label">{zh ? "项目预览" : "PREVIEW"} <i aria-hidden="true">↗</i></span>
                 </span>
                 <span className="quick-read-page__poster-meta"><span>{definition.label}</span><span>{entry.year}</span></span>
                 <strong>{localized.title}</strong>
@@ -169,7 +169,7 @@ function WorkPage({ language, entries, initialProjectId, onProjectOpen }: {
                 onProjectOpen(selectedEntry, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
               }}
             >
-              {zh ? "打开项目档案" : "Open project file"}<span aria-hidden="true">↗</span>
+              {zh ? "查看项目" : "View project"}<span aria-hidden="true">↗</span>
             </button>
           </div>
         </section>
@@ -245,7 +245,7 @@ export function QuickReadPage({ pageId, initialProjectId, educationFolder = "zhe
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.8 4.6 7.4 10l5.4 5.4M7.7 10h8" /></svg>
           <span>{backLabel ?? copy.quickReadBack}</span>
         </button>
-        <nav className="quick-read-page__steps" aria-label={zh ? "快速了解页面" : "Quick read pages"}>
+        <nav className="quick-read-page__steps" aria-label={zh ? "简历与作品导航" : "Résumé and project navigation"}>
           {quickReadPageIds.map((id) => (
             <button key={id} type="button" data-step={id} aria-current={id === pageId ? "page" : undefined} onClick={() => onNavigate(id)}>
               <span>{String(pageIndex[id]).padStart(2, "0")}</span>{titles[id]}
