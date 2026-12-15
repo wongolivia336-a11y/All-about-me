@@ -216,33 +216,6 @@
   box-shadow: inset 0 0 4px 1px #fff8ebaa, 0 3px 10px #82593c24, 0 0 18px #ffd98b55;
 }
 
-/* The seven-page field uses the same pigments as the desk. Its own
-   drawing coordinates set the centre, including the full-width burst. */
-.archive--v9 #manifesto .manifest-sticky::before,
-.archive--v9 #manifesto .manifest-sticky::after {
-  position: absolute;
-  content: "";
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-}
-.archive--v9 #manifesto .manifest-sticky::before {
-  background:
-    radial-gradient(ellipse 28% 40% at 68% 44%, #e9d4ac46, transparent),
-    radial-gradient(ellipse 22% 31% at 83% 60%, #e4aaa34a, transparent),
-    radial-gradient(ellipse 23% 36% at 67% 67%, #aac3df4d, transparent);
-  transition: opacity .7s;
-}
-.archive--v9 #manifesto .manifest-sticky::after {
-  background: radial-gradient(ellipse closest-side at 50% var(--reread-y,50%),
-      transparent 23%, #fff3bc50 50%, #ffceac65 68%, #d0c1ea40 81%, transparent);
-  opacity: 0;
-  transition: opacity .65s;
-}
-.archive--v9 #manifesto .manifest-sticky[data-shot="2"]::before { opacity: .15; }
-.archive--v9 #manifesto .manifest-sticky[data-shot="2"]::after { opacity: .52; }
-.archive--v9 #manifesto .manifest-sticky[data-shot="6"]::before { opacity: .75; }
-.archive--v9 #manifesto.reduced .manifest-sticky::before { display: none; }
 .archive--v9 #closing .footer-main { position: relative; isolation: isolate; }
 .archive--v9 #closing .footer-main::before {
   position: absolute;
@@ -277,7 +250,6 @@
   transform: translate(-50%,-50%);
 }
 @media (max-width:740px) and (min-height:491px) {
-  .archive--v9 #manifesto .manifest-sticky::before { inset: 0 -20% 37% -109%; }
 }
 @media (prefers-reduced-motion:reduce) {
   .desk-daylight::before,.desk-print__bloom,.clover-light::before,

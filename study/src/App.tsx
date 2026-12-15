@@ -141,6 +141,7 @@ export default function App() {
     toggleLampPower,
     tactileMuted,
     musicPlaying,
+    setMusicPlaying,
     volume,
   } = useStudy();
   const initialRoute = routeFromHash();
@@ -194,9 +195,16 @@ export default function App() {
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
-    if (musicPlaying) el.play().catch(reportMusicUnavailable);
-    else el.pause();
-  }, [musicPlaying]);
+    if (!musicPlaying || route.view !== "room") {
+      el.pause();
+      if (musicPlaying) setMusicPlaying(false);
+      return;
+    }
+    // A pause or a second tap may cancel a pending play request.
+    let cancelled = false;
+    el.play().catch(() => { if (!cancelled) reportMusicUnavailable(); });
+    return () => { cancelled = true; };
+  }, [musicPlaying, route.view, setMusicPlaying]);
 
   const setTransitionPhase = useCallback((phase: "idle" | "opening" | "closing") => {
     viewTransitionRef.current = phase;

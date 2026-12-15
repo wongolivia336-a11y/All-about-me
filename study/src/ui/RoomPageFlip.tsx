@@ -4,9 +4,7 @@ import { useFocusedRoom } from "../interaction/studyStore";
 import { useLanguage } from "../i18n";
 import { Panel } from "./Panel";
 
-type FlipbookKind = "photography" | "sketchbook";
 const photoAssets: readonly (string | null)[] = Array.from({ length: 8 }, () => null);
-const sketchAssets: readonly (string | null)[] = Array.from({ length: 8 }, () => null);
 
 const flipbookSettings = {
   width: 164,
@@ -33,14 +31,13 @@ const flipbookSettings = {
 };
 
 /** StPageFlip core mounted directly so each in-room reader cleans itself up on close. */
-export function RoomPageFlip({ kind }: { kind: FlipbookKind }) {
+export function RoomPageFlip() {
   const { copy, language } = useLanguage();
   const { focused } = useFocusedRoom();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const flipRef = useRef<PageFlip | null>(null);
   const [page, setPage] = useState(0);
-  const isPhoto = kind === "photography";
-  const pageCount = isPhoto ? photoAssets.length : sketchAssets.length + 1;
+  const pageCount = photoAssets.length;
 
   useLayoutEffect(() => {
     const host = hostRef.current;
@@ -49,10 +46,7 @@ export function RoomPageFlip({ kind }: { kind: FlipbookKind }) {
 
     const mount = document.createElement("div");
     mount.className = "room-flip__book";
-    const pageElements = Array.from({ length: pageCount }, (_, index) => {
-      const src = isPhoto ? photoAssets[index] : (index === 0 ? null : sketchAssets[index - 1]);
-      return createFlipPage(kind, index, language, src);
-    });
+    const pageElements = photoAssets.map((src, index) => createFlipPage(index, language, src));
     mount.append(...pageElements);
     host.append(mount);
 
@@ -70,12 +64,12 @@ export function RoomPageFlip({ kind }: { kind: FlipbookKind }) {
         if (flipRef.current === instance) flipRef.current = null;
       }, 5);
     };
-  }, [isPhoto, kind, language, pageCount]);
+  }, [language]);
 
   if (!focused) return null;
 
   return (
-    <Panel className="panel--wide panel--room-reader" key={`${focused}-${kind}`}>
+    <Panel className="panel--wide panel--room-reader" key={focused}>
       <div className="room-flip">
         <div className="room-flip__stage">
           <div ref={hostRef} className="room-flip__host" />
@@ -111,62 +105,35 @@ export function RoomPageFlip({ kind }: { kind: FlipbookKind }) {
   );
 }
 
-function createFlipPage(kind: FlipbookKind, index: number, language: "en" | "zh", src?: string | null) {
-  const isPhoto = kind === "photography";
-  const isCover = !isPhoto && index === 0;
-  const number = String(isPhoto ? index + 1 : index).padStart(2, "0");
+function createFlipPage(index: number, language: "en" | "zh", src?: string | null) {
+  const number = String(index + 1).padStart(2, "0");
   const page = document.createElement("div");
   page.className = "room-flip-page";
 
   const article = document.createElement("article");
-  article.className = `room-page ${isPhoto ? "room-page--photo" : `room-page--sketch ${isCover ? "room-page--cover" : ""}`}`;
-
-  if (isPhoto) {
-    const well = document.createElement("div");
-    well.className = "room-page__photo-well";
-    if (src) {
-      const image = document.createElement("img");
-      image.className = "room-page__image";
-      image.src = src;
-      image.alt = language === "zh" ? `照片 ${number}` : `Photo ${number}`;
-      well.append(image);
-    } else {
-      const placeholder = document.createElement("div");
-      placeholder.className = "room-page__placeholder";
-      appendText(placeholder, "span", "room-page__slot-number", number);
-      appendText(placeholder, "span", "", language === "zh" ? "空白页" : "Blank page");
-      appendText(placeholder, "small", "", language === "zh" ? "还没贴照片" : "No photograph here yet");
-      well.append(placeholder);
-    }
-    article.append(well);
-  } else if (isCover) {
-    const cover = document.createElement("div");
-    cover.className = "room-page__cover";
-    const mark = appendText(cover, "span", "room-page__cover-mark", "✳");
-    mark.setAttribute("aria-hidden", "true");
-    appendText(cover, "span", "", language === "zh" ? "速写与研究" : "Sketches & Studies");
-    appendText(cover, "small", "", language === "zh" ? "个人手稿" : "Personal notebook");
-    article.append(cover);
-  } else if (src) {
+  article.className = "room-page room-page--photo";
+  const well = document.createElement("div");
+  well.className = "room-page__photo-well";
+  if (src) {
     const image = document.createElement("img");
-    image.className = "room-page__image room-page__image--sketch";
+    image.className = "room-page__image";
     image.src = src;
-    image.alt = language === "zh" ? `手稿 ${number}` : `Sketch ${number}`;
-    article.append(image);
+    image.alt = language === "zh" ? `照片 ${number}` : `Photo ${number}`;
+    well.append(image);
   } else {
-    const slot = document.createElement("div");
-    slot.className = "room-page__sketch-slot";
-    appendText(slot, "span", "", language === "zh" ? "空白页" : "Blank page");
-    appendText(slot, "small", "", language === "zh" ? "这页还没画" : "No sketch here yet");
-    article.append(slot);
+    const placeholder = document.createElement("div");
+    placeholder.className = "room-page__placeholder";
+    appendText(placeholder, "span", "room-page__slot-number", number);
+    appendText(placeholder, "span", "", language === "zh" ? "空白页" : "Blank page");
+    appendText(placeholder, "small", "", language === "zh" ? "还没贴照片" : "No photograph here yet");
+    well.append(placeholder);
   }
+  article.append(well);
 
   const footer = document.createElement("footer");
   footer.className = "room-page__footer";
-  appendText(footer, "span", "", isCover
-    ? (language === "zh" ? "速写本" : "NOTEBOOK")
-    : (language === "zh" ? `${isPhoto ? "照片" : "手稿"} ${number}` : `${isPhoto ? "Photo" : "Sketch"} ${number}`));
-  appendText(footer, "span", "", isPhoto ? (language === "zh" ? "相册" : "ALBUM") : (isCover ? (language === "zh" ? "封面" : "COVER") : number));
+  appendText(footer, "span", "", (language === "zh" ? "照片 " : "Photo ") + number);
+  appendText(footer, "span", "", language === "zh" ? "相册" : "ALBUM");
   article.append(footer);
   page.append(article);
   return page;

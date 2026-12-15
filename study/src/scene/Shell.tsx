@@ -10,7 +10,6 @@ import {
 import { palette } from "./theme";
 import { disposeSurfaceMaps, makeFabric, makePlaster, makeWood } from "./textures";
 import { GlassWindow } from "./GlassWindow";
-import { makeChiselWindowTexture } from "./chiselArtDirection";
 interface ShellProps {
   isNight: boolean;
 }
@@ -162,16 +161,9 @@ function Skirting() {
     </group>
   );
 }
-/**
- * A low-cost exterior layer is enough for the diorama, but it now sits beyond
- * real glass, a sill and a frame inside an actual wall opening.
- */
 function Window({ isNight }: ShellProps) {
-  const outside = useMemo(makeChiselWindowTexture, []);
-  useEffect(() => () => outside.dispose(), [outside]);
   const frameDepth = 0.065;
   const frameWidth = 0.055;
-  const glassX = LEFT_WALL_X - ROOM_BOUNDS.wallThickness - 0.008;
   const frameX = LEFT_WALL_X + frameDepth / 2;
   const bottom = WINDOW_OPENING.bottom;
   const top = bottom + WINDOW_OPENING.height;
@@ -179,27 +171,7 @@ function Window({ isNight }: ShellProps) {
   const halfWidth = WINDOW_OPENING.width / 2;
   return (
     <group>
-      <GlassWindow />
-      {/* exterior sky: intentionally simple, but spatially behind the wall */}
-      <mesh position={[glassX - 0.012, bottom + WINDOW_OPENING.height / 2, z]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[WINDOW_OPENING.width, WINDOW_OPENING.height]} />
-        <meshBasicMaterial
-          map={outside}
-          color={isNight ? "#a7b3c5" : "#ffffff"}
-          toneMapped={false}
-          side={2}
-        />
-      </mesh>
-      <mesh position={[glassX, bottom + WINDOW_OPENING.height / 2, z]}>
-        <boxGeometry args={[0.006, WINDOW_OPENING.height - 0.06, WINDOW_OPENING.width - 0.06]} />
-        <meshPhysicalMaterial
-          color={isNight ? "#8ca6ca" : "#d8ebff"}
-          transparent
-          opacity={isNight ? 0.24 : 0.16}
-          roughness={0.08}
-          metalness={0}
-        />
-      </mesh>
+      <GlassWindow isNight={isNight} />
       {/* sill returns into the room, giving the opening depth and a shadow lip */}
       <mesh position={[LEFT_WALL_X + 0.09, bottom - 0.026, z]} castShadow receiveShadow>
         <boxGeometry args={[0.18, 0.052, WINDOW_OPENING.width + 0.11]} />

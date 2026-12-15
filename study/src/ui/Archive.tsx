@@ -1,3 +1,4 @@
+import { ProjectDirectory } from "./ProjectDirectory";
 import { ProjectLink } from "./ProjectLink";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import {
@@ -133,53 +134,6 @@ function ProjectCard({
         {localized.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}
       </div>
     </article>
-  );
-}
-
-function ProjectIndexItem({
-  entry,
-  onOpen,
-}: {
-  entry: ArchiveEntry;
-  onOpen: (origin: ThemeZoomOrigin) => void;
-}) {
-  const { language, copy } = useLanguage();
-  const definition = themeText(entry.primaryTheme, language);
-  const localized = projectText(entry, language);
-  return (
-    <li className="project-index__item" style={{ "--card-accent": definition.accent, "--card-ink": definition.ink } as CSSProperties}>
-      <button
-        className="project-index__open"
-        type="button"
-        data-project-entry={entry.id}
-        data-project-context="all-projects"
-        onClick={(event) => {
-          // Tapping a button on Safari may leave focus on the directory close control.
-          event.currentTarget.focus({ preventScroll: true });
-          const bounds = event.currentTarget.getBoundingClientRect();
-          onOpen({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
-        }}
-      >
-        <span className="project-index__meta">
-          <span className="project-index__number">{String(entry.portfolioOrder ?? 0).padStart(2, "0")}</span>
-          <span>{definition.label} / {localized.type}</span>
-          {entry.status === "prototype" && <span>{localized.status}</span>}
-        </span>
-        <strong>{localized.title}</strong>
-        <span className="project-index__summary">{localized.summary}</span>
-        <span className="project-index__tags">{localized.tags.slice(0, 2).map((tag) => <i key={tag}>{tag}</i>)}</span>
-        <span className="project-index__action">{copy.exploreProject} <span aria-hidden="true">↗</span></span>
-      </button>
-      {entry.links.length > 0 && (
-        <div className="project-index__links">
-          {entry.links.map((link, index) => (
-            <ProjectLink key={link.url} href={link.url} target="_blank" rel="noreferrer">
-              {localized.links[index]} <span aria-hidden="true">↗</span>
-            </ProjectLink>
-          ))}
-        </div>
-      )}
-    </li>
   );
 }
 
@@ -773,11 +727,7 @@ export function Archive({
                 </button>
               </div>
             </div>
-            <ol className="project-index">
-              {allProjectEntries.map((entry) => (
-                <ProjectIndexItem key={entry.id} entry={entry} onOpen={(origin) => openProject(entry, origin)} />
-              ))}
-            </ol>
+            <ProjectDirectory onOpen={openProject} />
           </section>
 
 
@@ -838,13 +788,7 @@ export function Archive({
             active={active && !selectedProject && !reader && !journalId}
             featuredEntries={featuredEntries}
             allProjectEntries={allProjectEntries}
-            allProjects={(
-              <ol className="project-index">
-                {allProjectEntries.map((entry) => (
-                  <ProjectIndexItem key={entry.id} entry={entry} onOpen={(origin) => openProject(entry, origin)} />
-                ))}
-              </ol>
-            )}
+            allProjects={<ProjectDirectory onOpen={openProject} />}
             articles={journalArticles}
             onJournalOpen={(id, trigger) => {
               journalReturnFocus.current = trigger;
