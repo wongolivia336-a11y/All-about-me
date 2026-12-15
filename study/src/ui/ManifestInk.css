@@ -47,3 +47,41 @@
 .archive--v9 #manifesto:not(.reduced) .manifest-sticky .cine-shot :is(h2, p) {
   padding: 0;
 }
+
+.archive--v9 #manifesto .cine-journal {
+  pointer-events: auto;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 0 2px;
+  font: inherit;
+  font-size: clamp(14px, 1.15vw, 18px);
+  color: #4e6244;
+  text-decoration: underline;
+  text-decoration-color: #a7b497;
+  text-underline-offset: 4px;
+}
+.archive--v9 #manifesto .cine-journal:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+.archive--v9 #manifesto .cine-shot[aria-hidden=true] .cine-journal {
+  pointer-events: none;
+}
+
+/* Optical margin for the opening Chinese parenthesis. */
+.archive--v9 #manifesto .cine-shot.s5 h2:lang(zh) {
+  text-indent: -.55em;
+}
+@media (max-width: 740px) and (min-height: 491px) and (max-height: 620px) {
+  .archive--v9 #manifesto:not(.reduced) .cine-shot:not(.s2) {
+    top: 46%;
+    bottom: 12%;
+  }
+  .archive--v9 #manifesto:not(.reduced) .cine-shot p {
+    font-size: 13px;
+    line-height: 1.45;
+    margin-top: 8px;
+  }
+}
+@media (max-height: 620px) {
+  .archive--v9 #manifesto .cine-journal { margin-top: 2px; min-height: 36px; }
+}

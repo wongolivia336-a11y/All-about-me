@@ -35,7 +35,10 @@ export function cloverType(size: number) {
 /** A shallow wake. The last displaced mark can put the whole canvas to sleep. */
 export function inkBrush(surface: HTMLElement, invalidate: () => void) {
   let x = 0, y = 0, inside = false;
-  let lightX = 0, lightY = 0, energy = 0;
+  // Each ink tints the paper under its own moving letters. No central lamp.
+  const washes = ["#a5b69a", "#d89b98", "#90abcd", "#d9b481"].map(color => ({
+    color, x: 0, y: 0, weight: 0,
+  }));
   const move = (event: PointerEvent) => {
     if (!event.isPrimary) return;
     const rect = surface.getBoundingClientRect();
@@ -57,7 +60,8 @@ export function inkBrush(surface: HTMLElement, invalidate: () => void) {
       const a = tx - x, b = ty - y;
       const d = inside ? Math.hypot(a, b) : radius;
       if (d >= radius && !mark.dx && !mark.dy) return false;
-      const push = d < radius ? (1 - d / radius) ** 2 * radius * .51 / (d + 3) : 0;
+      // Ease out the force close to the pointer so it doesn't punch a hole.
+      const push = d < radius ? (1 - d / radius) ** 2 * .32 / (d / radius + .13) : 0;
       const dx = (a - b * .4) * push, dy = (b + a * .4) * push;
       const moving = Math.abs(dx - mark.dx) + Math.abs(dy - mark.dy) > .08;
       mark.dx = moving ? mark.dx + (dx - mark.dx) * ease : dx;
@@ -67,25 +71,33 @@ export function inkBrush(surface: HTMLElement, invalidate: () => void) {
     // Follow the displaced ink instead of tracing the cursor over blank paper.
     catchLight(mark: TypeMark, px: number, py: number, opacity: number) {
       const weight = (Math.abs(mark.dx) + Math.abs(mark.dy)) * opacity;
-      lightX += px * weight;
-      lightY += py * weight;
-      energy += weight;
+      const wash = washes[mark.leaf];
+      wash.x += px * weight;
+      wash.y += py * weight;
+      wash.weight += weight;
     },
     expose(ctx: CanvasRenderingContext2D, radius: number) {
-      if (!energy) return;
-      const cx = lightX / energy, cy = lightY / energy;
-      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-      glow.addColorStop(0, "#fffff2");
-      glow.addColorStop(.29, "#fff2afad");
-      glow.addColorStop(.61, "#ffaf8c61");
-      glow.addColorStop(1, "#ffad9600");
-      ctx.save();
-      ctx.globalAlpha = Math.min(.95, energy / 155);
-      ctx.globalCompositeOperation = "destination-over";
-      ctx.fillStyle = glow;
-      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-      ctx.restore();
-      lightX = lightY = energy = 0;
+      const total = washes.reduce((sum, wash) => sum + wash.weight, 0);
+      if (!total) return;
+      const spread = radius * 1.52;
+      for (const wash of washes) {
+        if (!wash.weight) continue;
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-over";
+        // Share one opacity budget where all four inks meet.
+        ctx.globalAlpha = Math.min(.14, .2 * wash.weight / (total + 90));
+        ctx.translate(wash.x / wash.weight, wash.y / wash.weight);
+        ctx.scale(1.14, .88);
+        const tint = ctx.createRadialGradient(0, 0, 0, 0, 0, spread);
+        tint.addColorStop(0, wash.color);
+        tint.addColorStop(.3, wash.color + "c0");
+        tint.addColorStop(.7, wash.color + "34");
+        tint.addColorStop(1, wash.color + "00");
+        ctx.fillStyle = tint;
+        ctx.fillRect(-spread, -spread, spread * 2, spread * 2);
+        ctx.restore();
+        wash.x = wash.y = wash.weight = 0;
+      }
     },
     destroy() {
       surface.removeEventListener("pointermove", move);

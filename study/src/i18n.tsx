@@ -603,8 +603,8 @@ interface ProjectText {
 
 const projectTextById: Record<string, Record<Language, ProjectText>> = {
   "bioaz-agent-workbench": {
-    en: { title: "BioAZ Agent Workbench", summary: "An AI workbench prototype for reviewing DMPK quotes and oncology reports in one place.", tags: ["AI products", "Agent workflow", "Prototype"] },
-    zh: { title: "BioAZ Agent Workbench", summary: "为 DMPK 报价和肿瘤报告做的 Agent 工作流原型，方便逐项核对。", tags: ["AI 产品", "Agent 工作流", "原型"] },
+    en: { title: "BioAZ Agent Workbench", summary: "A prototype for checking DMPK quotes line by line and reviewing AI drafts of oncology reports.", tags: ["AI products", "Agent workflow", "Prototype"] },
+    zh: { title: "BioAZ Agent Workbench", summary: "在这版原型里，DMPK 报价可以逐项核算，AI 起草的肿瘤报告交给专家复核。", tags: ["AI 产品", "Agent 工作流", "原型"] },
   },
   healther: {
     en: { title: "Healther", summary: "A local-first health tool for reminders, records, report organization and trusted health information.", tags: ["Health", "Local-first", "Product system"] },
@@ -615,16 +615,16 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "meow gallery", summary: "一个像桌宠一样待在屏幕里的小项目，用互动和猫叫陪你停一会儿。", tags: ["桌面宠物", "猫", "创意技术"] },
   },
   "knock-knock": {
-    en: { title: "KNOCK KNOCK", summary: "An interaction prototype for a companion robot that builds connection through light, sound and waiting.", tags: ["Interaction", "Light", "Companion robot"] },
-    zh: { title: "KNOCK KNOCK", summary: "一个通过光、声音和等待建立关系的陪伴机器人交互原型。", tags: ["交互", "光", "陪伴机器人"] },
+    en: { title: "KNOCK KNOCK", summary: "How long should a companion robot wait before answering? I tried it with light and sound.", tags: ["Interaction", "Light", "Companion robot"] },
+    zh: { title: "KNOCK KNOCK", summary: "陪伴机器人该等多久再回应？我用灯光和声音试了试。", tags: ["交互", "光", "陪伴机器人"] },
   },
   "zhang-zao": {
     en: { title: "Zhang Zao / Two Sides of a Mirror", summary: "A multidimensional text and data visualization study on bringing classical imagery into contemporary experience.", worldSummary: "Data visualization traces classical imagery into contemporary experience.", tags: ["Data visualization", "Research", "Culture"] },
     zh: { title: "张枣 / 镜子的两面", summary: "以数据可视化探索古典意象如何进入现代经验。", worldSummary: "用数据可视化追踪古典意象如何进入现代经验。", tags: ["数据可视化", "研究", "文化"] },
   },
   qiaopi: {
-    en: { title: "Letters on the Tide", summary: "Three posters trace a letter and a remittance from Southeast Asia to a family in Chaoshan.", worldSummary: "The journey home in three posters, from Southeast Asia to Chaoshan.", tags: ["Data story", "Archive", "Geography"] },
-    zh: { title: "潮来有信", summary: "三幅图，追一封侨批从南洋到潮汕家中的路。", worldSummary: "离乡的人、经手的批局、等信的家人。", tags: ["数据叙事", "档案", "地理"] },
+    en: { title: "Letters on the Tide", summary: "Across three posters, we follow a letter and the money sent with it from Southeast Asia to a family in Chaoshan.", worldSummary: "The journey home in three posters, from Southeast Asia to Chaoshan.", tags: ["Data story", "Archive", "Geography"] },
+    zh: { title: "潮来有信", summary: "我们画了三张海报，跟着一封家书和一笔汇款，从南洋回到潮汕。", worldSummary: "离乡的人、经手的批局、等信的家人。", tags: ["数据叙事", "档案", "地理"] },
   },
   peekaboo: {
     en: { title: "Peekaboo", summary: "A video interpretation of Yuan Zheshen’s novel 《寂寞的游戏》, translating its literary world into moving images.", tags: ["Film", "Literary adaptation", "Moving image"] },

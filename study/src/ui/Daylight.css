@@ -97,13 +97,14 @@
 /* The clover borrows the pigment of its active leaf. */
 .clover-light {
   position: absolute;
-  inset: -26%;
+  inset: -32%;
+  opacity: .62;
   z-index: -2;
   border-radius: 50%;
   pointer-events: none;
   background:
-    radial-gradient(closest-side at 40% 38%, #fffff4 2%, #ffdc9a8a 44%, transparent),
-    radial-gradient(closest-side at 67% 46%, #ffb0a8a1, transparent),
+    radial-gradient(closest-side at 40% 38%, #eedabe87 2%, #eed2a368 44%, transparent),
+    radial-gradient(closest-side at 67% 46%, #edb5ac8a, transparent),
     radial-gradient(closest-side at 38% 67%, #a6c8f093, transparent),
     radial-gradient(closest-side, #fff8df, transparent);
   mask-image: radial-gradient(closest-side, black 42%, transparent);
@@ -119,14 +120,26 @@
   transition: opacity .65s;
 }
 .clover-light::after { background: var(--fh-grain); opacity: .10; mix-blend-mode: multiply; }
-.is-preview .clover-light::before { opacity: .7; }
+.is-preview .clover-light::before { opacity: .46; }
+.archive--v9 #about #pdesc { text-wrap: balance; }
+.archive--v9 #about .preview-explore {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
+}
+@media (min-width: 681px) {
+  .archive--v9 #about .hero-visual .preview-shape {
+    inset: -23px -10px -32px;
+    height: calc(100% + 55px);
+  }
+}
 .archive--v9 #about .hero-clover .petal-text { fill: #34362f; }
 .archive--v9 #about .hero-clover [data-leaf] { stroke: #fffcf1c4; stroke-width: .75; }
 .archive--v9 #about .hero-clover [data-leaf].active {
   stroke: #fffef3;
   stroke-dasharray: none;
   stroke-width: 1.7;
-  filter: drop-shadow(0 0 5px #ffebad) drop-shadow(0 2px 5px #b7735533);
+  filter: drop-shadow(0 0 8px #ebd3ac70) drop-shadow(0 2px 5px #b7735533);
 }
 
 /* Warmth on the paper follows its existing unfolding progress. */
@@ -215,9 +228,9 @@
 }
 .archive--v9 #manifesto .manifest-sticky::before {
   background:
-    radial-gradient(ellipse 24% 35% at 68% 44%, #ffefb494, transparent),
-    radial-gradient(ellipse 19% 26% at 83% 60%, #ffb59962, transparent),
-    radial-gradient(ellipse 20% 32% at 67% 67%, #a9cbec70, transparent);
+    radial-gradient(ellipse 28% 40% at 68% 44%, #e9d4ac46, transparent),
+    radial-gradient(ellipse 22% 31% at 83% 60%, #e4aaa34a, transparent),
+    radial-gradient(ellipse 23% 36% at 67% 67%, #aac3df4d, transparent);
   transition: opacity .7s;
 }
 .archive--v9 #manifesto .manifest-sticky::after {
@@ -227,7 +240,7 @@
   transition: opacity .65s;
 }
 .archive--v9 #manifesto .manifest-sticky[data-shot="2"]::before { opacity: .15; }
-.archive--v9 #manifesto .manifest-sticky[data-shot="2"]::after { opacity: 1; }
+.archive--v9 #manifesto .manifest-sticky[data-shot="2"]::after { opacity: .52; }
 .archive--v9 #manifesto .manifest-sticky[data-shot="6"]::before { opacity: .75; }
 .archive--v9 #manifesto.reduced .manifest-sticky::before { display: none; }
 .archive--v9 #closing .footer-main { position: relative; isolation: isolate; }

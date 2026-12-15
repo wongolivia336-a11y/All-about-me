@@ -344,15 +344,15 @@ function CloverLab({ explore, active, featuredEntries, articles, onNavigate }: C
   const [hovered, setHovered] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const stateRef = useRef({ active: 0, pinned: false, hovered: false, spinning: false, angle: 135, spin: 0, target: null as number | null, lastWheel: 0, drag: null as null | { id: number; x: number; y: number; last: number; lastY: number; lastTime: number; moved: boolean } });
-  const firstEntry = featuredEntries[0];
+  const firstEntry = featuredEntries.find(entry => entry.id === "qiaopi") ?? featuredEntries[0];
   const firstProject = firstEntry ? projectText(firstEntry, language) : null;
   const firstArticle = articles.find((article) => article.status === "published") ?? articles[0];
   const firstArticleImage = firstArticle?.blocks?.find((block) => block.type === "image");
   const modules: CloverModule[] = [
-    { title: firstProject?.title ?? moduleLabels[0], description: language === "zh" ? "从一封寄往潮汕的侨批，到一盏会回应的灯。" : "A letter bound for Chaoshan. A light that answers.", tags: firstProject?.tags ?? [], image: firstEntry?.cover },
-    { title: firstArticle?.title[language] ?? moduleLabels[1], description: language === "zh" ? "AI 替我读完了，我读懂了吗？" : "AI finished the reading. Did I understand it?", tags: firstArticle?.topics[language] ?? [], image: firstArticleImage?.type === "image" ? firstArticleImage.src : undefined },
-    { title: "BioAZ", description: language === "zh" ? "在 BioAZ，给审阅 AI 报告的人做设计。" : "Designing for people who review AI reports at BioAZ.", tags: language === "zh" ? ["AI 产品", "Agent 工作流"] : ["AI product", "Agent workflow"], image: "/visuals/quick-read/experience/bioaz-workflow.png" },
-    { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "从工业设计，到同济的 AI 与数据设计。" : "From industrial design to AI and data design at Tongji.", tags: language === "zh" ? ["同济大学", "Gamma QGIS"] : ["Tongji", "Gamma QGIS"], image: "/visuals/quick-read/education/ai-data-design.png" },
+    { title: firstProject?.title ?? moduleLabels[0], description: language === "zh" ? "我们把侨批从南洋寄回潮汕的路线画成了海浪。" : "We drew the routes of letters bound for Chaoshan as waves.", tags: firstProject?.tags ?? [], image: firstEntry?.cover },
+    { title: firstArticle?.title[language] ?? moduleLabels[1], description: language === "zh" ? "昨晚读完的论文，今天怎么讲不出来了？" : "I read the paper last night. Why can’t I explain it today?", tags: firstArticle?.topics[language] ?? [], image: firstArticleImage?.type === "image" ? firstArticleImage.src : undefined },
+    { title: "BioAZ", description: language === "zh" ? "在 BioAZ，我把报价、报告和审核放回了同一个项目。" : "At BioAZ, I brought quotes, reports and reviews into one place.", tags: language === "zh" ? ["AI 产品", "Agent 工作流"] : ["AI product", "Agent workflow"], image: "/visuals/quick-read/experience/bioaz-workflow.png" },
+    { title: language === "zh" ? "同济大学" : "Tongji University", description: language === "zh" ? "在同济，我画过大学路的地图，也研究过真如寺的屋顶。" : "At Tongji, I mapped Daxue Road and studied the roof of Zhenru Temple.", tags: language === "zh" ? ["同济大学", "大学路", "真如寺"] : ["Tongji", "Daxue Road", "Zhenru"], image: "/visuals/quick-read/education/ai-data-design.png" },
   ];
   const module = modules[activeLeaf];
   const closestLeaf = (angle = stateRef.current.angle) => {
@@ -1353,64 +1353,64 @@ function StickerPocket({ rootRef, collected, slots, toggleRef, reduced }: {
 
 const SHOTS = [
   {
-    label: { en: "01 / Reading", zh: "01 / 读完" }, kicker: { en: "Reading / 01", zh: "读完 / 01" },
-    title: { en: "I finished\nthe paper.", zh: "我把论文\n读完了。" },
+    label: { en: "01 / Reading", zh: "01 / 读论文" }, kicker: { en: "Reading / 01", zh: "读论文 / 01" },
+    title: { en: "That was\nquick.", zh: "昨晚读得\n特别顺。" },
     copy: {
-      en: "I asked AI to translate the paper, then explain the parts I found hard. It was such an easy read.",
-      zh: "英文太长，先请 AI 翻译。理论太难，再请它讲一遍。读得特别顺。",
+      en: "The papers pile up during term. I ask AI for a translation, then get it to walk me through the bits I don’t follow.",
+      zh: "一开学，论文就一篇接一篇。英文先让 AI 翻，哪段没看懂，顺手再问它一句。",
     },
   },
   {
-    label: { en: "02 / Recall", zh: "02 / 复述" }, kicker: { en: "Recall / 02", zh: "复述 / 02" },
-    title: { en: "The next day,\nI drew a blank.", zh: "第二天，\n讲不出来。" },
+    label: { en: "02 / From memory", zh: "02 / 复述" }, kicker: { en: "From memory / 02", zh: "复述 / 02" },
+    title: { en: "“And so…”", zh: "「所以……」" },
     copy: {
-      en: "I remembered nodding along. I couldn’t tell you how the author had won me over.",
-      zh: "我记得自己一路都在点头。可作者是怎么说服我的？",
+      en: "The next day I try to explain the paper to myself. I remember the conclusion just fine. It’s the bit before “and so” that’s gone.",
+      zh: "第二天，试着讲给自己听。结论倒是记得，偏偏「所以」前面那一大段，想不起来了。",
     },
   },
   {
-    label: { en: "03 / Rereading", zh: "03 / 重读" }, kicker: { en: "Rereading / 03", zh: "重读 / 03" },
-    title: { en: "Where did\nI nod?", zh: "我在哪一句\n点了头？" },
+    label: { en: "03 / My turn", zh: "03 / 换我" }, kicker: { en: "My turn / 03", zh: "换我 / 03" },
+    title: { en: "What about\nmy writing?", zh: "那我写的呢？" },
     copy: {
-      en: "I shut my notes and tried again, in my own words. The first place I got stuck was where I needed to reread.",
-      zh: "只好翻回去。合上笔记，用自己的话讲一遍。讲到哪儿卡住，就从哪儿重读。",
+      en: "I tried cutting a rambling journal entry about my internship down to a single sentence.",
+      zh: "实习那会儿，我东拉西扯写了篇很长的手记。把它缩成一句话，大概是这样。",
     },
   },
   {
-    label: { en: "04 / The other side", zh: "04 / 换位" }, kicker: { en: "The other side / 04", zh: "换位 / 04" },
-    title: { en: "Now I design the\n“Confirm” button.", zh: "轮到我设计\n「确认」了。" },
+    label: { en: "04 / The short version", zh: "04 / 一句话" }, kicker: { en: "The short version / 04", zh: "一句话 / 04" },
+    title: { en: "Pick a project,\nthen a task.", zh: "先选项目，\n再选任务。" },
     copy: {
-      en: "Looking back at my BioAZ prototype, I wonder if the person reviewing a report might nod along too.",
-      zh: "再看我在 BioAZ 做的原型。读报告的人，会不会也像我一样，一路点头？",
+      en: "In my BioAZ prototype, I moved quotes, reports and reviews out of three separate workspaces and into one project.",
+      zh: "做 BioAZ 原型时，我把原先分散在三个工作区的报价、报告和审核，放回了同一个项目。",
     },
   },
   {
-    label: { en: "05 / Checking", zh: "05 / 核对" }, kicker: { en: "Checking / 05", zh: "核对 / 05" },
-    title: { en: "Where did that\nnumber come from?", zh: "这个数，\n哪儿来的？" },
+    label: { en: "05 / The cut", zh: "05 / 删掉的部分" }, kicker: { en: "The cut / 05", zh: "删掉的部分 / 05" },
+    title: { en: "What got cut?", zh: "少了点什么？" },
     copy: {
-      en: "If I were reviewing the report, I’d want to touch that number and land on the exact line it came from.",
-      zh: "如果是我来审，我想点一下这个数，就回到它在原文里的那一行。",
+      en: "That would fit nicely on my résumé. The part I’d miss is a very long aside in parentheses.",
+      zh: "写进简历倒挺合适。可我最舍不得删的那几百个字，全在一个括号里。",
     },
   },
   {
-    label: { en: "06 / Editing", zh: "06 / 改口" }, kicker: { en: "Editing / 06", zh: "改口 / 06" },
-    title: { en: "I’m still\nnot sure.", zh: "可我还\n不确定。" },
+    label: { en: "06 / An aside", zh: "06 / 左括号" }, kicker: { en: "An aside / 06", zh: "左括号 / 06" },
+    title: { en: "(I really want to\nroll my eyes.", zh: "（这里我很想\n翻白眼。" },
     copy: {
-      en: "Sometimes I want to take the most confident sentence AI wrote and change it back to “We don’t know yet.”",
-      zh: "有时，我想把 AI 写得最笃定的那句话，改回「还不知道」。",
+      en: "I was fed up with revisions. Then I thought of our PM juggling clients and last-minute fixes. When would I have found time to think?",
+      zh: "原型改得我好烦。本想吐槽两句，又想起产品经理要见客户、跟开发、到处救火。换我，哪有整块的时间想产品该长什么样？",
     },
   },
   {
-    label: { en: "07 / Bookmark", zh: "07 / 书签" }, kicker: { en: "Bookmark / 07", zh: "书签 / 07" },
-    title: { en: "I’ll stop here.", zh: "先读到这儿。" },
+    label: { en: "07 / On second thought", zh: "07 / 右括号" }, kicker: { en: "On second thought / 07", zh: "右括号 / 07" },
+    title: { en: "Okay, I take\nthat back.)", zh: "好吧，\n白眼收回。）" },
     copy: {
-      en: "I like bookmarks. They remember where I stopped without ever asking me to finish.",
-      zh: "我喜欢书签。它记得我停在哪儿，从来不催我读完。",
+      en: "I’d changed my mind before I even got to the closing parenthesis.",
+      zh: "右括号还没打，我就有点不同意左括号里的自己了。",
     },
   },
 ] as const;
 
-function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: boolean; onSkip: () => void }) {
+function Manifesto({ rootRef, active, onSkip, onJournalOpen }: Pick<IndexV9PageProps, "rootRef" | "active" | "onJournalOpen"> & { onSkip: () => void }) {
   const { language } = useLanguage();
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -1429,12 +1429,25 @@ function Manifesto({ rootRef, active, onSkip }: { rootRef: RootRef; active: bool
     root.scrollTo({ top: root.scrollTop + bounds.top - rootBounds.top - top + range * (.025 + .87 * index / (SHOTS.length - 1)), behavior: reduced ? "instant" : "smooth" });
   };
   return (
-    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label={language === "zh" ? "按下确认之前" : "Before you press Confirm"}>
+    <section ref={sectionRef} id="manifesto" className={`manifesto${reduced ? " reduced" : ""}`} aria-label={language === "zh" ? "一个很长的括号" : "A very long aside"}>
       <div ref={stickyRef} className="manifest-sticky" data-shot={currentChapter} data-cursor="field">
         <canvas ref={canvasRef} id="field" aria-hidden="true" />
         <div className="cine-top"><span id="chapter" className="eyebrow">{SHOTS[currentChapter].label[language]}</span><button className="cine-skip" type="button" data-cursor="link" onClick={onSkip}><span>{language === "zh" ? "到页尾" : "To the footer"}</span><span className="cine-skip__arrow" aria-hidden="true">↓</span></button></div>
         <div className="cine-reel">
-          {SHOTS.map((shot, index) => <article key={shot.label.en} className={`cine-shot s${index}`} aria-hidden={!reduced && index !== currentChapter}><div className="shot-kicker">{shot.kicker[language]}</div><h2>{shot.title[language]}</h2><p>{shot.copy[language]}</p></article>)}
+          {SHOTS.map((shot, index) => (
+            <article key={shot.label.en} className={`cine-shot s${index}`} aria-hidden={!reduced && index !== currentChapter}>
+              <div className="shot-kicker">{shot.kicker[language]}</div>
+              <h2>{shot.title[language]}</h2>
+              <p>{shot.copy[language]}</p>
+              {index === SHOTS.length - 1 && (
+                <button className="cine-journal" data-cursor="link" type="button"
+                  tabIndex={reduced || currentChapter === index ? 0 : -1}
+                  onClick={event => onJournalOpen("ai-product-organization", event.currentTarget)}>
+                  {language === "zh" ? "翻翻那篇手记" : "Read the full entry"} <span aria-hidden="true">↗</span>
+                </button>
+              )}
+            </article>
+          ))}
         </div>
         <div className="cine-bottom"><div className="cine-steps" role="group" aria-label={language === "zh" ? "故事章节" : "Story chapters"}>{SHOTS.map((shot, index) => <button key={shot.label.en} className="cine-dot" data-cue={shot.label[language].split(" / ")[1]} type="button" data-cursor="nav" aria-label={shot.label[language]} aria-current={index === currentChapter ? "step" : "false"} onClick={() => { tactileFeedback("tick"); scrollToChapter(index); }} />)}</div></div>
       </div>
@@ -1686,8 +1699,8 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           <p className="desk-hello">{language === "zh" ? "你好，我是" : "Hi, I’m"}</p>
           <h1 id="desk-name">Olivia Wong</h1>
           <p className="desk-bio">{language === "zh"
-            ? <>我在同济大学做 <strong>AI 产品与用户体验设计</strong>。<span className="desk-pause">我对按下「确认」前的那几秒特别感兴趣。</span></>
-            : <>I design <strong>AI products</strong> and <strong>user experiences</strong><br /> at Tongji University.<span className="desk-pause">I keep coming back to that pause before you click “Confirm.”</span></>}</p>
+            ? <>我在同济大学做 <strong>AI 产品与用户体验设计</strong>。<span className="desk-pause">光是这个网站，我就改到记不清第几版了。</span></>
+            : <>I design <strong>AI products</strong> and <strong>user experiences</strong><br /> at Tongji University.<span className="desk-pause">I’ve lost count of how many times I’ve redone this page.</span></>}</p>
           <div className="desk-actions">
             <a href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>{language === "zh" ? "看作品" : "View work"} <span aria-hidden="true">↓</span></a>
             <ResumeButton open={resumeOpen} onOpen={() => setResumeOpen(true)} />
@@ -1732,12 +1745,12 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
       </section>
       <section id="about" className="wrap hero">
         <div className="hero-copy">
-          <h2>{language === "zh" ? "如果慢半拍呢？" : "Half a beat later?"}</h2>
+          <h2>{language === "zh" ? "慢半拍试试？" : "Half a beat later?"}</h2>
           <AboutLinks projects={projects} articles={journalList}>
             {language === "zh" ? (
-              <>要是 KNOCK KNOCK 的灯晚半拍亮起来，会不会更像在听？有些问题，得做成一件<a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗︎</a>，亲手试试才知道。另一些，我写进了<a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗︎</a>。代码在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>。</>
+              <>KNOCK KNOCK 要是一敲就亮，我会觉得自己按了个开关。晚半拍呢？好像它想了想，才决定理我。你可以翻翻我的<a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>作品 ↗︎</a>，或者读读我边做边写的<a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>手记 ↗︎</a>。代码在 <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>。</>
             ) : (
-              <>If KNOCK KNOCK lit up half a beat later, would it feel more like it was listening? Some questions turn into <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗︎</a> because I need to try them out. Others end up in my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗︎</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>.</>
+              <>If the light comes on the instant I knock, it feels like a switch. Give KNOCK KNOCK half a beat and I can almost hear it deciding whether to answer. Here are my <a className="inline" data-cursor="link" href="#works" onClick={(event) => { event.preventDefault(); scrollTo("works"); }}>projects ↗︎</a> and a few of my <a className="inline pink" data-cursor="link" href="#journal" onClick={(event) => { event.preventDefault(); scrollTo("journal"); }}>notes ↗︎</a>. My code is on <a className="inline blue" data-cursor="link" href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">GitHub ↗︎</a>.</>
             )}
           </AboutLinks>
           <div className="hero-contact"><ContactLinks compact /></div>
@@ -1769,9 +1782,9 @@ export function IndexV9Page({ rootRef, active, featuredEntries, allProjectEntrie
           </div>
         </article>
       </section>
-      <Manifesto rootRef={rootRef} active={active} onSkip={() => scrollTo("closing")} />
+      <Manifesto rootRef={rootRef} active={active} onJournalOpen={onJournalOpen} onSkip={() => scrollTo("closing")} />
       <footer id="closing" className="wrap footer">
-        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "谢谢你翻到这里。" : "Thanks for reading this far."}</div><h2>{language === "zh" ? "换你说了。" : <>Your <i>turn.</i></>}</h2><p className="footer-about">{language === "zh" ? <>要是你也有一句<wbr /><span style={{ whiteSpace: "nowrap" }}>「我倒觉得……」</span><br />我很想听完后半句。</> : "If something here made you think “Well, actually…” I’d love to hear the rest of that sentence."}</p></div><IndexFooterClover label={language === "zh" ? "转一转四叶草" : "Turn the Four Hearts mark"}><BrandMark variant="color" className="footer-clover-art" /></IndexFooterClover></div>
+        <div className="footer-main"><div><div className="eyebrow">{language === "zh" ? "谢谢你翻到这里。" : "Thanks for reading this far."}</div><h2>{language === "zh" ? "欢迎跑题。" : <>Tangents <i>welcome.</i></>}</h2><p className="footer-about">{language === "zh" ? <>可以聊聊你在做的项目，<br />也可以只发一首你最近单曲循环的歌。</> : "Tell me what you’re working on. Or just send me the song you’ve had on repeat."}</p></div><IndexFooterClover label={language === "zh" ? "转一转四叶草" : "Turn the Four Hearts mark"}><BrandMark variant="color" className="footer-clover-art" /></IndexFooterClover></div>
         <div className="footer-bottom"><div className="footer-signature"><span>Olivia Wong</span><span>王心蕊</span></div><div className="footer-links"><a className="footer-contact" href={`mailto:${CONTACT_EMAIL}`} data-cursor="link"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 6.5h17v11h-17zM4 7l8 6 8-6" /></svg><span>{language === "zh" ? "写信给我" : "Write me a note"}</span></a><button className="footer-back-top" type="button" data-cursor="link" aria-label={copy.backToTop} title={copy.backToTop} onClick={() => onNavigate("top")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button></div></div>
       </footer>
       <StickerCanvas rootRef={rootRef} active={active} />
