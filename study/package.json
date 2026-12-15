@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint src",
+    "test:stickers": "node scripts/verify-sticker-motion.mjs",
     "test:heartwheel": "node scripts/verify-heartwheel-geometry.mjs",
     "test:room-reveal": "node scripts/verify-room-reveal.mjs",
     "test:calibration": "node scripts/calibrate-four-hearts.mjs",

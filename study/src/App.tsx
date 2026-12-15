@@ -6,6 +6,7 @@ import { getJournalArticle } from "./data/journal";
 import {
   focus,
   reportMusicUnavailable,
+  setSpeakerPlaying,
   useStudy,
 } from "./interaction/studyStore";
 import { tactileFeedback } from "./interaction/tactile";
@@ -540,7 +541,12 @@ export default function App() {
         </RoomRevealSurface>
       )}
 
-      <audio ref={audioRef} src="/audio/now-playing.mp3" loop preload="none" />
+      <audio ref={audioRef} src="/audio/now-playing.mp3" loop preload="none"
+        onPlaying={() => setSpeakerPlaying("loop", true)}
+        onPause={() => setSpeakerPlaying("loop", false)}
+        onWaiting={() => setSpeakerPlaying("loop", false)}
+        onError={() => setSpeakerPlaying("loop", false)}
+      />
 
       <div
         className={["page-sheet", "page-sheet--index", indexCovered && "page-sheet--index-covered"].filter(Boolean).join(" ")}
