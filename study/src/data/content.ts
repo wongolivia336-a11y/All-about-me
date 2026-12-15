@@ -58,7 +58,7 @@ export const content: Partial<Record<HotspotId, Section>> = {
   domi: {
     kicker: "Domi",
     title: "多米",
-    body: "家里的猫。会呼吸、会眨眼、会到处看，戳她一下会甩尾巴。放一段 public/audio/domi-meow.mp3 进去，她就会叫——你的 cat-meow-gallery 里就有现成的录音。这一段留给你自己写。",
+    body: "我是多米。想听听 Olivia 的事，还是桌上那封信的来历？",
   },
   sketchbook: {
     kicker: "Sketchbook",

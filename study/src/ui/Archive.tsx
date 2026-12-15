@@ -1,3 +1,4 @@
+import { ProjectLink } from "./ProjectLink";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import {
   visibleEntries,
@@ -172,9 +173,9 @@ function ProjectIndexItem({
       {entry.links.length > 0 && (
         <div className="project-index__links">
           {entry.links.map((link, index) => (
-            <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
+            <ProjectLink key={link.url} href={link.url} target="_blank" rel="noreferrer">
               {localized.links[index]} <span aria-hidden="true">↗</span>
-            </a>
+            </ProjectLink>
           ))}
         </div>
       )}
@@ -263,9 +264,9 @@ export function ProjectDetail({
           {entry.links.length > 0 && (
             <div className="archive__project-links">
               {entry.links.map((link, index) => (
-                <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
+                <ProjectLink key={link.url} href={link.url} target="_blank" rel="noreferrer">
                   {localized.links[index]} <span aria-hidden="true">↗</span>
-                </a>
+                </ProjectLink>
               ))}
             </div>
           )}
@@ -315,7 +316,7 @@ export function Archive({
   const { language, copy } = useLanguage();
   const [activeTheme, setActiveTheme] = useState<ThemeId>(initialTheme);
   const [bioAZProject, setBioAZProject] = useState<BioAZProjectId>("workbench");
-  const [educationFolder, setEducationFolder] = useState<EducationFolderId>("tongji");
+  const [educationFolder, setEducationFolder] = useState<EducationFolderId>("zhenru");
   const [viewMode, setViewMode] = useState<"overview" | "focused">(initialFocused ? "focused" : "overview");
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(projectId);
   const [projectTransition, setProjectTransition] = useState<"entering" | "entered" | "exiting">("entered");
@@ -854,7 +855,7 @@ export function Archive({
             }}
             onProjectOpen={openProject}
             onQuickReadOpen={(...[page, selection]) => {
-              if (page === "education") setEducationFolder(selection ?? "tongji");
+              if (page === "education") setEducationFolder(selection ?? "zhenru");
               if (page === "experience") setBioAZProject(selection ?? "workbench");
               onQuickReadOpen(page);
             }}
@@ -876,7 +877,7 @@ export function Archive({
             backLabel={!worldFocused ? (language === "zh" ? "返回" : "Back") : undefined}
             entries={featuredEntries}
             onBack={onQuickReadClose}
-            onNavigate={(page) => { if (page === "education" && quickReadId !== "education") setEducationFolder("tongji"); onQuickReadOpen(page); }}
+            onNavigate={(page) => { if (page === "education" && quickReadId !== "education") setEducationFolder("zhenru"); onQuickReadOpen(page); }}
             onProjectOpen={openProject}
           />
         </div>

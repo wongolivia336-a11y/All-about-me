@@ -70,7 +70,7 @@ export function RoomPageFlip({ kind }: { kind: FlipbookKind }) {
         if (flipRef.current === instance) flipRef.current = null;
       }, 5);
     };
-  }, [isPhoto, kind, language]);
+  }, [isPhoto, kind, language, pageCount]);
 
   if (!focused) return null;
 

@@ -1,8 +1,9 @@
+import { ProjectLink } from "./ProjectLink";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ProjectDetail } from "./Archive";
 import { projectText, useLanguage } from "../i18n";
 import type { ArchiveEntry } from "../data/library";
-import { projects, siteCount } from "../data/macSites";
+import { projects, siteCount, repositoryCount, type FileView } from "../data/macSites";
 import { onMacFileOpen } from "../interaction/macFile";
 
 /** Keep the room mounted and restore focus to the same file or board button. */
@@ -46,11 +47,11 @@ export function MacFiles({ paper = false }: { paper?: boolean }) {
   useEffect(() => {
     if (!paper) return onMacFileOpen(setDirectFile);
   }, [paper]);
-  const [live, setLive] = useState(false);
+  const [view, setView] = useState<FileView>("all");
   const list = useRef<HTMLDivElement>(null);
-  const showSites = (sites: boolean) => {
+  const selectView = (next: FileView) => {
     if (list.current) list.current.scrollTop = 0;
-    setLive(sites);
+    setView(next);
   };
   const label = zh ? "电脑里的作品" : "Projects on this Mac";
 
@@ -65,7 +66,7 @@ export function MacFiles({ paper = false }: { paper?: boolean }) {
     <button type="button" className="mac-files-open" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
       <span className="mac-files-open__label">{paper ? (zh ? "打开文件" : "Open files") : (zh ? "作品列表" : "Projects") + " (" + projects.length + ")"} <span className="room-guide__arrow" aria-hidden="true">↗</span></span>
     </button>
-    <dialog ref={dialog} className="mac-files" aria-label={label} onClose={() => { setEntry(null); showSites(false); }}
+    <dialog ref={dialog} className="mac-files" aria-label={label} onClose={() => { setEntry(null); selectView("all"); }}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.stopPropagation();
@@ -79,18 +80,19 @@ export function MacFiles({ paper = false }: { paper?: boolean }) {
           <h2>{label}</h2>
           <button type="button" onClick={() => dialog.current?.close()} aria-label={zh ? "返回电脑" : "Back to Mac"}>×</button>
           <div className="mac-files__views" role="group" aria-label={zh ? "显示内容" : "Show"}>
-            <button type="button" aria-pressed={!live} onClick={() => showSites(false)}>{zh ? "作品档案" : "All files"} · {projects.length}</button>
-            <button type="button" aria-pressed={live} onClick={() => showSites(true)}>{zh ? "在线预览" : "Live sites"} · {siteCount}</button>
+            <button type="button" aria-pressed={view === "all"} onClick={() => selectView("all")}>{zh ? "作品档案" : "All files"} · {projects.length}</button>
+            <button type="button" aria-pressed={view === "sites"} onClick={() => selectView("sites")}>{zh ? "在线预览" : "Live sites"} · {siteCount}</button>
+            <button type="button" aria-pressed={view === "code"} onClick={() => selectView("code")}>{zh ? "源码" : "Code"} · {repositoryCount}</button>
           </div>
         </header>
-        {live ? projects.flatMap(({ entry: item, sites }) => {
+        {view !== "all" ? projects.flatMap(({ entry: item, sites, code }) => {
           const text = projectText(item, language);
-          return sites.map(({ url, index }, order) => (
-            <a className="mac-files__live" key={url} href={url} target="_blank" rel="noopener noreferrer">
+          return (view === "code" ? code : sites).map(({ url, index }, order) => (
+            <ProjectLink className="mac-files__live" key={url} href={url} target="_blank" rel="noopener noreferrer">
               <img src={item.desktopIcon} width="26" height="26" alt="" />
-              <span>{text.title}{order > 0 && " · " + text.links[index]}</span>
+              <span>{text.title}{order > 0 && " · " + text.links[index]}{view === "code" && <small>{new URL(url).pathname.slice(1)}</small>}</span>
               <span aria-hidden="true">↗</span>
-            </a>
+            </ProjectLink>
           ));
         }) : projects.map(({ entry: item }) => (
           <button key={item.id} type="button" data-mac-file={item.id} onClick={(event) => {

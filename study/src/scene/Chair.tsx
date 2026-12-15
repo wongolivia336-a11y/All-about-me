@@ -152,6 +152,7 @@ function Chair() {
 
 /** Fires a meow if one has been dropped in. Silent, not broken, if not. */
 function meow() {
+  if (!import.meta.env.HAS_DOMI_MEOW) return;
   const el = new Audio("/audio/domi-meow.mp3");
   el.volume = currentVolume();
   el.play().catch(() => {

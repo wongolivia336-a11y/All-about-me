@@ -1,21 +1,34 @@
+import { useReaderState } from "./useReaderState";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ArchiveEntry } from "../data/library";
 import { useLanguage } from "../i18n";
 import { PlateReader, type PlateCrop } from "./PlateReader";
+import { ProjectLink } from "./ProjectLink";
 import "./ZhenruStudy.css";
 
 const directory = "/portfolio/zhenru";
 const pageCount = 49;
 const chapters = [
   { start: 1, zh: "缘起", en: "Beginnings" },
-  { start: 7, zh: "修缮与使用", en: "Restoration and use" },
   { start: 14, zh: "史料与方法", en: "Sources and method" },
   { start: 24, zh: "屋中之屋", en: "A roof within a roof" },
   { start: 32, zh: "因位而形", en: "Form and position" },
-  { start: 39, zh: "数字记录", en: "Digital records" },
+  { start: 39, zh: "发现与结语", en: "Findings" },
   { start: 45, zh: "文献索引", en: "References" },
 ];
-type Slide = { title: string; notes: string; source: string };
+const highlights = [
+  { page: 1, zh: "封面", en: "Cover", summary: "Looking up inside Zhenru Temple, I noticed that the roof above the altar and the ridge outside had different centres." },
+  { page: 29, zh: "屋顶剖面", en: "Roof", summary: "From the worship area, a small roof appears centred overhead. In section, its northern slope follows the main roof of the hall." },
+  { page: 33, zh: "跨间木构", en: "Timber", summary: "Follow the red timber past the column. It completes the turn of a bracket in the central bay and forms part of a second bracket in the next bay." },
+  { page: 38, zh: "工匠墨书", en: "Ink marks", summary: "The carpenter’s inscription locates the timber. Only the survey reveals the work its other end does beyond the column." },
+  { page: 43, zh: "论文提纲", en: "Paper outline", summary: "The paper starts with the two ridges, traces the timbers across the bays and asks how a digital model might record those relationships." },
+];
+type Slide = {
+  title: string;
+  notes: string;
+  source: string;
+  links?: { label: string; url: string }[];
+};
 const pad = (n: number) => String(n).padStart(2, "0");
 
 function useLecture() {
@@ -25,7 +38,7 @@ function useLecture() {
   useEffect(() => {
     const controller = new AbortController();
     async function readNotes() {
-      const response = await fetch(directory + "/lecture.json", { signal: controller.signal });
+      const response = await fetch(directory + "/lecture.json?original", { signal: controller.signal });
       if (!response.ok) throw new Error("Study unavailable");
       const data = await response.json();
       if (!Array.isArray(data.slides) || data.slides.length !== pageCount) throw new Error("Incomplete lecture");
@@ -38,11 +51,12 @@ function useLecture() {
   return { slides, retry: () => { setSlides(undefined); setAttempt(n => n + 1); } };
 }
 
-export default function ZhenruStudy({ entry }: { entry: ArchiveEntry }) {
+export default function ZhenruStudy({ entry, embedded = false }: { entry: ArchiveEntry; embedded?: boolean }) {
   const { language } = useLanguage();
   const zh = language === "zh";
-  const [page, setPage] = useState(1);
-  const [zoom, setZoom] = useState<PlateCrop | null>(null);
+  const [page, setPage] = useState(embedded ? 29 : 1);
+  const [detail, setDetail] = useState(false);
+  const [zoom, setZoom] = useReaderState<PlateCrop>("zhenru");
   const [failed, setFailed] = useState(false);
   const { slides, retry } = useLecture();
   const root = useRef<HTMLDivElement>(null);
@@ -52,31 +66,34 @@ export default function ZhenruStudy({ entry }: { entry: ArchiveEntry }) {
   const chapter = chapters.filter(item => item.start <= page).at(-1)!;
   const slide = slides?.[page - 1];
   const following = slides?.[page];
-  const image = `${directory}/${pad(page)}.webp`;
+  const highlight = highlights.find(item => item.page === page);
+  const image = `${directory}/${pad(page)}${detail ? "-detail" : ""}.webp?original`;
   const title = zh ? "错位的中心" : "Displaced Centers";
   const folio = `${pad(page)} / ${pageCount}`;
-  const caption = slide?.title || title;
+  const caption = (slide?.title || title) + (detail ? (zh ? "（补图）" : " (detail)") : "");
 
   const turn = useCallback((n: number) => {
     if (n < 1 || n > pageCount || n === page) return;
     // After a long note, bring the next plate just below the pinned toolbar.
-    const panel = root.current?.closest<HTMLElement>(".archive__project-detail");
-    const tools = panel?.querySelector(".archive__project-toolbar");
-    const spread = root.current?.querySelector(".zr__spread");
+    const panel = root.current?.closest<HTMLElement>(".archive__project-detail, .quick-read-page");
+    const tools = panel?.querySelector(".archive__project-toolbar, .quick-read-page__header");
+    const spread = root.current?.querySelector(".zr__highlights");
     if (panel && tools && spread) {
       const delta = spread.getBoundingClientRect().top - tools.getBoundingClientRect().bottom;
       if (delta < 0) panel.scrollTop += delta;
     }
     setPage(n);
+    setDetail(false);
     if (reading.current) reading.current.scrollTop = 0;
     setFailed(false);
   }, [page]);
 
   useEffect(() => {
     // ProjectDetail receives focus on entry, before the first control does.
-    const frame = root.current?.closest<HTMLElement>(".archive__project-detail");
+    const frame = root.current?.closest<HTMLElement>(".archive__project-detail, .quick-read-page");
     function navigate(event: KeyboardEvent) {
       if (zoom || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+      if (event.target instanceof Node && event.target !== frame && !root.current?.contains(event.target)) return;
       if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
@@ -90,12 +107,21 @@ export default function ZhenruStudy({ entry }: { entry: ArchiveEntry }) {
     <div className="zr" ref={root}>
       <header className="zr__mast">
         <div>
-          <h2 id="project-detail-title">{title}</h2>
+          {embedded ? <h1 id="quick-read-title">{title}</h1> : <h2 id="project-detail-title">{title}</h2>}
           <p>{zh ? "真如寺大殿的局部构造与整体秩序" : "Structure and spatial order in the main hall of Zhenru Temple"}</p>
         </div>
-        <p>{zh ? "王心蕊" : "Olivia Wong"}　{entry.year}<br />
-          <span>{zh ? "设计理论　定性历史研究" : "Historical study in Chinese"}</span></p>
+        <div className="zr__credit">
+          <p>{zh ? "王心蕊" : "Olivia Wong"}　{entry.year}</p>
+          <ProjectLink href={entry.links[0].url} target="_blank" rel="noreferrer">{zh ? "走进三维大殿" : "Explore in 3D"} ↗</ProjectLink>
+        </div>
       </header>
+      <div className="zr__highlights" role="group" aria-label={zh ? "研究选页" : "Selected slides"}>
+        {highlights.map(item => (
+          <button type="button" key={item.page} aria-pressed={page === item.page} onClick={() => turn(item.page)}>
+            <span>{pad(item.page)}</span>{item[language]}
+          </button>
+        ))}
+      </div>
       <div className="zr__spread">
         <div className="zr__plates">
           <div className="zr__turn">
@@ -152,25 +178,35 @@ export default function ZhenruStudy({ entry }: { entry: ArchiveEntry }) {
               });
             }}>
             {failed ? <span>{zh ? "图版未载入，点此重试" : "Slide unavailable. Tap to retry."}</span> :
-              <img key={page} src={image} alt={caption} lang="zh" width="1920" height="1080" draggable={false}
+              <img key={image} src={image} alt={caption} lang="zh" width="1920" height="1080" draggable={false}
                 onError={() => setFailed(true)} />}
           </button>
           <div className="zr__artline">
             <span>{zh ? "点图放大" : "Select to enlarge"} ＋</span>
-            <span className="zr__keys">{zh ? "左右键翻页" : "Use ← → to turn pages"}</span>
-            <span className="zr__swipe">{zh ? "左右滑动翻页" : "Swipe to turn pages"}</span>
+            {page === 10 || page === 20 ? (
+              <button type="button" aria-pressed={detail} onClick={() => { setDetail(!detail); setFailed(false); }}>
+                {detail ? (zh ? "回到主图" : "Show main slide") : (zh ? "展开补图" : "Reveal detail")}
+              </button>
+            ) : <>
+              <span className="zr__keys">{zh ? "左右键翻页" : "Use ← → to turn pages"}</span>
+              <span className="zr__swipe">{zh ? "左右滑动翻页" : "Swipe to turn pages"}</span>
+            </>}
           </div>
         </div>
         <section className="zr__text" aria-label={zh ? "本页讲稿" : "Speaker notes"}>
           <div className="zr__rubric" aria-live="polite" aria-atomic="true">
-            <span>{zh ? "本页讲稿" : "Notes in Chinese"}</span>
+            <span>{page >= 45 ? (zh ? "附录" : "Appendix") : (zh ? "本页讲稿" : "Notes in Chinese")}</span>
             <span>{folio}</span>
           </div>
           <div className="zr__reading" lang="zh" tabIndex={0} ref={reading}>
             {slide ? <>
               {page > 1 && <h3>{slide.title}</h3>}
-              <p>{slide.notes}</p>
+              {!zh && highlight && <p lang="en" className="zr__summary">{highlight.summary}</p>}
+              {slide.notes && <p>{slide.notes}</p>}
               {slide.source && <p className="zr__source">{slide.source}</p>}
+              {slide.links?.map(link => (
+                <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label} ↗</a>
+              ))}
             </> : slides === null ?
               <button onClick={retry} type="button">{zh ? "重新载入讲稿" : "Reload notes"} ↻</button> :
               <p role="status">{zh ? "正在翻开讲稿…" : "Opening notes…"}</p>}
@@ -188,8 +224,7 @@ export default function ZhenruStudy({ entry }: { entry: ArchiveEntry }) {
         </section>
       </div>
       <footer className="zr__links">
-        <a href={directory + "/zhenru.pptx"} download="错位的中心-真如寺研究.pptx">{zh ? "下载 PPTX" : "Download PPTX"} ↓</a>
-        <a href={entry.links[0].url} target="_blank" rel="noreferrer">{zh ? "走进三维大殿" : "Explore in 3D"} ↗</a>
+        <span>{zh ? "设计理论 · 定性历史研究" : "Design theory · Historical research"}</span>
         <a href={entry.links[1].url} target="_blank" rel="noreferrer">GitHub ↗</a>
       </footer>
       {zoom && <PlateReader title={caption} description={caption} folio={folio} full={image}

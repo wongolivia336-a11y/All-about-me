@@ -178,7 +178,7 @@ function WorkPage({ language, entries, initialProjectId, onProjectOpen }: {
   );
 }
 
-export function QuickReadPage({ pageId, initialProjectId, educationFolder = "tongji", bioAZProject, onBioAZProjectChange, backLabel, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
+export function QuickReadPage({ pageId, initialProjectId, educationFolder = "zhenru", bioAZProject, onBioAZProjectChange, backLabel, entries, onBack, onNavigate, onProjectOpen }: QuickReadPageProps) {
   const { language, copy } = useLanguage();
   const rootRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -256,7 +256,7 @@ export function QuickReadPage({ pageId, initialProjectId, educationFolder = "ton
       </header>
 
       {pageId === "experience" && <ExperiencePage language={language} bioAZProject={bioAZProject} onBioAZProjectChange={onBioAZProjectChange} />}
-      {pageId === "education" && <EducationArchive language={language} initialFolder={educationFolder} onProjectOpen={onProjectOpen} />}
+      {pageId === "education" && <EducationArchive language={language} initialFolder={educationFolder} />}
       {pageId === "work" && <WorkPage language={language} initialProjectId={initialProjectId} entries={entries} onProjectOpen={onProjectOpen} />}
       <footer className="quick-read-page__footer"><span>FOUR HEARTS · OLIVIA WONG</span><span>{String(pageIndex[pageId]).padStart(2, "0")} / 03</span></footer>
     </section>

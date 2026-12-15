@@ -107,7 +107,8 @@ export function IndexLanguageSwitch({ rootRef, reduced }: { rootRef: RefObject<H
         change(null, language);
       } else finish();
     }, options);
-    const safety = window.setTimeout(finish, 1200);
+    // Leave room for the 1.12s pass plus snapshot capture on slower phones.
+    const safety = window.setTimeout(finish, 2100);
     pending.current = { finish, cancel };
     if (!document.startViewTransition) {
       // Older webviews get the new type immediately and the same brush above it.

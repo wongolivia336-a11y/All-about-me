@@ -118,6 +118,17 @@ export function CameraRig() {
       cx += (7.9 - cx) * portrait;
       cy += (4.25 - cy) * portrait;
       cz += (8.1 - cz) * portrait;
+    } else if (spot.id === "domi" && width < 600) {
+      // On phones the conversation sits below Domi, not beside her.
+      // Move both ends of the camera rig to keep the same viewing angle.
+      const fit = Math.max(1, .58 / Math.max(.32, aspect));
+      const dx = cx - tx, dy = cy - ty, dz = cz - tz;
+      tx -= .095;
+      tz -= .055;
+      ty -= .052;
+      cx = tx + dx * fit;
+      cy = ty + dy * fit;
+      cz = tz + dz * fit;
     } else if (spot.id === "window") {
       // Keep the physical sill and both panes accessible in portrait.
       const stacked = width < 560 || (width <= 700 && height >= 560);
