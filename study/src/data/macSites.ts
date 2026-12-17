@@ -7,7 +7,7 @@ export type FileView = "all" | "sites" | "code";
 // indexes so the translated title and URL always follow the same entry.
 export const projects = allProjectEntries.map(entry => {
   const sites = entry.links.flatMap(({ url }, index) => {
-    if (url.startsWith("/portfolio/editions/") && url.split("#")[0].endsWith(".html")) return [{ url, index }];
+    if (url === "/knock-demo/index.html" || (url.startsWith("/portfolio/editions/") && url.split("#")[0].endsWith(".html"))) return [{ url, index }];
     if (!/^https:\/\/[a-z0-9-]+\.vercel\.app(?:[/?#]|$)/i.test(url)) return [];
     return [{ url, index }];
   });

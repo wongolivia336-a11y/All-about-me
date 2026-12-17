@@ -337,7 +337,7 @@ const translations: Record<Language, Copy> = {
     educationTitle: "Tongji University · AI & Data Design",
     educationBody: "I’m a graduate student at Tongji’s College of Design and Innovation. I studied industrial design with a minor in Chinese language and literature.",
     selectedWorkTitle: "Three projects",
-    selectedWorkBody: "A workbench for researchers, a robot that answers a knock and a letter home to Chaoshan.",
+    selectedWorkBody: "A workbench for researchers, a robot that learns your knock and a letter home to Chaoshan.",
     openExperience: "View experience",
     openEducation: "Open research notes",
     browseSelectedWork: "Browse selected work",
@@ -514,7 +514,7 @@ const translations: Record<Language, Copy> = {
     educationTitle: "同济大学 · 人工智能与数据设计",
     educationBody: "我在同济大学设计创意学院读研。本科学工业设计，辅修汉语言文学。",
     selectedWorkTitle: "三件作品",
-    selectedWorkBody: "给研究做报价的工作台、懂得应门的小机器人，还有一封从南洋寄回潮汕的家书。",
+    selectedWorkBody: "给研究做报价的工作台、记得你敲门节奏的机器人，还有一封从南洋寄回潮汕的家书。",
     openExperience: "查看实习经历",
     openEducation: "展开研究资料",
     browseSelectedWork: "浏览精选作品",
@@ -618,8 +618,8 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "meow gallery", summary: "桌面上还有一只多米。戳破一个泡泡，听它喵一声。", tags: ["桌面宠物", "猫", "创意技术"] },
   },
   "knock-knock": {
-    en: { title: "KNOCK KNOCK", summary: "A little robot answers a knock with light and sound. I wanted to see what a difference half a beat could make.", tags: ["Interaction", "Light", "Companion robot"] },
-    zh: { title: "KNOCK KNOCK", summary: "敲一下，小机器人用灯光和声音应门。我想试试，晚半拍再亮灯，感觉会差多少。", tags: ["交互", "光", "陪伴机器人"] },
+    en: { title: "KNOCK KNOCK", summary: "A companion robot with no face. Knock twice. The next time you meet, it goes first, in your rhythm.", tags: ["Sound & light", "Interaction", "Companion robot"] },
+    zh: { title: "KNOCK KNOCK", summary: "一只没有五官的陪伴机器人。你敲两下，下回见面，轮到它照着你的节奏先敲。", tags: ["声光设计", "交互", "陪伴机器人"] },
   },
   "zhang-zao": {
     en: { title: "Zhang Zao / Two Sides of a Mirror", summary: "I mapped the classical images in Zhang Zao’s poems, following them into the everyday scenes of his own time.", worldSummary: "Classical images in Zhang Zao’s poems, mapped.", tags: ["Data visualization", "Research", "Culture"] },

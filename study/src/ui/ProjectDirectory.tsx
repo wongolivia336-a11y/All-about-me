@@ -32,7 +32,7 @@ const fieldOf = (entry: ArchiveEntry): Field => {
 const formatOf = (entry: ArchiveEntry): Format => {
   if (entry.id === "motion-studies") return "film";
   if (entry.id === "street-stall") return "web";
-  if (entry.status === "prototype" || entry.id === "bioaz-agent-workbench") return "prototype";
+  if (entry.status === "prototype" || entry.id === "bioaz-agent-workbench" || entry.id === "knock-knock") return "prototype";
   if (fieldOf(entry) === "research") return "study";
   return entry.links.some(link => link.url.includes(".vercel.app")) ? "web" : "repository";
 };
