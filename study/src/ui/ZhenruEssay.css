@@ -1,0 +1,105 @@
+.hall-essay {
+  --hall-green: #28574e;
+  --hall-serif: Georgia, "Songti SC", SimSun, serif;
+  --hall-gap: clamp(20px, 4cqw, 50px);
+  container: hall / inline-size;
+  margin-block: clamp(18px, 2.5vw, 32px) clamp(25px, 5vw, 65px);
+  text-wrap: pretty;
+}
+.hall-essay figure, .hall-essay blockquote { margin: 0; }
+.hall-essay svg { width: 100%; height: auto; display: block; }
+.hall-essay .hall-strip, .hall-section figcaption, .hall-refs, .hall-limit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 15px;
+  flex-wrap: wrap;
+}
+.hall-essay .hall-strip {
+  border-top: 1px solid currentColor;
+  font-size: 13px;
+  color: var(--hall-green);
+  line-height: 1.5;
+  letter-spacing: .04em;
+  padding: 3px 0;
+}
+.hall-essay .hall-refs { justify-content: flex-start; }
+.hall-essay .hall-ref, .hall-section figcaption button {
+  min-height: 42px;
+  color: var(--red);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.hall-ref b { font: 12px var(--font-mono); border-bottom: 1px solid currentColor; }
+.hall-ref:hover, .hall-section figcaption button:hover { text-decoration: underline; text-underline-offset: 5px; }
+.hall-essay small {
+  display: block;
+  font-size: 12px;
+  color: var(--faded);
+  line-height: 1.6;
+}
+.hall-essay svg + small, .hall-section figcaption { margin-top: 8px; }
+.hall-roof, .hall-section, .hall-record, .hall-pair {
+  display: grid;
+  gap: var(--hall-gap);
+  align-items: center;
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  margin-bottom: clamp(28px, 5cqw, 64px);
+}
+.hall-photo { background: #72432d; }
+.zr .hall-essay h3 {
+  color: var(--hall-green);
+  font: 500 clamp(26px, 3.5cqw, 44px)/1.25 var(--hall-serif);
+  letter-spacing: -.025em;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+.zr .hall-essay p { font: 400 clamp(14px, 1.55cqw, 16px)/1.77 var(--font-sans); }
+.hall-essay .hall-copy > p { margin-bottom: 10px; }
+.hall-section {
+  border-top: 1px solid var(--rule);
+  padding-top: clamp(20px, 3cqw, 36px);
+}
+.hall-section figure svg, .hall-section .hall-copy svg, .hall-pair figure svg { mix-blend-mode: multiply; }
+.hall-section figcaption small { flex: 1 0 min(70%, 240px); }
+.hall-section .hall-copy svg { max-width: 480px; }
+.hall-timber .hall-strip { margin-bottom: 10px; }
+.zr .hall-timber h3 { margin-bottom: clamp(20px, 3.5cqw, 40px); }
+.hall-pair { grid-template-columns: .54fr 1fr 1fr; align-items: start; }
+.hall-pair .hall-copy > small:first-child, .hall-record .hall-copy > small { color: var(--red); letter-spacing: .05em; margin-bottom: 12px; }
+.hall-pair blockquote {
+  font: 500 clamp(19px, 2.3cqw, 28px)/1.5 var(--hall-serif);
+  margin-bottom: 14px;
+  color: var(--red);
+}
+.hall-record {
+  grid-template-columns: 1fr 1.38fr;
+  background: #f1efe6;
+  padding: clamp(18px, 3.25cqw, 40px);
+  margin-bottom: 0;
+}
+.hall-model [role=group] { display: grid; grid-template-columns: 1fr 1fr; }
+.hall-model button { font-size: 14px; min-height: 44px; padding: 5px; border-bottom: 1px solid var(--rule); }
+.hall-model button[aria-pressed=true] { color: var(--hall-green); border-bottom: 2px solid; font-weight: 650; }
+.hall-model button:hover { color: var(--red); }
+.hall-model svg { margin-block: 16px; }
+.hall-model output { display: block; text-align: center; color: var(--hall-green); font-size: 14px; font-weight: 550; }
+.hall-model small { text-align: center; margin-top: 10px; }
+.hall-limit { padding-block: 20px; border-bottom: 1px solid var(--rule); }
+.zr .hall-limit p { font-size: 13px; color: var(--faded); flex: 1 1 min(450px, 100%); }
+@container hall (max-width: 700px) {
+  .hall-roof, .hall-section, .hall-record { grid-template-columns: 100%; gap: 16px; }
+  .hall-pair { grid-template-columns: .5fr 1fr; gap: 18px; }
+  .hall-pair > :last-child { grid-column: 1 / -1; }
+  .hall-pair blockquote { font-size: 19px; }
+  .hall-section .hall-copy svg { width: 75%; }
+  .hall-essay .hall-strip { font-size: 12px; }
+  .hall-essay .hall-ref { font-size: 12px; gap: 5px; }
+}
+@container hall (max-width: 360px) {
+  .hall-pair { grid-template-columns: 100%; }
+  .hall-pair figure { width: 49%; }
+  .hall-model button { font-size: 13px; }
+}

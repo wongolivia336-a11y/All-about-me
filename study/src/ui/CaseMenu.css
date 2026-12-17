@@ -1,0 +1,25 @@
+.archive__project-toolbar:has(.case-menu)::after {
+  content:""; position:absolute; inset:auto 0 -1px; height:2px;
+  background:var(--detail-accent); transform-origin:left; transform:scaleX(var(--case-progress,0));
+  pointer-events:none;
+}
+.case-menu {
+  display:inline-flex; position:relative; align-items:center; justify-content:center; gap:8px;
+  min-width:55px; min-height:40px; padding:0 6px;
+  color:#4d5948; font:520 14px/1.25 var(--font-sans);
+}
+.case-menu strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:550; }
+.case-menu svg { flex:none; }
+.case-menu select { opacity:0; position:absolute; inset:0; width:100%; height:100%; cursor:pointer; }
+.case-menu:focus-within { outline:2px solid var(--detail-ink); outline-offset:1px; }
+.case-menu:hover { color:var(--detail-ink); }
+@media (max-width:610px) {
+  .archive__project-toolbar:has(.case-menu) .archive__back { max-width:37%; min-width:0; }
+  .archive__project-toolbar:has(.case-menu) .archive__back span:last-child {
+    display:block; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;
+  }
+  .case-menu { min-width:44px; padding-inline:2px; gap:5px; font-size:12px; }
+}
+@media (max-width:370px) {
+  .case-menu strong { display:none; }
+}

@@ -6,6 +6,7 @@ import { PlateReader, type PlateCrop } from "./PlateReader";
 import { ProjectLink } from "./ProjectLink";
 import { ZhenruLoading } from "./ZhenruLoading";
 import "./ZhenruStudy.css";
+import "./ZhenruEssay.css";
 
 const directory = "/portfolio/zhenru";
 const pageCount = 49;
@@ -76,6 +77,122 @@ function useLecture() {
   return { slides, retry: () => { setSlides(undefined); setAttempt(n => n + 1); } };
 }
 
+// Crops retain the lecture's own pixel coordinates so the marks stay on the
+// two peaks even when the page is scaled. The lecture files remain untouched.
+function HallEssay({ zh, visit }: { zh: boolean; visit: (page: number) => void }) {
+  const [marks, setMarks] = useState(true);
+  const [bay, setBay] = useState(0);
+  const t = (cn: string, en: string) => zh ? cn : en;
+  const ref = (n: number, cn: string, en: string) =>
+    <button className="hall-ref" type="button" onClick={() => visit(n)}>
+      <b>{pad(n)}</b> {t(cn, en)} <span aria-hidden="true">↓</span>
+    </button>;
+  const scan = (n: number) =>
+    <image href={directory + "/" + pad(n) + ".webp?original"} width="1920" height="1080" />;
+  return <article className="hall-essay" aria-label={t("真如寺读图札记", "Reading the hall")}>
+    <div className="hall-strip">
+      <span>{t("上海 · 真如寺大殿", "Zhenru Temple, Shanghai")}</span>
+      {ref(1, "阅读原讲稿 · 49 页", "Original lecture · 49 slides")}
+    </div>
+
+    <section className="hall-roof">
+      <div>
+        <svg className="hall-photo" viewBox="113 342 952 598" role="img" aria-label={t("从殿内仰望梁架", "Looking up into the hall’s timber frame")}>
+          {scan(27)}
+        </svg>
+        <small>{t("图 01　《共同的遗产》图 6-21，讲稿第 27 页局部", "Fig. 01　A Shared Heritage, fig. 6-21. Detail from slide 27.")}</small>
+      </div>
+      <div className="hall-copy">
+        <h3>{t("我该把屋脊放在哪儿？", "Where should I put the ridge?")}</h3>
+        <p>{t("我原想给真如寺做一个三维展示。对着修缮剖面图建到屋顶，才发现，站在佛前抬头看见的顶心，和从殿外看见的正脊，落在了两个位置。", "I set out to build a 3D model of the hall. When I reached the roof in the restoration drawings, the peak I remembered above the Buddha and the ridge I could see outside landed in different places.")}</p>
+        <p>{t("会不会只是人没站正？把视线换成剖面，沿两处顶点各落一条竖线。即使去掉透视，它们依然错开。", "Was I standing off centre? In section, I dropped a vertical line from each peak. Even without perspective the two lines stay apart.")}</p>
+        {ref(26, "对照修缮前实测与修缮设计", "Compare the survey and restoration plan")}
+      </div>
+    </section>
+
+    <section className="hall-section">
+      <figure>
+        <svg viewBox="185 350 880 565" role="img" aria-label={t("正脊偏左，局部顶心偏右，北半坡与大屋面共用", "The interior peak lies to the right of the main ridge. The two roofs share the northern slope.")}>
+          {scan(29)}
+          {marks && <g fontSize={zh ? 26 : 23} fontWeight="600">
+            <path d="M626 436V882 M694 541V882" strokeDasharray="7 7" strokeWidth="2.5" stroke="#3f675f" />
+            <path d="M694 548 780 611 920 685" stroke="#15746f" strokeWidth="15" opacity=".6" fill="none" />
+            <path d="M626 447 550 389H344" fill="none" stroke="#30584e" strokeWidth="2" />
+            <circle cx="626" cy="447" r="10" fill="#30584e" />
+            <text x="344" y="380" fill="#30584e">{t("主体正脊", "Main ridge")}</text>
+            <path d="M694 547 781 423H980" fill="none" stroke="#943b29" strokeWidth="2" />
+            <circle cx="694" cy="547" r="10" fill="#943b29" />
+            <text x="781" y="413" fill="#943b29">{t("局部顶心", "Interior peak")}</text>
+          </g>}
+        </svg>
+        <figcaption>
+          <small>{t("图 02　据刘敦桢《真如寺正殿》重绘，竖线与色标为本页加注。", "Fig. 02　Redrawn after Liu Dunzhen. Guide lines and colour marks added here.")}</small>
+          <button type="button" aria-pressed={marks} onClick={() => setMarks(!marks)}>{marks ? t("收起标注", "Hide marks") : t("显示标注", "Show marks")}</button>
+        </figcaption>
+      </figure>
+      <div className="hall-copy">
+        <h3>{t("只另搭了半个坡", "Half a roof")}</h3>
+        <p>{t("沿着红线，从南侧前金柱往上走。木匠用复水椽和望砖另搭出前半坡。越过小屋顶的脊檩，青色标出的北半坡便借用了大屋面。人在下面，仍能看见一个完整的「人」字。", "Follow the red line up from the front column. The builders added rafters and tiles on the southern side. Beyond the small ridge, the northern slope, marked in green, borrows the main roof. From below you see a complete gable.")}</p>
+        <svg viewBox="98 360 1000 251" role="img" aria-label={t("讲稿第 28 页引用的刘敦桢调查文字局部", "Detail of Liu Dunzhen’s survey as quoted on slide 28")}>{scan(28)}</svg>
+        <small>{t("据讲稿引 1951 年调查，《真如寺志》重印第 127 页。", "1951 survey as cited in the lecture. Zhenru Temple Gazetteer, p. 127.")}</small>
+        <div className="hall-refs">{ref(28, "调查文字", "Survey")}{ref(29, "屋顶剖面", "Section")}</div>
+      </div>
+    </section>
+
+    <section className="hall-timber">
+      <div className="hall-strip"><span>{t("前槽 · 轩平基转角", "Front aisle · corner bracket")}</span>{ref(33, "跨间木构", "The timber")}</div>
+      <h3>{t("一根木头，到了隔壁又有了一个名字。", "One timber has a second job next door.")}</h3>
+      <div className="hall-pair">
+        <figure>
+          <svg viewBox="239 509 290 410" role="img" aria-label={t("讲稿第 38 页墨书图版局部", "Ink inscriptions reproduced on slide 38")}>{scan(38)}</svg>
+          <figcaption><small>{t("墨书图版局部", "Inscription plate, detail")}</small></figcaption>
+        </figure>
+        <div className="hall-copy">
+          <small>{t("第 37 则墨书　｜　位置", "Inscription 37　/　Location")}</small>
+          <blockquote lang="zh">轩平基角弟三、前今东一大柱上</blockquote>
+          <p>{t("「弟三」指层序，「前今东一大柱上」指向东侧前金柱。照这几个字，我能把六分头放回明间的转角。至于木头的另一头，墨书没有交代。", "The mark gives a sequence, “third”, and a place above the eastern front column. That puts the timber at the corner of the central bay. It tells me nothing about the far end.")}</p>
+          {ref(38, "核对墨书", "Read the inscription")}
+        </div>
+        <div className="hall-copy">
+          <small>{t("1966 年报告　｜　作用", "1966 report　/　Function")}</small>
+          <blockquote lang="zh">后尾伸至金柱外，为次间斗栱一衬方头。</blockquote>
+          <p>{t("沿着报告里的「后尾」读下去，木料越过了分隔两间的柱位。它在明间是第三跳六分头，伸出去的部分又托住了次间的斗栱。", "The report follows the tail past the column dividing the bays. The third projecting member of the central bracket also serves as a support in the adjoining bracket set.")}</p>
+          <small>{t("两处均据讲稿转引《真如寺志》第 132–133 页。", "Both passages are quoted via the lecture, Gazetteer, pp. 132–133.")}</small>
+        </div>
+      </div>
+    </section>
+
+    <section className="hall-record">
+      <div className="hall-copy">
+        <small>{t("数字化记录提案　/　六分头", "Proposed catalogue entry　/　Liufentou")}</small>
+        <h3>{t("建一次，从两间都能找到。", "Model it once. Find it from either bay.")}</h3>
+        <p>{t("如果按开间各建一份，同一块木料便会被算两次。我想让两个位置指向同一个构件，把墨书和调查出处一起挂在它名下。", "Making a copy in each bay would count the timber twice. I would link both positions to a single object, keeping the inscription and survey references together.")}</p>
+        {ref(41, "查看记录提案", "Recording proposal")}
+      </div>
+      <div className="hall-model">
+        <div role="group" aria-label={t("从哪一间查找", "Look up by bay")}>
+          {[t("明间 · 第三跳", "Central · third projection"), t("次间 · 衬方头", "Side · bracket support")].map((name, i) =>
+            <button key={name} type="button" aria-pressed={bay === i} onClick={() => setBay(i)}>{name}</button>)}
+        </div>
+        <svg viewBox="0 0 560 127" aria-hidden="true">
+          <path d="M268 5H292V121H268Z" fill="#bfb8a4" />
+          <path d="M20 66V35H526L540 49V77H35Z" fill="#7d3825" />
+          <path d="M20 35H526L540 49H35Z" fill="#d0896c" />
+          <path d="M35 49H540V77H35Z" fill="#ab4732" />
+          <path d="M35 93H253M307 93H540" stroke="#baa890" strokeWidth="2" strokeDasharray="3 6" />
+          <path d={bay ? "M428 7V104L419 95M428 104L437 95" : "M137 7V104L128 95M137 104L146 95"} stroke="#24534e" strokeWidth="3" fill="none" />
+        </svg>
+        <output>{t("六分头 · 同一构件", "Liufentou · one timber")}　/　{bay ? t("后尾在次间", "Tail in the side bay") : t("前端在明间", "Head in the central bay")}</output>
+        <small>{t("据第 33、41 页重画的关系示意。榫卯做法与尺寸仍须实测。", "Diagram after slides 33 and 41. Joint details and dimensions require a survey.")}</small>
+      </div>
+    </section>
+    <div className="hall-limit">
+      <p>{t("还得回到图纸。修缮前的实测图和修缮设计图记录了不同阶段。拿同一张图建模再比对，只能检验我读图是否一致。要确认哪一段木料留到了今天，还得逐件核对修缮记录。", "The pre-restoration survey and the restoration design show different stages. A model that matches its source drawing checks my reading of that drawing. To establish which pieces survive, I still need the repair history of each timber.")}</p>
+      <div className="hall-refs">{ref(43, "论文提纲", "Paper outline")}{ref(49, "物证索引", "Sources")}</div>
+    </div>
+  </article>;
+}
+
 export default function ZhenruStudy({ entry, embedded = false }: { entry: ArchiveEntry; embedded?: boolean }) {
   const { language } = useLanguage();
   const zh = language === "zh";
@@ -117,12 +234,24 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
     setPlateState("waiting");
   }, [page]);
 
+  function visit(n: number) {
+    turn(n);
+    const frame = root.current?.closest<HTMLElement>(".archive__project-detail");
+    const spread = root.current?.querySelector(".zr__highlights");
+    if (frame && spread) {
+      const top = frame.querySelector(".archive__project-toolbar")?.getBoundingClientRect().bottom ?? frame.getBoundingClientRect().top;
+      frame.scrollTop += spread.getBoundingClientRect().top - top;
+      root.current?.querySelector<HTMLButtonElement>(".zr__plate")?.focus({ preventScroll: true });
+    }
+  }
+
   useEffect(() => {
     // ProjectDetail receives focus on entry, before the first control does.
     const frame = root.current?.closest<HTMLElement>(".archive__project-detail, .quick-read-page");
     function navigate(event: KeyboardEvent) {
       if (zoom || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
       if (event.target instanceof Node && event.target !== frame && !root.current?.contains(event.target)) return;
+      if (event.target instanceof Element && event.target.closest(".hall-essay")) return;
       if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
@@ -144,6 +273,7 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
           <ProjectLink href={entry.links[0].url} target="_blank" rel="noreferrer">{zh ? "走进三维大殿" : "Explore in 3D"} ↗</ProjectLink>
         </div>
       </header>
+      {!embedded && <HallEssay zh={zh} visit={visit} />}
       <div className="zr__highlights" role="group" aria-label={zh ? "研究选页" : "Selected slides"}>
         {highlights.map(item => (
           <button type="button" key={item.page} aria-pressed={page === item.page} onClick={() => turn(item.page)}>
@@ -211,7 +341,7 @@ export default function ZhenruStudy({ entry, embedded = false }: { entry: Archiv
             {failed ? <span>{zh ? "图版未载入，点此重试" : "Slide unavailable. Tap to retry."}</span> :
               <img key={image} src={image} alt={caption} lang="zh" width="1920" height="1080" draggable={false}
                 onLoad={() => setPlateState("ready")} onError={() => setPlateState("failed")} />}
-            {loading && <ZhenruLoading key={image} message={waitLabel} />}
+            {loading && <ZhenruLoading key={"loading-" + image} message={waitLabel} />}
           </button>
           <div className="zr__artline">
             <span role="status">{failed ? (zh ? "图版未载入" : "Slide unavailable") : loading ? waitLabel : (zh ? "点图放大 ＋" : "Select to enlarge ＋")}</span>

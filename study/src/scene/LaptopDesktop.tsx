@@ -26,11 +26,11 @@ function WebMark() {
   );
 }
 
-// The four extra files fill the blank column to the right of the original
-// 3 × 4 desktop. Prefer an empty slot if a visitor dragged an icon there.
+// Preserve the first twelve positions. Fill new columns from the top,
+// stopping above the site counter on the last column.
 const defaultIconPosition = (index: number): IconPosition => ({
-  x: 12 + (index < 12 ? index % 3 : 3) * 94,
-  y: 4 + (index < 12 ? Math.floor(index / 3) : index - 12) * 68,
+  x: index < 16 ? 12 + (index < 12 ? index % 3 : 3) * 94 : 376,
+  y: 4 + (index < 12 ? Math.floor(index / 3) : index % 4) * 68,
 });
 
 type Skin = "win98" | "system7" | "aqua";
@@ -230,12 +230,13 @@ export function LaptopDesktop({ language }: { language: Language }) {
     }
   }
 
+  const hasReader = (entry: ArchiveEntry) => ["qiaopi", "psychologist-cafe", "street-stall", "yugo", "motion-studies", "zhenru-temple", "bioaz-agent-workbench", "knock-knock"].includes(entry.id);
   const openApp = (app: AppKind, projectId?: string, fileView: FileView = "all") => {
     if (app === "finder") { setFinderQuery(""); setView(fileView); }
     const project = selectedProject(projectId);
     const id = app === "browser" && project ? `browser-${projectId}` : app;
     if (app === "browser" && !project) return;
-    if (app === "browser" && project?.entry.id === "qiaopi") {
+    if (app === "browser" && project && hasReader(project.entry)) {
       setStartOpen(false);
       openMacFile(project.entry);
       return;
@@ -352,14 +353,14 @@ export function LaptopDesktop({ language }: { language: Language }) {
   };
 
   const fileAction = (entry: ArchiveEntry, website?: string) => {
-    if (entry.id === "qiaopi") return zh ? "查看展板" : "View boards";
+    if (hasReader(entry)) return zh ? "打开作品" : "Open project";
     return website ? (zh ? "在线预览" : "Live preview") : (zh ? "项目档案" : "Project file");
   };
   const finderRows = projects.flatMap(({ entry, sites, code, website }) => {
     const text = projectText(entry, language);
     const rows = view !== "all"
       ? (view === "code" ? code : sites).map(({ url, index }, order) => ({
-        title: order ? text.title + " · " + text.links[index] : text.title, url, caption: view === "code" ? new URL(url).pathname.split("/").at(-1)! : new URL(url).hostname,
+        title: order ? text.title + " · " + text.links[index] : text.title, url, caption: view === "code" ? new URL(url).pathname.split("/").at(-1)! : new URL(url, location.href).hostname,
       }))
       : [{ title: text.title, url: null, caption: fileAction(entry, website) }];
     return rows.filter(({ title, caption }) => [title, caption, text.summary, ...text.tags]
@@ -477,7 +478,7 @@ export function LaptopDesktop({ language }: { language: Language }) {
                 <nav className="laptop-os__browser-bar" aria-label={zh ? "浏览器工具栏" : "Browser toolbar"}>
                   <button type="button" className="laptop-os__browser-tab" aria-pressed={item.tab === "web"} onClick={() => updateWindow(item.id, { tab: "web" })}>{zh ? "预览" : "Live"}</button>
                   <button type="button" className="laptop-os__browser-tab" aria-pressed={item.tab === "info"} onClick={() => updateWindow(item.id, { tab: "info" })}>{zh ? "档案" : "Info"}</button>
-                  <span className="laptop-os__address" title={project.website}>{new URL(project.website).hostname}</span>
+                  <span className="laptop-os__address" title={project.website}>{new URL(project.website, location.href).hostname}</span>
                   <button type="button" title={zh ? "刷新" : "Reload"} aria-label={zh ? "刷新网页" : "Reload website"} onClick={() => updateWindow(item.id, { revision: item.revision + 1, tab: "web" })}>↻</button>
                   <button type="button" className="laptop-os__viewport-toggle" onClick={() => setWebMode((mode) => mode === "desktop" ? "fluid" : "desktop")} aria-label={zh ? "切换网页视口" : "Switch website viewport"} title={zh ? "切换桌面/自适应视口" : "Desktop / responsive viewport"}>{webMode === "desktop" ? "1024" : "AUTO"}</button>
                   <ProjectLink className="laptop-os__full-site" href={project.website} target="_blank" rel="noopener noreferrer">
