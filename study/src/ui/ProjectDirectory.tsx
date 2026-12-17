@@ -14,6 +14,7 @@ const fields = {
   research: { zh: "研究与可视化", en: "Research & data", ink: "#975458", tint: "#dfb0b0" },
 };
 const formats = {
+  film: { zh: "动效短片", en: "Motion films" },
   prototype: { zh: "交互原型", en: "Prototype" },
   web: { zh: "在线作品", en: "Web project" },
   study: { zh: "研究成果", en: "Study" },
@@ -29,6 +30,7 @@ const fieldOf = (entry: ArchiveEntry): Field => {
   return "play";
 };
 const formatOf = (entry: ArchiveEntry): Format => {
+  if (entry.id === "motion-studies") return "film";
   if (entry.id === "street-stall") return "web";
   if (entry.status === "prototype" || entry.id === "bioaz-agent-workbench") return "prototype";
   if (fieldOf(entry) === "research") return "study";
@@ -45,7 +47,7 @@ const screens = [
   { id: "psychologist-cafe", image: "terrace.webp", zh: "实机短片", en: "Film", time: "00:40" },
   { id: "yugo", image: "yugo-landscape.jpg", zh: "亲子原型", en: "Prototype", time: "01:24" },
   { id: "street-stall", image: "stall-12.jpg", zh: "试玩", en: "Playable", time: "00:42" },
-  { id: "motion-studies", image: "motion.svg", zh: "动效拆解", en: "Scrub", time: "× 03" },
+  { id: "motion-studies", image: "motion/cover.jpg", zh: "三部动效短片", en: "Three short films", time: "01:27" },
 ];
 const pinned = new Set([...folios, ...screens].map(item => item.id));
 const ink = (field: Field) => ({

@@ -404,7 +404,7 @@ export const library: readonly ArchiveEntry[] = [
     type: "experiment",
     status: "prototype",
     year: 2026,
-    summary: "交接、充电、提醒。三个可以拖着时间看的动效小实验。",
+    summary: "跨屏交接的一瞬、沿光弧飞行的燕子和一封只记住一句话的信。三部有声动效短片。",
     tags: ["Motion", "Timing", "Interaction"],
     portfolioOrder: 19,
     desktopIcon: "/images/projects/icons/mac-1bit/motion-studies.svg",

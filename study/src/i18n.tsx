@@ -662,8 +662,8 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "摊上点事儿", summary: "一条可以亲自出摊的小吃街。摊糊、颠锅、画糖画，手上的轻重和快慢都算数。", tags: ["小游戏", "手势", "模拟经营"] },
   },
   "motion-studies": {
-    en: { title: "Motion Studies", summary: "A handoff, a charging indicator and a reminder. Scrub through each study to see what the timing changes.", tags: ["Motion", "Timing", "Interaction"] },
-    zh: { title: "动效实验", summary: "交接、充电、提醒。三个可以拖着时间看的动效小实验。", tags: ["动效", "时序", "交互"] },
+    en: { title: "Motion Studies", summary: "Three films with sound. A handoff between screens, a swallow following the charge and a letter that remembers just one line.", tags: ["Motion", "Timing", "Interaction"] },
+    zh: { title: "动效实验", summary: "跨屏交接的一瞬、沿光弧飞行的燕子和一封只记住一句话的信。三部有声动效短片。", tags: ["动效", "时序", "交互"] },
   },
   "a-box-of-days": {
     en: { title: "A Box of Days", summary: "I drew a box of chocolates, one for each day. Unwrap one and write about your day inside the wrapper.", tags: ["Calendar", "Drawing", "PWA"] },

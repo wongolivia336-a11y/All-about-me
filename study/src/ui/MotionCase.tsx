@@ -1,130 +1,185 @@
-import { useEffect, useId, useState } from "react";
+import { useRef, useState } from "react";
+import { useLanguage } from "../i18n";
 import "./StudioCase.css";
 import "./MotionCase.css";
-import { useLanguage } from "../i18n";
 
-const scores = [
+const base = "/portfolio/editions/motion/";
+type Cue = [second: number, zh: string, en: string];
+type Film = { id: string; duration: number; name: string[]; medium: string[]; note: string[]; frames: Cue[] };
+const films: Film[] = [
   {
-    name:["交接","Handoff"], title:["什么时候松手？","When do you let go?"],
-    note:["文件从一端移到另一端。先让接收端亮起来，等它托稳了，发送端才松开。试着关掉这段重叠，看看中间那一刻，文件像是归谁管。","A file moves between two devices. The receiving side lights up before the first lets go. Remove that overlap and watch who seems to have the file halfway through."],
-    alt:["取消重叠","Remove overlap"], normal:["保留重叠","Overlap"],
-    beats:[["靠近","Approach"],["接住","Catch"],["松手","Release"]],
+    id: "echo", duration: 40,
+    name: ["呼应", "Echo"],
+    medium: ["多设备设计语言", "Motion across devices"],
+    note: [
+      "递东西给别人，我总要等对方接稳了再松手。我把这点停顿留在手机和手表之间。停在 33.54 秒，蓝点已经有人接了，另一头还没松手。",
+      "When I pass you something, for an instant we’re both holding it. I kept that pause between the phone and the watch. Slow it down at 33 seconds. The watch has caught the blue dot and the phone still hasn’t let go.",
+    ],
+    frames: [[1.42,"起势","First pulse"],[9.38,"图标","Icons"],[12.67,"回握","Press"],[22.91,"声纹","Sound"],[33.54,"交接","Handoff"]],
   }, {
-    name:["充电","Charge"], title:["看第一眼，和再看一眼。","A first glance, then another."],
-    note:["刚插上电时，我想知道有没有接通。过一会儿，我只想知道还剩多少。让四散的光点收拢成一段弧，动作停了，弧的长度还在回答后一个问题。","At first I need to know if the cable connected. A minute later I only want the level. Dots gather into an arc. Its length still answers the second question when the motion is over."],
-    alt:["只看电量","Level only"], normal:["从接电开始","Show connection"],
-    beats:[["接电","Connect"],["汇聚","Gather"],["静置","Rest"]],
+    id: "flight", duration: 14.7,
+    name: ["循光而栖", "Following the light"],
+    medium: ["充电交互原型 · 模拟电量", "Charging prototype · Simulated levels"],
+    note: [
+      "我给这只燕子找了两个落脚的地方。亮着屏，桌面还要用，它就缩到右上角去。熄了屏，它停在光弧的尽头。离整圈还差多远，离充满就还差多少。",
+      "I gave the swallow two places to land. On the home screen it tucks into the battery icon, out of the way. On the sleeping phone it rests at the tip of the arc. The gap in the circle is how much charge is left to go.",
+    ],
+    frames: [[0.6,"桌面","Home"],[2.6,"展翼","Wingspan"],[4.8,"收起","Fold"],[8.16,"息屏","At rest"],[10.73,"充满","Full"]],
   }, {
-    name:["提醒","Reminder"], title:["消息到了，先等一等。","A message can wait."],
-    note:["中间的线是手上还没做完的事。消息先在边上留一个点。等这条线走完，再把内容展开。交换一下顺序，留意自己先看向哪里。","The line marks an unfinished task. A message waits at the edge as a dot. It opens when the line is complete. Change the order and notice where your eyes go first."],
-    alt:["立即展开","Open at once"], normal:["等任务结束","Wait for a pause"],
-    beats:[["进行中","In progress"],["到达","Arrive"],["展开","Open"]],
+    id: "wish", duration: 32,
+    name: ["心愿", "A wish"],
+    medium: ["跨端叙事 · 九幕概念短片", "A concept film in nine scenes"],
+    note: [
+      "「这阵子回家，总顾着看手机。想和妈妈一起看完《海街日记》。」写信的人只圈了后半句。纸烧尽以后，手表记得留出一个晚上。到了客厅，电视只收到片名。",
+      "“Lately, I keep looking at my phone when I’m home. I’d like to finish watching Our Little Sister with Mum.” The writer circles only the second sentence. The letter burns away. The watch finds a free evening. Only the title reaches the TV.",
+    ],
+    frames: [[1.85,"许愿","Wish"],[11.93,"圈选","Circle"],[13.68,"焚信","Embers"],[21.35,"提醒","Nudge"],[29.62,"回信","Reply"]],
   },
 ];
-const ease = (n:number, start:number, end:number) => {
-  const t = Math.min(1,Math.max(0,(n-start)/(end-start)));
-  return t*t*(3-2*t);
-};
 
-function Scene({ index, t, alt }: {index:number; t:number; alt:boolean}) {
-  const id = useId();
-  const left = 1-ease(t,alt ? .2 : .55,alt ? .38 : .8);
-  const right = ease(t,alt ? .62 : .22,alt ? .8 : .47);
-  const gather = alt ? 1 : ease(t,.08,.76);
-  const reveal = ease(t,alt ? .27 : .68,alt ? .53 : .94);
-  return <svg viewBox="0 0 600 300" aria-hidden="true">
-    <defs>
-      <linearGradient id={id+"-ink"} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#afa3e0"/><stop offset="1" stopColor="#5c62a7"/></linearGradient>
-      <radialGradient id={id+"-sun"} cx="33%" cy="22%" r="80%"><stop stopColor="#fff4cf"/><stop offset=".36" stopColor="#ffb574"/><stop offset="1" stopColor="#de6648"/></radialGradient>
-    </defs>
-    <g fill="none" stroke="#686385" strokeWidth="1" opacity=".28">
-      <path strokeDasharray="2 6" d="M30 150H570M300 22V278"/>
-      {[0,1,2,3,4].map(n=><path key={n} d={"M"+(100+n*100)+" 146v8"}/>)}
-    </g>
-    {index === 0 && <>
-      {[left,right].map((weight,i) => <g key={i} transform={"translate("+(i?600:0)+" 0) scale("+(i?-1:1)+" 1)"}>
-        <rect x="61" y="47" width="190" height="206" rx="27" fill="#fff" opacity={.24+.52*weight} stroke="#777a9c" />
-        <circle cx="156" cy="150" r="67" fill="none" stroke="#8a89bd" strokeDasharray="2 5"/>
-        <circle cx="156" cy="150" r={8+weight*24} fill={"url(#"+id+"-ink)"} opacity={.15+.82*weight} />
-        <path d={"M156 150C198 191 226 106 "+(165+weight*139)+" 150"} stroke="#8381bc" strokeWidth={3+weight*12} strokeLinecap="round" opacity={weight} fill="none"/>
-      </g>)}
-      <circle cx={156+288*ease(t,.15,.85)} cy={150-18*Math.sin(Math.PI*t)} r="21" fill={"url(#"+id+"-sun)"} stroke="#fff" strokeWidth="2"/>
-    </>}
-    {index === 1 && <>
-      <circle cx="300" cy="150" r="92" stroke="#c7cadc" strokeWidth="1" fill="none"/>
-      {Array.from({length:49},(_,i)=>{
-        const a = -Math.PI/2+i/68*Math.PI*2+(1-gather)*1.6;
-        const rad = 92+(1-gather)*(38+57*Math.sin(i*13)**2);
-        return <circle key={i} cx={300+rad*Math.cos(a)} cy={150+rad*Math.sin(a)} r={i===48?8:3.4}
-          opacity={.46+gather*.54} fill={i===48?"#de6648":"#696eac"}/>;
-      })}
-      <text x="300" y="162" fill="#424871" textAnchor="middle" fontSize="37" opacity={gather}>72%</text>
-    </>}
-    {index === 2 && <>
-      <rect x="93" y="121" width="334" height="58" rx="29" fill="#fff" opacity=".77"/>
-      <path d="M122 150H396" stroke="#dfdfed" strokeWidth="10" strokeLinecap="round"/>
-      <path d={"M122 150H"+(123+273*ease(t,0,.68))} stroke="#666daf" strokeWidth="10" strokeLinecap="round"/>
-      <g transform={"translate("+(484-96*reveal)+" "+(150-78*reveal)+")"} opacity={ease(t,.16,.27)}>
-        <rect x={-131*reveal} y={-31*reveal} width={262*reveal} height={62*reveal} rx="12" fill="#fff"/>
-        <circle cx={-98*reveal} r="14" fill={"url(#"+id+"-sun)"}/>
-        <path d="M-65 -6h149M-65 7h96" strokeWidth="5" strokeLinecap="round" opacity={reveal} stroke="#a6a1c4"/>
-      </g>
-    </>}
+function clock(seconds: number) {
+  const whole = Math.round(seconds);
+  return String(Math.floor(whole / 60)).padStart(2, "0") + ":" + String(whole % 60).padStart(2, "0");
+}
+
+function PlayIcon() {
+  return <svg width="18" height="18" aria-hidden="true" viewBox="0 0 18 18">
+    <path fill="currentColor" d="M4 3.7a1 1 0 0 1 1.5-.86l10 5.3a1 1 0 0 1 0 1.72l-10 5.3A1 1 0 0 1 4 14.3z"/>
   </svg>;
 }
 
 export default function MotionCase() {
-  const [index, select] = useState(0);
-  const [alt, compare] = useState(false);
-  const [at, setAt] = useState(.48);
-  const [playing, play] = useState(false);
-  const lang = useLanguage().language === "zh" ? 0 : 1;
-  const zh = lang === 0;
-  const score = scores[index];
-  useEffect(() => {
-    if (!playing) return;
-    let frame = 0;
-    let last = performance.now();
-    const next = (now:number) => {
-      const elapsed = (now-last)/3200;
-      last = now;
-      setAt(prev => Math.min(1,prev+elapsed));
-      frame = requestAnimationFrame(next);
-    };
-    frame = requestAnimationFrame(next);
-    return () => cancelAnimationFrame(frame);
-  }, [playing]);
-  useEffect(()=>{ if (at >= 1) play(false); }, [at]);
-
-  return <article className="edition motion-sheet" data-title="motion-studies">
-    <header><small>04 &nbsp; / &nbsp; MOTION STUDIES</small>
-      <h2 id="project-detail-title">{zh ? "动效实验" : "Motion studies"}</h2>
-      <p>{zh ? "从横向课题里抽出三个关于时间的问题，用几何图形重新演示。拖动时间轴，或者换个时序试试。" : "Three timing questions from collaborative research, redrawn in simple shapes. Scrub the timeline or try a different sequence."}</p></header>
-    <div className="motion-tabs" role="group" aria-label={zh?"实验":"Study"}>
-      {scores.map((item,i)=><button type="button" key={i} aria-pressed={index===i} onClick={()=>{
-        select(i); compare(false); setAt(.48); play(false);
-      }}>0{i+1}　{item.name[lang]}</button>)}
-    </div>
-    <div className="motion-stage">
-      <Scene index={index} t={at} alt={alt} />
-      <div className="motion-controller">
-        <button type="button" onClick={()=>{if(at>=1)setAt(0); play(!playing)}}>{playing ? (zh?"暂停":"Pause") : (zh?"播放":"Play")}</button>
-        <input type="range" min={0} max={1000} value={Math.round(at*1000)} aria-label={zh?"动画进度":"Animation position"}
-          aria-valuetext={Math.round(at*100)+"%"} onChange={e=>{play(false); setAt(+e.target.value/1000)}}/>
-        <button type="button" onClick={()=>{setAt(0);play(true)}}>{zh?"重播":"Replay"} ↺</button>
-      </div>
-    </div>
-    <div className="motion-tabs motion-tabs--timing">
-      {score.beats.map((beat,i)=><button type="button" key={i} onClick={()=>{play(false);setAt([.16,.48,.98][i])}}
-        aria-pressed={(at<.33?0:at<.67?1:2)===i}>{beat[lang]}</button>)}
-    </div>
-    <div className="edition-essay"><h3>{score.title[lang]}</h3>
-      <div><p>{score.note[lang]}</p>
-        <div className="motion-compare" role="group" aria-label={zh?"对比时序":"Compare timing"}>
-          {[score.normal,score.alt].map((v,i)=><button type="button" key={i} aria-pressed={alt===Boolean(i)}
-            onClick={()=>{ compare(Boolean(i)); play(false); setAt(index === 1 ? .22 : .5); }}>{v[lang]}</button>)}
+  const zh = useLanguage().language === "zh";
+  const lang = zh ? 0 : 1;
+  const player = useRef<HTMLVideoElement>(null);
+  const [current, setCurrent] = useState(0);
+  const [view, setView] = useState<"poster" | "film" | "frame">("poster");
+  const [playing, setPlaying] = useState(false);
+  const [continuous, setContinuous] = useState(false);
+  const [half, setHalf] = useState(false);
+  const [time, setTime] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const film = films[current];
+  const file = (i: number) => base + films[i].id + ".mp4";
+  const title = film.name[lang];
+  const revealPlayer = (el: HTMLVideoElement) => {
+    const bounds = el.getBoundingClientRect();
+    const bar = el.closest("#theme-panel")?.querySelector(".archive__project-toolbar");
+    if (bar && bounds.top < bar.getBoundingClientRect().bottom) {
+      el.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  };
+  const startFilm = (i: number, autoAdvance = false) => {
+    const el = player.current;
+    if (!el) return;
+    if (i === current && playing) { el.pause(); return; }
+    if (!autoAdvance) revealPlayer(el);
+    if (el.getAttribute("src") !== file(i) || failed) {
+      setCurrent(i);
+      setTime(0);
+      setFailed(false);
+      el.src = file(i);
+    }
+    setView("film");
+    // Keep playback in the selection gesture, including on mobile browsers.
+    void el.play().catch(error => {
+      if (error.name === "NotAllowedError") setView("poster");
+      else if (error.name !== "AbortError") setFailed(true);
+    });
+  };
+  const freeze = (at: number) => {
+    const el = player.current;
+    if (!el) return;
+    el.pause();
+    revealPlayer(el);
+    if (!el.hasAttribute("src")) el.src = file(current);
+    setView("frame");
+    if (el.readyState === 0) el.preload = "auto";
+    el.currentTime = at;
+    setTime(at);
+  };
+  const toggleSpeed = () => {
+    const el = player.current;
+    if (!el) return;
+    el.defaultPlaybackRate = el.playbackRate = half ? 1 : 0.5;
+    setHalf(!half);
+  };
+  return (
+    <article className="edition motion-sheet" data-title="motion-studies" data-film={film.id}>
+      <header className="motion-mast">
+        <div>
+          <small>04　/　MOTION STUDIES</small>
+          <h2 id="project-detail-title">{zh ? "动效实验" : "Motion studies"}</h2>
+        </div>
+        <div className="motion-mode">
+          <time>{zh ? "3 部短片" : "3 films"}　/　{clock(films.reduce((sum,f) => sum + f.duration,0))}</time>
+          <button type="button" role="switch" aria-checked={continuous} onClick={() => setContinuous(!continuous)}>
+            {zh ? "连播" : "Auto-next"}<span aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+      <div className="motion-theater">
+        <div className="motion-screen">
+          <video ref={player} playsInline preload="none" controls={view === "film"}
+            poster={base + film.id + ".jpg"} aria-label={title}
+            onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
+            onRateChange={event => setHalf(event.currentTarget.playbackRate === 0.5)}
+            onTimeUpdate={event => setTime(event.currentTarget.currentTime)}
+            onError={() => { setFailed(true); setPlaying(false); }}
+            onEnded={() => {
+              setPlaying(false);
+              if (continuous && current + 1 < films.length) startFilm(current + 1, true);
+            }}>
+            {!zh && <track key={film.id} kind="subtitles" label="English" srcLang="en" default
+              src={base + film.id + ".en.vtt"} />}
+          </video>
+          {failed ? <a className="motion-recover" href={file(current)}>{zh ? "打开视频文件" : "Open film"} ↗</a>
+            : view !== "film" && (
+              <button className={"motion-start" + (view === "frame" ? " motion-resume" : "")} type="button"
+                aria-label={(zh ? "播放" : "Play ") + title} onClick={() => startFilm(current)}>
+                <span><PlayIcon/>{view === "poster" && (zh ? "播放" : "Play")}</span>
+              </button>
+            )}
+        </div>
+        <div className="motion-program" role="group" aria-label={zh ? "片单" : "Films"}>
+          {films.map((item,i) => (
+            <button type="button" key={item.id} aria-current={current === i ? "true" : undefined}
+              onClick={() => startFilm(i)}
+              aria-label={(current === i && playing ? (zh ? "暂停" : "Pause ") : (zh ? "播放短片 " : "Play film ")) + item.name[lang]}>
+              <span className="motion-cover"><img src={base + item.id + "-tab.jpg"} alt=""/>
+                {playing && current === i && <span aria-hidden="true">Ⅱ</span>}
+              </span>
+              <span className="motion-name">{item.name[lang]}<time>0{i + 1}　/　{clock(item.duration)}</time></span>
+            </button>
+          ))}
         </div>
       </div>
-    </div>
-  </article>;
+      <div className="motion-caption" aria-live="polite">
+        <div><small>{film.medium[lang]}</small><h3>{title}</h3></div>
+        <p>{film.note[lang]}</p>
+      </div>
+      <div className="motion-inspect">
+        <div className="motion-frame-head">
+          <strong>{zh ? "点击画面定格" : "Freeze frame"}</strong>
+          <button type="button" aria-pressed={half} onClick={toggleSpeed}>
+            {zh ? "半速" : "Slow"}　0.5×
+          </button>
+          <button type="button" onClick={() => startFilm(current)}>
+            {playing ? (zh ? "暂停" : "Pause") : (zh ? "播放" : "Play")}
+            {playing ? <span aria-hidden="true">Ⅱ</span> : <PlayIcon/>}
+          </button>
+        </div>
+        <div className="motion-strip" role="group" aria-label={zh ? "关键帧" : "Key frames"}>
+          {film.frames.map(([at,cn,en], i) => (
+            <button type="button" key={film.id + i}
+              aria-current={view !== "poster" && time >= at - .04 && time < (film.frames[i+1]?.[0] ?? Infinity) - .04 ? "step" : undefined}
+              onClick={() => freeze(at)}>
+              <img src={base + film.id + "-" + i + ".jpg"} decoding="async" alt="" />
+              <span>{zh ? cn : en}<time>{at.toFixed(2)}s</time></span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
 }
