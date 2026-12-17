@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 216">
+  <defs><linearGradient id="paper"><stop stop-color="#dddffa"/><stop offset="1" stop-color="#ffe9cf"/></linearGradient>
+  <linearGradient id="silk" x2="0.4" y2="1"><stop stop-color="#a392d4"/><stop offset="1" stop-color="#51589d"/></linearGradient>
+  <radialGradient id="pearl" cx="35%" cy="24%" r="78%"><stop stop-color="#fff3cc"/><stop offset=".45" stop-color="#f6ab75"/><stop offset="1" stop-color="#d65a38"/></radialGradient></defs>
+  <rect width="360" height="216" fill="url(#paper)"/>
+  <g fill="none" stroke="#474782" stroke-width="1.6" stroke-dasharray="2 4"><circle cx="89" cy="108" r="62"/><circle cx="271" cy="108" r="62"/></g>
+  <g fill="url(#silk)"><circle cx="89" cy="108" r="26"/><circle cx="271" cy="108" r="26"/></g>
+  <path d="M89 108C128 132 140 98 180 98S245 132 271 108" stroke="#7774b7" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <circle cx="180" cy="91" r="20" stroke="white" stroke-width="2" fill="url(#pearl)"/>
+</svg>

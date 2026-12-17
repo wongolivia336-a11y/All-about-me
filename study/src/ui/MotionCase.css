@@ -1,0 +1,20 @@
+.motion-sheet header p { max-width:60ch; padding-top:12px; }
+.motion-sheet button { min-height:44px; padding:8px; color:var(--deep); background:none; border:0; font:520 14px/1.4 var(--font-sans); cursor:pointer; }
+.motion-sheet button:hover { color:var(--spot); background:#8288b615; }
+.motion-tabs { display:grid; grid-template-columns:repeat(3,1fr); margin-top:var(--gap); }
+.motion-tabs button { border-bottom:2px solid var(--rule); }
+.motion-tabs button[aria-pressed="true"] { border-color:var(--spot); font-weight:700; }
+.motion-stage { padding-top:12px; background:radial-gradient(ellipse 38% 76% at 70% 42%, #ffe3c985,transparent),linear-gradient(120deg,#e0e5f4,#f5efe9); }
+.motion-stage svg { display:block; width:100%; max-height:40vh; }
+.motion-controller { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; padding:6px 2%; }
+.motion-controller input { margin:0; width:100%; min-width:0; height:40px; accent-color:var(--spot); cursor:ew-resize; }
+.motion-tabs--timing { margin:0; }
+.motion-tabs--timing button { font-size:13px; border-bottom:1px solid var(--rule); }
+.motion-tabs--timing button[aria-pressed="true"] { background:var(--tint); color:var(--spot); }
+.motion-compare { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.motion-compare button { padding:7px 13px; border:1px solid var(--rule); border-radius:3px; }
+.motion-compare button[aria-pressed=true] { background:var(--spot); color:white; }
+@container edition (max-width:400px) {
+  .motion-sheet button { padding:5px; font-size:13px; }
+  .motion-controller { gap:4px; }
+}

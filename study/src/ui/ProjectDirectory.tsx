@@ -29,6 +29,7 @@ const fieldOf = (entry: ArchiveEntry): Field => {
   return "play";
 };
 const formatOf = (entry: ArchiveEntry): Format => {
+  if (entry.id === "street-stall") return "web";
   if (entry.status === "prototype" || entry.id === "bioaz-agent-workbench") return "prototype";
   if (fieldOf(entry) === "research") return "study";
   return entry.links.some(link => link.url.includes(".vercel.app")) ? "web" : "repository";
@@ -37,7 +38,16 @@ const drawings: Record<string, string> = {
   "bioaz-agent-workbench": "bioaz",
   "knock-knock": "knock-knock",
   qiaopi: "qiaopi",
+  "zhenru-temple": "zhenru",
 };
+const folios = [...featuredEntries, ...allProjectEntries.filter(item => item.id === "zhenru-temple" && !item.featured)];
+const screens = [
+  { id: "psychologist-cafe", image: "terrace.webp", zh: "实机短片", en: "Film", time: "00:40" },
+  { id: "yugo", image: "yugo-landscape.jpg", zh: "亲子原型", en: "Prototype", time: "01:24" },
+  { id: "street-stall", image: "stall-12.jpg", zh: "试玩", en: "Playable", time: "00:42" },
+  { id: "motion-studies", image: "motion.svg", zh: "动效拆解", en: "Scrub", time: "× 03" },
+];
+const pinned = new Set([...folios, ...screens].map(item => item.id));
 const ink = (field: Field) => ({
   "--directory-ink": fields[field].ink, "--directory-tint": fields[field].tint,
 }) as CSSProperties;
@@ -52,8 +62,9 @@ function Work({ entry, onOpen, featured }: {
   const zh = language === "zh";
   const work = projectText(entry, language);
   const drawing = featured && drawings[entry.id];
+  const screen = featured && screens.find(s => s.id === entry.id);
   const form = formats[formatOf(entry)][language];
-  const subject = entry.id === "knock-knock" ? work.tags[2] : work.tags[0];
+  const subject = entry.id === "knock-knock" ? (work.tags[2] ?? work.tags[0]) : work.tags[0];
 
   return (
     <article className="catalog-work" data-featured={featured || undefined}
@@ -66,21 +77,26 @@ function Work({ entry, onOpen, featured }: {
           const box = event.currentTarget.getBoundingClientRect();
           onOpen(entry, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
         }}>
-        {drawing ? (
+        {screen ? (
+          <span className="catalog-screen">
+            <img src={"/portfolio/editions/" + screen.image} decoding="async" alt="" />
+            <small>{screen.time}</small>
+          </span>
+        ) : drawing ? (
           <span className="catalog-work__print">
-            <img src={"/visuals/selected-works/" + drawing + "-cutout.png"} alt="" decoding="async" />
+            <img src={drawing === "zhenru" ? "/visuals/quick-read/education/zhenru.svg" : "/visuals/selected-works/" + drawing + "-cutout.png"} alt="" decoding="async" />
           </span>
         ) : <img className="catalog-work__icon" src={entry.desktopIcon} alt="" width="28" height="28" />}
         <span className="catalog-work__text">
           <strong>{work.title}</strong>
           {featured
-            ? <span className="catalog-work__caption">{subject} · {form}</span>
+            ? <span className="catalog-work__caption">{screen ? screen[language] : subject + " · " + form}</span>
             : <span className="catalog-work__description">{work.summary}</span>}
         </span>
         {!featured && <span className="catalog-work__format">{form}</span>}
         <span className="catalog-work__arrow" aria-hidden="true">↗</span>
       </button>
-      {entry.links.length > 0 && (
+      {!screen && entry.links.length > 0 && (
         <details className="catalog-work__files">
           <summary aria-label={work.title + (zh ? " 的链接" : " links")}>
             <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -157,14 +173,23 @@ export function ProjectDirectory({ onOpen }: { onOpen: OpenProject }) {
       </div>
       <span className="sr-only" role="status">{zh ? `共 ${matches.length} 件作品` : `${matches.length} projects`}</span>
       {overview && (
+        <>
         <section className="catalog-feature" aria-labelledby={group + "-feature"}>
-          <h3 id={group + "-feature"}><span aria-hidden="true">✳</span> {zh ? "精选作品" : "Selected work"}</h3>
-          <div>{featuredEntries.map(entry => <Work key={entry.id} entry={entry} onOpen={onOpen} featured />)}</div>
+          <h3 id={group + "-feature"}><span aria-hidden="true">✳</span> {zh ? "设计案例" : "Case studies"}</h3>
+          <div>{folios.map(entry => <Work key={entry.id} entry={entry} onOpen={onOpen} featured />)}</div>
         </section>
+        <section className="catalog-feature catalog-recent" aria-labelledby={group + "-recent"}>
+          <h3 id={group + "-recent"}><span aria-hidden="true">▷</span> {zh ? "放映与试玩" : "Watch & play"}</h3>
+          <div>{screens.map(screen => {
+            const entry = allProjectEntries.find(item => item.id === screen.id);
+            return entry && <Work key={entry.id} entry={entry} onOpen={onOpen} featured />;
+          })}</div>
+        </section>
+        </>
       )}
       <ol className="project-index">
         {fieldIds.map(id => {
-          const list = matches.filter(entry => fieldOf(entry) === id && !(overview && entry.featured));
+          const list = matches.filter(entry => fieldOf(entry) === id && !(overview && pinned.has(entry.id)));
           return list.map((entry, i) => (
             <li key={entry.id}>
               {i === 0 && <h3 className="catalog-heading" style={ink(id)}>

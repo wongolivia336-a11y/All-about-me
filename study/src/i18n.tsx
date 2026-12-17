@@ -548,7 +548,10 @@ interface LanguageContextValue {
   copy: Copy;
 }
 
-const LanguageContext = createContext<LanguageContextValue | null>(null);
+// Copy edits in Vite can refresh lazy readers before the provider.
+const LanguageContext: React.Context<LanguageContextValue | null> =
+  import.meta.hot?.data.languageContext ?? createContext<LanguageContextValue | null>(null);
+if (import.meta.hot) import.meta.hot.data.languageContext = LanguageContext;
 const STORAGE_KEY = "four-hearts-language";
 
 function readLanguage(): Language {
@@ -647,8 +650,20 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "glassaha", summary: "隔着毛玻璃，还能看清窗外多少？我在网页上试了几种透光的办法。", tags: ["前端实验", "雾面玻璃", "视觉设计"] },
   },
   "psychologist-cafe": {
-    en: { title: "Philosopher’s Café", summary: "Take a photo of dinner for one and invite an AI philosopher to join you. As you talk, the drawing fills with colour.", tags: ["AI", "Conversation", "Dining"] },
-    zh: { title: "在场 · 哲学家咖啡馆", summary: "一个人吃饭，拍张照，请一位 AI 哲学家入座。你们慢慢聊，桌上的画也慢慢有了颜色。", tags: ["AI", "对话", "独食"] },
+    en: { title: "Philosopher’s Café", summary: "Twelve minutes left on my lunch break. Why am I reaching for my phone? I passed the question around a café table.", tags: ["AI", "Dialogue", "Sources"] },
+    zh: { title: "在场 · 存在主义咖啡馆", summary: "午休还剩十二分钟，手怎么又摸到了手机？我把同一个问题沿着咖啡桌传了一圈。", tags: ["AI", "对话", "溯源"] },
+  },
+  yugo: {
+    en: { title: "YuGo", summary: "A Mandarin practice prototype for children with developmental language disorder and their families. Move a card and the bird flies the other way.", tags: ["DLD", "Mandarin", "Family"] },
+    zh: { title: "语果 YuGo", summary: "为有发展性语言障碍的孩子和家人做的普通话共练原型。挪一张图卡，小鸟就换个方向飞。", tags: ["DLD", "语言设计", "亲子共练"] },
+  },
+  "street-stall": {
+    en: { title: "Street Stall", summary: "Run a street food stand. Spread batter, toss rice or draw in hot sugar. The speed of your hand changes what you serve.", tags: ["Game", "Gesture", "Simulation"] },
+    zh: { title: "摊上点事儿", summary: "一条可以亲自出摊的小吃街。摊糊、颠锅、画糖画，手上的轻重和快慢都算数。", tags: ["小游戏", "手势", "模拟经营"] },
+  },
+  "motion-studies": {
+    en: { title: "Motion Studies", summary: "A handoff, a charging indicator and a reminder. Scrub through each study to see what the timing changes.", tags: ["Motion", "Timing", "Interaction"] },
+    zh: { title: "动效实验", summary: "交接、充电、提醒。三个可以拖着时间看的动效小实验。", tags: ["动效", "时序", "交互"] },
   },
   "a-box-of-days": {
     en: { title: "A Box of Days", summary: "I drew a box of chocolates, one for each day. Unwrap one and write about your day inside the wrapper.", tags: ["Calendar", "Drawing", "PWA"] },
@@ -673,6 +688,10 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
 };
 
 const linkLabels: Record<string, Record<Language, string>> = {
+  接着讲: { zh: "接着讲", en: "Take turns" },
+  试拼故事: { zh: "试拼故事", en: "Try the story builder" },
+  看设计展板: { zh: "看设计展板", en: "View the poster" },
+  去摆摊: { zh: "去摆摊", en: "Play the game" },
   "报告源码": { en: "Report code", zh: "报告源码" },
   "报价源码": { en: "Quote code", zh: "报价源码" },
   "报告原型": { en: "Report demo", zh: "报告原型" },

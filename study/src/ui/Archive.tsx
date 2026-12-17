@@ -1,3 +1,4 @@
+import { CaseMenu } from "./CaseMenu";
 import { ProjectDirectory } from "./ProjectDirectory";
 import { ProjectLink } from "./ProjectLink";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
@@ -27,6 +28,20 @@ import { currentIndexReturn, useIndexReturn } from "./useIndexReturn";
 import "./ReadingActions.css";
 
 const ZhenruStudy = lazy(() => import("./ZhenruStudy"));
+const BioAZCase = lazy(() => import("./BioAZCase").then(module => ({ default: module.BioAZCase })));
+const KnockCase = lazy(() => import("./KnockCase").then(module => ({ default: module.KnockCase })));
+const StudioCase = lazy(() => import("./StudioCase"));
+const MotionCase = lazy(() => import("./MotionCase"));
+const caseReaders: Partial<Record<string, React.ComponentType<{entry: ArchiveEntry}>>> = {
+  "zhenru-temple": ZhenruStudy,
+  qiaopi: Qiaopi,
+  "bioaz-agent-workbench": BioAZCase,
+  "knock-knock": KnockCase,
+  "psychologist-cafe": StudioCase,
+  yugo: StudioCase,
+  "street-stall": StudioCase,
+  "motion-studies": MotionCase,
+};
 
 interface ArchiveProps {
   active: boolean;
@@ -155,6 +170,7 @@ export function ProjectDetail({
   const { language, copy } = useLanguage();
   const definition = themeText(entry.primaryTheme, language);
   const localized = projectText(entry, language);
+  const Reader = caseReaders[entry.id];
   return (
     <section
       id="theme-panel"
@@ -175,7 +191,7 @@ export function ProjectDetail({
         if (event.key !== "Tab") return;
         const root = event.currentTarget;
         const controls = Array.from(root.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          'a[href], button:not([disabled]), video[controls], input:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
         )).filter((element) => element.offsetParent !== null);
         if (controls.length === 0) return;
         const first = controls[0];
@@ -199,13 +215,14 @@ export function ProjectDetail({
         <button className="archive__back" type="button" onClick={onBack}>
           <span aria-hidden="true">←</span><span>{backLabel ?? copy.backToWorld}</span>
         </button>
+        <CaseMenu id={entry.id} key={entry.id} />
         <LanguageSwitch className="archive__language" />
       </div>
-      {entry.id === "zhenru-temple" ? (
+      {Reader ? (
         <Suspense fallback={<p id="project-detail-title" role="status">{localized.title}</p>}>
-          <ZhenruStudy entry={entry} />
+          <Reader key={entry.id} entry={entry} />
         </Suspense>
-      ) : entry.id === "qiaopi" ? <Qiaopi entry={entry} /> : <div className="archive__project-grid">
+      ) : <div className="archive__project-grid">
         <div>
           <p className="archive__eyebrow">{definition.label} / {localized.type}</p>
           <h2 id="project-detail-title">{localized.title}</h2>
@@ -839,6 +856,7 @@ export function Archive({
       {selectedProject && (
         <div className={!worldFocused ? "v9-detail-layer" : undefined} onClick={(event) => { if (!worldFocused && event.target === event.currentTarget) closeProject(); }}>
           <ProjectDetail
+            key={selectedProject.id}
             entry={selectedProject}
             detailRef={detailRef}
             onBack={closeProject}

@@ -51,6 +51,7 @@ function ProjectPreview({ url, dismiss }: { url: string; dismiss: () => void }) 
 
   useLayoutEffect(() => {
     const modal = dialog.current!;
+    document.querySelectorAll<HTMLVideoElement>(".edition-film video").forEach(video => video.pause());
     modal.showModal();
     return () => modal.close();
   }, []);
@@ -77,9 +78,9 @@ function ProjectPreview({ url, dismiss }: { url: string; dismiss: () => void }) 
         <a href={url} target="_blank" rel="noopener noreferrer">{zh ? "新窗口" : "New tab"} ↗</a>
       </header>
       <div className="project-preview__page">
-        {loading && <div role="status">{zh ? "正在打开" : "Opening"} {new URL(url).hostname}…</div>}
+        {loading && <div role="status">{zh ? "正在打开" : "Opening"} {url.startsWith("/") ? "" : new URL(url).hostname}…</div>}
         <iframe key={revision} title={title} src={url} referrerPolicy="no-referrer"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          sandbox={url.startsWith("/") ? undefined : "allow-scripts allow-same-origin allow-forms allow-popups"}
           onLoad={() => setLoading(false)} />
       </div>
     </dialog>
