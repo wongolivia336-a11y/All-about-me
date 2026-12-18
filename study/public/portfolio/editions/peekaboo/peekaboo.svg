@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#d85918" viewBox="0 0 522 111" role="img" aria-label="Peekaboo" lang="en">
+<defs><filter id="wax" x="-8%" y="-18%" width="116%" height="136%" color-interpolation-filters="sRGB">
+        <feTurbulence baseFrequency=".16 .24" numOctaves="3" seed="21" result="grain"/>
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="4" xChannelSelector="R" yChannelSelector="B" result="pencil"/>
+        <feTurbulence baseFrequency=".68 .96" numOctaves="2" seed="12"/>
+        <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 2.7 0 0 .63"/>
+        <feComposite in="pencil" operator="in"/>
+      </filter></defs>
+          <g filter="url(#wax)" stroke="currentColor" stroke-width="12.8" fill="none" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M19 20Q18 56 22 93M15 22C43 2 76 18 65 42Q57 59 23 59"/>
+            <path d="M85 73C105 71 127 66 119 54C105 34 70 60 83 83Q93 102 124 86"/>
+            <path transform="rotate(6 160 67)" d="M147 70Q194 70 180 51C166 35 138 54 143 76Q150 101 184 86"/>
+            <path d="M207 14Q203 46 206 90M241 43Q223 60 207 70M221 61Q232 79 247 88"/>
+            <path d="M300 54C281 33 255 66 265 85Q276 102 300 71M302 49Q299 79 306 90"/>
+            <path transform="rotate(-3 340 55)" d="M329 17Q327 60 333 88M334 64Q359 33 371 57C386 88 338 108 333 80"/>
+            <path transform="translate(0 3)" d="M412 46C388 49 385 90 411 91C444 93 441 42 411 47"/>
+            <path d="M473 43C449 47 443 86 470 89C495 92 509 50 478 44L469 43"/>
+          </g>
+          <g filter="url(#wax)" fill="#539148">
+            <path d="M479 31Q457 29 456 8Q477 9 479 31"/>
+            <path d="M482 31Q484 10 509 10Q505 28 482 31"/>
+          </g>
+        </svg>

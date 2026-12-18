@@ -247,6 +247,75 @@
   .catalog-work__open:is(:hover,:focus-visible) .catalog-work__arrow { transform: translate(2px, -2px); }
   .catalog-work__open:is(:hover,:focus-visible) .catalog-work__print img { transform: translateX(var(--registration, 0)) rotate(-3deg) scale(1.06); }
 }
+.catalog-screening {
+  --rust: #99441f;
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  background: #faf2e4;
+  border-block: 1px solid #99441f35;
+  color: #412e22;
+}
+.catalog-screening button {
+  display: grid;
+  grid-template-columns: clamp(108px, 24cqw, 164px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(10px, 3cqw, 30px);
+  padding: 0 0 0 2cqw;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+  scroll-margin-top: 70px;
+}
+.catalog-screening img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+.catalog-screening button > span { display: grid; gap: 7px; padding-block: 12px; }
+.catalog-screening small { font: 520 12px/1.5 var(--font-sans); }
+.catalog-screening time { color: var(--rust); font-family: var(--font-mono); }
+.catalog-screening strong {
+  font: 600 clamp(22px, 4.6cqw, 34px)/1.25 Georgia, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  letter-spacing: .03em;
+}
+.catalog-screening__action, .catalog-screening a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--rust);
+  font: 550 13px/1.5 var(--font-sans);
+}
+.catalog-screening > div {
+  display: grid;
+  padding-inline: 4cqw;
+  border-left: 1px dashed #99441f60;
+}
+.catalog-screening a {
+  min-height: 40px;
+  justify-content: space-between;
+  text-decoration: none;
+  scroll-margin-top: 70px;
+}
+.catalog-screening button:is(:hover,:focus-visible) strong { color: var(--rust); }
+.catalog-screening a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.catalog-screening :is(button,a):focus-visible { outline: 2px solid var(--rust); outline-offset: -2px; }
+@container (max-width: 450px) {
+  .catalog-screening { grid-template-columns: minmax(0, 1fr); }
+  .catalog-screening button { grid-template-columns: 35% 1fr; }
+  .catalog-screening small { font-size: 11px; }
+  .catalog-screening strong { font-size: clamp(17px, 6.5cqw, 25px); }
+  .catalog-screening > div {
+    display: flex;
+    justify-content: space-evenly;
+    border-left: none;
+    border-top: 1px dashed #99441f60;
+  }
+}
 .catalog-screen {
   grid-column:1/-1; position:relative; display:block; aspect-ratio:1.62; width:100%; overflow:hidden;
   border-radius:5px; background:#edeee7; box-shadow:0 1px 0 #39221219;
@@ -264,7 +333,7 @@
   .catalog-work__open:is(:hover,:focus-visible) .catalog-screen img { transform:scale(1.055); }
 }
 @container (max-width: 570px) {
-  .catalog-recent > div { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .project-directory .catalog-recent > div { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
   .project-directory .catalog-recent .catalog-work__open { display:block; width:100%; padding:0; }
   .catalog-screen { margin-bottom:6px; }
   .catalog-recent .catalog-work__arrow { display:none; }

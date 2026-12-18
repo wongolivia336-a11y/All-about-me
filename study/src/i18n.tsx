@@ -337,7 +337,7 @@ const translations: Record<Language, Copy> = {
     educationTitle: "Tongji University · AI & Data Design",
     educationBody: "I’m a graduate student at Tongji’s College of Design and Innovation. I studied industrial design with a minor in Chinese language and literature.",
     selectedWorkTitle: "Three projects",
-    selectedWorkBody: "A workbench for researchers, a robot that answers a knock and a letter home to Chaoshan.",
+    selectedWorkBody: "A workbench for researchers, a robot that learns your knock and a letter home to Chaoshan.",
     openExperience: "View experience",
     openEducation: "Open research notes",
     browseSelectedWork: "Browse selected work",
@@ -514,7 +514,7 @@ const translations: Record<Language, Copy> = {
     educationTitle: "同济大学 · 人工智能与数据设计",
     educationBody: "我在同济大学设计创意学院读研。本科学工业设计，辅修汉语言文学。",
     selectedWorkTitle: "三件作品",
-    selectedWorkBody: "给研究做报价的工作台、懂得应门的小机器人，还有一封从南洋寄回潮汕的家书。",
+    selectedWorkBody: "给研究做报价的工作台、记得你敲门节奏的机器人，还有一封从南洋寄回潮汕的家书。",
     openExperience: "查看实习经历",
     openEducation: "展开研究资料",
     browseSelectedWork: "浏览精选作品",
@@ -618,8 +618,8 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "meow gallery", summary: "桌面上还有一只多米。戳破一个泡泡，听它喵一声。", tags: ["桌面宠物", "猫", "创意技术"] },
   },
   "knock-knock": {
-    en: { title: "KNOCK KNOCK", summary: "A little robot answers a knock with light and sound. I wanted to see what a difference half a beat could make.", tags: ["Interaction", "Light", "Companion robot"] },
-    zh: { title: "KNOCK KNOCK", summary: "敲一下，小机器人用灯光和声音应门。我想试试，晚半拍再亮灯，感觉会差多少。", tags: ["交互", "光", "陪伴机器人"] },
+    en: { title: "KNOCK KNOCK", summary: "A companion robot with no face. Knock twice. The next time you meet, it goes first, in your rhythm.", tags: ["Sound & light", "Interaction", "Companion robot"] },
+    zh: { title: "KNOCK KNOCK", summary: "一只没有五官的陪伴机器人。你敲两下，下回见面，轮到它照着你的节奏先敲。", tags: ["声光设计", "交互", "陪伴机器人"] },
   },
   "zhang-zao": {
     en: { title: "Zhang Zao / Two Sides of a Mirror", summary: "I mapped the classical images in Zhang Zao’s poems, following them into the everyday scenes of his own time.", worldSummary: "Classical images in Zhang Zao’s poems, mapped.", tags: ["Data visualization", "Research", "Culture"] },
@@ -630,8 +630,8 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "潮来有信", summary: "家书和家用，同封寄出。我和于亚倩用三张海报画出侨批从南洋回潮汕的路。", worldSummary: "从南洋寄回潮汕的家书和家用。", tags: ["数据叙事", "档案", "地理"] },
   },
   peekaboo: {
-    en: { title: "Peekaboo", summary: "How long does the last child stay in hiding? A film adaptation of Yuan Zhesheng’s 《寂寞的游戏》.", tags: ["Film", "Literary adaptation", "Moving image"] },
-    zh: { title: "Peekaboo", summary: "捉迷藏，最后一个人要躲到几时？改编自袁哲生小说《寂寞的游戏》。", tags: ["影像", "文学转译", "视频"] },
+    en: { title: "PEEKABOO", summary: "How long does the last child stay in hiding? A two-minute animated film inspired by Yuan Zhesheng’s short story 《寂寞的游戏》.", tags: ["Animation", "Literary adaptation", "Blender", "Interactive film site"] },
+    zh: { title: "寂寞的游戏", summary: "捉迷藏，最后一个人要躲到几时？受袁哲生同名小说启发的两分钟独立动画短片。", tags: ["独立动画", "文学改编", "Blender", "交互网页"] },
   },
   "zhenru-temple": {
     en: { title: "Zhenru Temple", summary: "While modelling Zhenru Temple, I couldn’t line up the inside peak with the ridge outside. I went back to the restoration drawings.", tags: ["Architectural history", "Archival research", "3D modeling"] },
@@ -662,8 +662,8 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "摊上点事儿", summary: "一条可以亲自出摊的小吃街。摊糊、颠锅、画糖画，手上的轻重和快慢都算数。", tags: ["小游戏", "手势", "模拟经营"] },
   },
   "motion-studies": {
-    en: { title: "Motion Studies", summary: "A handoff, a charging indicator and a reminder. Scrub through each study to see what the timing changes.", tags: ["Motion", "Timing", "Interaction"] },
-    zh: { title: "动效实验", summary: "交接、充电、提醒。三个可以拖着时间看的动效小实验。", tags: ["动效", "时序", "交互"] },
+    en: { title: "Motion Studies", summary: "Three films with sound. A handoff between screens, a swallow following the charge and a letter that remembers just one line.", tags: ["Motion", "Timing", "Interaction"] },
+    zh: { title: "动效实验", summary: "跨屏交接的一瞬、沿光弧飞行的燕子和一封只记住一句话的信。三部有声动效短片。", tags: ["动效", "时序", "交互"] },
   },
   "a-box-of-days": {
     en: { title: "A Box of Days", summary: "I drew a box of chocolates, one for each day. Unwrap one and write about your day inside the wrapper.", tags: ["Calendar", "Drawing", "PWA"] },
@@ -697,6 +697,7 @@ const linkLabels: Record<string, Record<Language, string>> = {
   "报告原型": { en: "Report demo", zh: "报告原型" },
   "邀请函": { en: "Invitation", zh: "邀请函" },
   "打开原型": { en: "Open prototype", zh: "打开原型" },
+  "原作放映室": { en: "Film website", zh: "原作放映室" },
   "打开作品": { en: "View project", zh: "打开作品" },
   "打开研究": { en: "View research", zh: "打开研究" },
 };
