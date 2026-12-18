@@ -230,7 +230,7 @@ export function LaptopDesktop({ language }: { language: Language }) {
     }
   }
 
-  const hasReader = (entry: ArchiveEntry) => ["qiaopi", "psychologist-cafe", "street-stall", "yugo", "motion-studies", "zhenru-temple", "bioaz-agent-workbench", "knock-knock"].includes(entry.id);
+  const hasReader = (entry: ArchiveEntry) => ["qiaopi", "peekaboo", "psychologist-cafe", "street-stall", "yugo", "motion-studies", "zhenru-temple", "bioaz-agent-workbench", "knock-knock"].includes(entry.id);
   const openApp = (app: AppKind, projectId?: string, fileView: FileView = "all") => {
     if (app === "finder") { setFinderQuery(""); setView(fileView); }
     const project = selectedProject(projectId);

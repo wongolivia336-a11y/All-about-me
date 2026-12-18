@@ -14,6 +14,11 @@ const sections: Partial<Record<string, Chapter[]>> = {
     [".kk-score", "再见面", "Next time"], [".kk-inputs", "手势取舍", "Gestures"],
     [".kk-records", "声纹与捎信", "Rhythm & mail"],
   ],
+  peekaboo: [
+    ["", "放映", "Screening"], [".pb-book", "两局捉迷藏", "Two rounds"],
+    [".pb-sound", "钢琴停下时", "The piano rests"], [".pb-count", "默数到十", "Count to ten"],
+    [".pb-paper", "纸上放映室", "Paper theatre"],
+  ],
   qiaopi: [
     ["", "三联图", "Triptych"], [".qp-note", "此岸 · 地图", "Departure"],
     [".qp-note:nth-of-type(2)", "流转 · 桑基图", "Transit"], [".qp-note:nth-of-type(3)", "彼岸 · 雨幕", "Arrival"],

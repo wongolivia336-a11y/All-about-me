@@ -31,6 +31,7 @@ const ZhenruStudy = lazy(() => import("./ZhenruStudy"));
 const BioAZCase = lazy(() => import("./BioAZCase").then(module => ({ default: module.BioAZCase })));
 const KnockCase = lazy(() => import("./KnockCase").then(module => ({ default: module.KnockCase })));
 const StudioCase = lazy(() => import("./StudioCase"));
+const PeekabooCase = lazy(() => import("./PeekabooCase"));
 const MotionCase = lazy(() => import("./MotionCase"));
 const caseReaders: Partial<Record<string, React.ComponentType<{entry: ArchiveEntry}>>> = {
   "zhenru-temple": ZhenruStudy,
@@ -41,6 +42,7 @@ const caseReaders: Partial<Record<string, React.ComponentType<{entry: ArchiveEnt
   yugo: StudioCase,
   "street-stall": StudioCase,
   "motion-studies": MotionCase,
+  peekaboo: PeekabooCase,
 };
 
 interface ArchiveProps {

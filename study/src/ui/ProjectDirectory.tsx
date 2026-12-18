@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties, type MouseEvent } from "react";
 import type { ThemeZoomOrigin } from "../brand/Heartwheel";
 import { allProjectEntries, featuredEntries, type ArchiveEntry } from "../data/library";
 import { projectText, useLanguage } from "../i18n";
@@ -14,7 +14,7 @@ const fields = {
   research: { zh: "研究与可视化", en: "Research & data", ink: "#975458", tint: "#dfb0b0" },
 };
 const formats = {
-  film: { zh: "动效短片", en: "Motion films" },
+  film: { zh: "动画与动效", en: "Animation & motion" },
   prototype: { zh: "交互原型", en: "Prototype" },
   web: { zh: "在线作品", en: "Web project" },
   study: { zh: "研究成果", en: "Study" },
@@ -30,7 +30,7 @@ const fieldOf = (entry: ArchiveEntry): Field => {
   return "play";
 };
 const formatOf = (entry: ArchiveEntry): Format => {
-  if (entry.id === "motion-studies") return "film";
+  if (entry.id === "peekaboo" || entry.id === "motion-studies") return "film";
   if (entry.id === "street-stall") return "web";
   if (entry.status === "prototype" || entry.id === "bioaz-agent-workbench" || entry.id === "knock-knock") return "prototype";
   if (fieldOf(entry) === "research") return "study";
@@ -49,7 +49,9 @@ const screens = [
   { id: "street-stall", image: "stall-12.jpg", zh: "试玩", en: "Playable", time: "00:42" },
   { id: "motion-studies", image: "motion/cover.jpg", zh: "三部动效短片", en: "Three short films", time: "01:27" },
 ];
+const screening = allProjectEntries.find(entry => entry.id === "peekaboo");
 const pinned = new Set([...folios, ...screens].map(item => item.id));
+if (screening) pinned.add(screening.id);
 const ink = (field: Field) => ({
   "--directory-ink": fields[field].ink, "--directory-tint": fields[field].tint,
 }) as CSSProperties;
@@ -63,6 +65,40 @@ function Work({ entry, onOpen, featured }: {
   const { language, copy } = useLanguage();
   const zh = language === "zh";
   const work = projectText(entry, language);
+  const open = (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus({ preventScroll: true });
+    const box = event.currentTarget.getBoundingClientRect();
+    onOpen(entry, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
+  };
+  if (featured && entry.id === "peekaboo") {
+    return (
+      <article className="catalog-screening">
+        <button type="button" data-cursor="link" data-project-entry={entry.id}
+          data-project-context="all-projects" onClick={open}>
+          <img src="/portfolio/editions/peekaboo/tree-small.webp" width="160" height="160" loading="lazy" decoding="async" alt=""
+            onError={({ currentTarget }) => {
+              if (currentTarget.src.endsWith("/tree-small.webp")) currentTarget.src = "/portfolio/editions/peekaboo/tree.webp";
+            }} />
+          <span>
+            <small>{zh ? "独立动画" : "Independent animation"}　<time dateTime="PT2M">02:00</time></small>
+            <strong>{work.title}</strong>
+            <span className="catalog-screening__action">
+              <svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path fill="currentColor" d="M1 1 10 6 1 11Z"/></svg>
+              {zh ? "看短片与手记" : "Film & notes"}
+            </span>
+          </span>
+        </button>
+        <div>
+          {entry.links.map((link, i) => (
+            <ProjectLink key={link.url} href={link.url} target="_blank" rel="noreferrer">
+              {work.links[i]} <span aria-hidden="true">↗</span>
+            </ProjectLink>
+          ))}
+        </div>
+      </article>
+    );
+  }
+
   const drawing = featured && drawings[entry.id];
   const screen = featured && screens.find(s => s.id === entry.id);
   const form = formats[formatOf(entry)][language];
@@ -74,11 +110,7 @@ function Work({ entry, onOpen, featured }: {
       <button type="button" className="catalog-work__open" data-cursor="link"
         data-project-entry={entry.id} data-project-context="all-projects"
         aria-label={work.title + " · " + form + " · " + copy.exploreProject}
-        onClick={event => {
-          event.currentTarget.focus({ preventScroll: true });
-          const box = event.currentTarget.getBoundingClientRect();
-          onOpen(entry, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
-        }}>
+        onClick={open}>
         {screen ? (
           <span className="catalog-screen">
             <img src={"/portfolio/editions/" + screen.image} decoding="async" alt="" />
@@ -182,10 +214,13 @@ export function ProjectDirectory({ onOpen }: { onOpen: OpenProject }) {
         </section>
         <section className="catalog-feature catalog-recent" aria-labelledby={group + "-recent"}>
           <h3 id={group + "-recent"}><span aria-hidden="true">▷</span> {zh ? "放映与试玩" : "Watch & play"}</h3>
-          <div>{screens.map(screen => {
-            const entry = allProjectEntries.find(item => item.id === screen.id);
-            return entry && <Work key={entry.id} entry={entry} onOpen={onOpen} featured />;
-          })}</div>
+          <div>
+            {screening && <Work entry={screening} onOpen={onOpen} featured />}
+            {screens.map(screen => {
+              const entry = allProjectEntries.find(item => item.id === screen.id);
+              return entry && <Work key={entry.id} entry={entry} onOpen={onOpen} featured />;
+            })}
+          </div>
         </section>
         </>
       )}

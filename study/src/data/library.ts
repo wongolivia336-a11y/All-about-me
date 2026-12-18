@@ -187,7 +187,7 @@ export const library: readonly ArchiveEntry[] = [
   },
   {
     id: "peekaboo",
-    title: "Peekaboo",
+    title: "PEEKABOO",
     collection: "make",
     primaryTheme: "play",
     secondaryThemes: ["question", "keep"],
@@ -195,10 +195,15 @@ export const library: readonly ArchiveEntry[] = [
     status: "published",
     year: 2026,
     summary: "捉迷藏，最后一个人要躲到几时？改编自袁哲生小说《寂寞的游戏》。",
-    tags: ["Film", "Literary adaptation", "Moving image"],
+    cover: "/portfolio/editions/peekaboo/wait.webp",
+    coverKind: "documentary",
+    tags: ["Animation", "Literary adaptation", "Blender", "Interactive film site"],
     portfolioOrder: 4,
     desktopIcon: "/images/projects/icons/mac-1bit/peekaboo.svg",
-    links: [{ label: "GitHub", url: "https://github.com/wongolivia336-a11y/peekaboo" }],
+    links: [
+      { label: "原作放映室", url: "https://peekaboo-dun.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/wongolivia336-a11y/peekaboo" },
+    ],
   },
   {
     id: "zhenru-temple",

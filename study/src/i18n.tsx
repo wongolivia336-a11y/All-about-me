@@ -630,8 +630,8 @@ const projectTextById: Record<string, Record<Language, ProjectText>> = {
     zh: { title: "潮来有信", summary: "家书和家用，同封寄出。我和于亚倩用三张海报画出侨批从南洋回潮汕的路。", worldSummary: "从南洋寄回潮汕的家书和家用。", tags: ["数据叙事", "档案", "地理"] },
   },
   peekaboo: {
-    en: { title: "Peekaboo", summary: "How long does the last child stay in hiding? A film adaptation of Yuan Zhesheng’s 《寂寞的游戏》.", tags: ["Film", "Literary adaptation", "Moving image"] },
-    zh: { title: "Peekaboo", summary: "捉迷藏，最后一个人要躲到几时？改编自袁哲生小说《寂寞的游戏》。", tags: ["影像", "文学转译", "视频"] },
+    en: { title: "PEEKABOO", summary: "How long does the last child stay in hiding? A two-minute animated film inspired by Yuan Zhesheng’s short story 《寂寞的游戏》.", tags: ["Animation", "Literary adaptation", "Blender", "Interactive film site"] },
+    zh: { title: "寂寞的游戏", summary: "捉迷藏，最后一个人要躲到几时？受袁哲生同名小说启发的两分钟独立动画短片。", tags: ["独立动画", "文学改编", "Blender", "交互网页"] },
   },
   "zhenru-temple": {
     en: { title: "Zhenru Temple", summary: "While modelling Zhenru Temple, I couldn’t line up the inside peak with the ridge outside. I went back to the restoration drawings.", tags: ["Architectural history", "Archival research", "3D modeling"] },
@@ -697,6 +697,7 @@ const linkLabels: Record<string, Record<Language, string>> = {
   "报告原型": { en: "Report demo", zh: "报告原型" },
   "邀请函": { en: "Invitation", zh: "邀请函" },
   "打开原型": { en: "Open prototype", zh: "打开原型" },
+  "原作放映室": { en: "Film website", zh: "原作放映室" },
   "打开作品": { en: "View project", zh: "打开作品" },
   "打开研究": { en: "View research", zh: "打开研究" },
 };
