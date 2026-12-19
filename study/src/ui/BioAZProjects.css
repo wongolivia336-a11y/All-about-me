@@ -148,3 +148,18 @@
   .bioaz-projects__tabs { column-gap: 12px; }
   .bioaz-projects__note h2 { margin-top: 10px; }
 }
+.bioaz-projects__links .bioaz-read-case {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  color: #214bb8;
+  font: 630 14px/1.3 var(--font-sans);
+  border: 0;
+  cursor: pointer;
+  /* Allow focus to return as soon as the experience sheet becomes visible. */
+  transition-property: color;
+}
+.bioaz-read-case:hover { text-decoration: underline; text-underline-offset: 4px; }

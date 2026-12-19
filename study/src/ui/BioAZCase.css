@@ -9,7 +9,7 @@
 }
 
 .az-case {
-  --az-blue: #3726ad;
+  --az-blue: #214bb8;
   --az-ink: #17191e;
   --az-muted: #525666;
   --az-line: #d8d9e3;
@@ -80,26 +80,8 @@
   flex-wrap: wrap;
 }
 .az-byline .az-links { margin: 0; }
-.az-case .az-mast #project-detail-title {
-  max-width: none;
-  margin: clamp(12px,1.9cqw,21px) 0 10px;
-  color: var(--az-ink);
-  font: 660 clamp(33px,7.7cqw,77px)/1.03 var(--font-sans);
-  letter-spacing: -.058em;
-  text-wrap: balance;
-}
-.az-mast p {
-  font-size: clamp(17px,2.05cqw,21px);
-  line-height: 1.48;
-  font-weight: 470;
-  color: var(--az-muted);
-  letter-spacing: var(--tracking-subhead);
-}
 .az-entry {
-  background:
-    radial-gradient(ellipse at 92% 100%, #a39af2a3, transparent 58%),
-    radial-gradient(#ffffff27 .75px, transparent 1px) 0 0/15px 15px,
-    #312698;
+  background: #172c52;
   display: grid;
   grid-template-columns: minmax(0,.75fr) minmax(0,1.75fr);
   align-items: center;
@@ -108,7 +90,7 @@
   margin-inline: calc(0px - var(--az-pad));
   padding: clamp(24px,4.3cqw,45px) var(--az-pad);
 }
-.az-entry .az-label { color: #dad8ff; }
+.az-entry .az-label { color: #c0d3fa; }
 .az-entry p { color: #f5f4ff; font-size: 14px; line-height: 1.72; }
 .az-screen { position: relative; min-width: 0; }
 .az-screen figcaption a::after {
@@ -403,7 +385,6 @@
   .az-byline { gap: 3px 12px; }
   .az-sizes > div { flex-direction: column; gap: 8px; text-align: center; }
   .az-byline .az-links { gap: 14px; }
-  .az-case .az-mast #project-detail-title { font-size: clamp(32px,12cqw,53px); }
   .az-label { margin-bottom: 8px; }
   .az-pair { grid-template-columns: minmax(0,1fr); gap: 26px; }
   .az-pair h4 { margin-top: 9px; }

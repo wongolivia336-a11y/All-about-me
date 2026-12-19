@@ -26,7 +26,7 @@ type QuickReadPageProps = {
   onProjectOpen: (entry: ArchiveEntry, origin?: ThemeZoomOrigin) => void;
 };
 
-function ExperiencePage({ language, bioAZProject, onBioAZProjectChange }: { language: "en" | "zh" } & Pick<QuickReadPageProps, "bioAZProject" | "onBioAZProjectChange">) {
+function ExperiencePage({ language, bioAZProject, onBioAZProjectChange, onProjectOpen }: { language: "en" | "zh" } & Pick<QuickReadPageProps, "bioAZProject" | "onBioAZProjectChange" | "onProjectOpen">) {
   const { copy } = useLanguage();
   const [selected, setSelected] = useState(0);
   const [flipped, setFlipped] = useState<number | null>(null);
@@ -59,7 +59,7 @@ function ExperiencePage({ language, bioAZProject, onBioAZProjectChange }: { lang
         <h1 id="quick-read-title" tabIndex={-1}>{zh ? "我在 BioAZ 的实习" : "My internship at BioAZ"}</h1>
       </div>
       <div className="bioaz-study">
-        <BioAZProjects language={language} project={bioAZProject} onSelect={onBioAZProjectChange} />
+        <BioAZProjects language={language} project={bioAZProject} onSelect={onBioAZProjectChange} onOpen={onProjectOpen} />
         <figure className="bioaz-study__badge">
           <ExperienceBadgeScene items={visibleItems} selectedIndex={selected} flippedIndex={flipped} onSelect={selectBadge}
             onFlip={toggleBadge} onFlipBack={() => setFlipped(null)} reducedMotion={reducedMotion} language={language} />
@@ -256,7 +256,7 @@ export function QuickReadPage({ pageId, initialProjectId, educationFolder = "zhe
         <LanguageSwitch className="quick-read-page__language" />
       </header>
 
-      {pageId === "experience" && <ExperiencePage language={language} bioAZProject={bioAZProject} onBioAZProjectChange={onBioAZProjectChange} />}
+      {pageId === "experience" && <ExperiencePage language={language} bioAZProject={bioAZProject} onBioAZProjectChange={onBioAZProjectChange} onProjectOpen={onProjectOpen} />}
       {pageId === "education" && <EducationArchive language={language} initialFolder={educationFolder} />}
       {pageId === "work" && <WorkPage language={language} initialProjectId={initialProjectId} entries={entries} onProjectOpen={onProjectOpen} />}
       <footer className="quick-read-page__footer"><span>FOUR HEARTS · OLIVIA WONG</span><span>{String(pageIndex[pageId]).padStart(2, "0")} / 03</span></footer>

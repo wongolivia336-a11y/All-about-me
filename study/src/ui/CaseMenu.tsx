@@ -5,7 +5,9 @@ import "./CaseMenu.css";
 type Chapter = [selector: string, zh: string, en: string];
 const sections: Partial<Record<string, Chapter[]>> = {
   "bioaz-agent-workbench": [
-    ["", "工作台", "Workbench"], [".az-chapter", "报价与报告", "Quotes & reports"],
+    ["", "概览", "Overview"], ["#bioaz-dmpk", "DMPK 报价", "DMPK quotes"],
+    ["#bioaz-report", "肿瘤报告", "Reports"], ["#bioaz-workbench", "实习记录", "Internship"],
+    ["#bioaz-panels", "面板交互", "Panels"],
     ["#bioaz-qa", "QA 标注", "QA canvas"], ["#bioaz-knowledge", "逐页检索", "Retrieval"],
     ["#bioaz-eval", "自动评测", "Evaluation"], [".az-system", "设计系统", "Design system"],
   ],
