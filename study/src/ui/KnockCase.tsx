@@ -6,7 +6,6 @@ import "./KnockCase.css";
 
 const images = "/portfolio/knock-case/";
 const repo = "https://github.com/wongolivia336-a11y/knockknock";
-const film = repo + "/blob/main/course-materials/knockknock-product-video.mp4";
 const original = repo + "/blob/1f85e1fae00f70db71e305b9c80bdacc88eb11e6/src/main.jsx";
 
 function useCaption() {
@@ -242,7 +241,7 @@ function Gestures() {
     ["knock-hand", t("敲两下", "Knock twice"), t("等程序敲完两下", "Play a fixed pair"), t("自己敲，留住两声的间隔。", "Tap twice, keeping the pause you choose.")],
     ["wait-hourglass", t("等一会儿", "Wait"), t("点「等一会儿」", "Press Wait"), t("手停下来，光往这边挪。", "Pause and watch the light approach.")],
     ["gentle-touch", t("轻轻碰", "Touch"), t("点一次记一次", "Log every touch"), t("按住，让光在手边多停一会儿。", "Hold to keep the glow nearby.")],
-    ["listening-ear", t("听听看", "Listen"), t("听一声预设的回响", "Hear a preset reply"), t("回到手记，重听那天的三声。", "Open the journal to replay all three beats.")],
+    ["listening-ear", t("听听看", "Listen"), t("听一声预设的回响", "Hear a preset reply"), t("光跟着呼吸忽明忽暗，一长一短。", "Light follows two breaths, one long and one short.")],
   ];
   return <section className="kk-inputs">
     <div className="kk-lede">
@@ -329,11 +328,11 @@ function Records() {
   return <section className="kk-records">
     <div className="kk-lede">
       <div>
-        <div className="kk-label">04 / {t("从声纹到小岛", "From sound to shore")}</div>
+        <div className="kk-label">04 / {t("过程稿 · 从声纹到小岛", "Earlier study · From sound to shore")}</div>
         <h3>{t("手机知道多少才好？", "How much should the phone say?")}</h3>
       </div>
-      <p>{t("旧版手机上写着「陪伴型 43%」。方盒还没来得及动，我倒先给它定了性格。后来我只把听得见的事画出来。那两下隔了多久，谁先敲，谁接了最后一拍。至于它是不是在等你，你自己听。",
-        "The first screen said “43% companion.” I’d given the box a personality before it had a chance to move. Now I draw what you can hear. Who started, the length of the pause, who came in last. You decide whether it was waiting for you.")}</p>
+      <p>{t("旧版手机用一串百分比描述性格。方盒还没来得及动，我倒先给它定了性格。后来我只把听得见的事画出来。那两下隔了多久，谁先敲，谁接了最后一拍。至于它是不是在等你，你自己听。",
+        "The first screen assigned percentages to personality traits. I’d given the box a personality before it had a chance to move. Now I draw what you can hear. Who started, the length of the pause, who came in last. You decide whether it was waiting for you.")}</p>
     </div>
     <div role="group" aria-label={t("切换原型截图", "Choose a prototype view")} className="kk-modes">
       {screens.map((screen, i) => <button key={screen.id} type="button" aria-pressed={i === index} onClick={() => select(i)}>
@@ -357,21 +356,168 @@ function Records() {
         <h4>{t("有两声，捎给你。", "Two knocks for you.")}</h4>
         <p>{t("把前两声装进链接，发给朋友。等他有空，打开听一遍，补上一声，再把新链接捎回来。到这儿，方盒才有了一位隔海的邻居。",
           "Send the first two knocks as a link. A friend opens it when they have time, adds a beat and sends a new link back. Now the box has a neighbour across the water.")}</p>
-        <small>{t("手记留在本机浏览器。链接里只有起拍角色和节拍间隔，拿到链接的人都能重放。声音在网页里合成，无需录音。",
-          "The journal stays in this browser. Links carry only the opening role and beat intervals. Anyone with the link can replay them. The page makes the sounds without recording audio.")}</small>
+        <small>{t("手记留在本机浏览器。声音明信片里只有起拍角色和节拍间隔，拿到链接的人都能重放。声音在网页里合成，无需录音。",
+          "The journal stays in this browser. Sound postcards carry only the opening role and beat intervals. Anyone with the link can replay them. The page makes the sounds without recording audio.")}</small>
       </div>
     </div>
   </section>;
 }
 
+function IslandExchange() {
+  const t = useCaption();
+  const [step, select] = useState(0);
+  const pages = [
+    {
+      name: t("把贴纸带上岛", "Place a sticker"),
+      body: t("我把「成长」里的贴纸做成了岛上的小物件。第一次安抚它得到的「掌心」，能放在家门口当路牌。点一下就能放，想挪位置也可以直接拖。",
+        "The first time you comfort the box, you collect a palm sticker. I let it become a sign outside the house. Tap a spot to place it, or drag it to a new one."),
+      pair: [
+        ["growth", t("在成长图鉴里收集「掌心」", "Collect a palm in the album")],
+        ["decor", t("把它放在小屋旁的草坡上", "Place it on the grass by the house")],
+      ],
+    },
+    {
+      name: t("邀请朋友串门", "Invite a visitor"),
+      body: t("发出去的是这一刻的小岛。朋友能碰一碰门口的光团，挑一件礼物，再把来访链接捎回来。坐在身边的朋友接过手机就能玩。",
+        "An invitation carries a snapshot of the island. A visitor can greet the glow, choose a gift and send a visit link back. Friends sitting together can simply pass the phone."),
+      pair: [
+        ["placed", t("岛主发出布置好的小岛", "Share the island as it looks now")],
+        ["giving", t("朋友挑了一盏潮汐灯", "A visitor chooses a tide lamp")],
+      ],
+    },
+    {
+      name: t("留一盏潮汐灯", "Light the shore"),
+      body: t("我把朋友送的灯放在浅滩上，点开「盒子来访」还能找到这次相遇。只有朋友愿意附上自己的小岛时，我才把回访入口放在那条记录里。",
+        "A lamp on the shore recalls a visit. A return route appears in the guestbook only when the visitor chooses to share their own island."),
+      pair: [
+        ["gifts", t("在来访礼物里找到这盏灯", "Find the lamp among gifts")],
+        ["night", t("入夜后，它还在浅滩上发光", "After dark, it shines in the shallows")],
+      ],
+    },
+  ];
+  const active = pages[step]!;
+  return <section className="kk-island-story">
+    <div className="kk-label">05 / {t("个人网页延展 · 群岛与成长", "Personal web study · Islands and growth")}</div>
+    <h3>{t("朋友来过，岛上会留下什么？", "What stays after a visit?")}</h3>
+    <div className="kk-crossing">
+      <div className="kk-route">
+        <div role="group" aria-label={t("查看串门过程", "Explore the visit")}>
+          {pages.map((page,i) => <button key={i} type="button" aria-pressed={i === step} onClick={()=>select(i)}>
+            <small>0{i + 1}</small><span>{page.name}</span><span aria-hidden="true">→</span>
+          </button>)}
+        </div>
+        <p aria-live="polite">{active.body}</p>
+      </div>
+      <div className="kk-island-scenes">
+        {pages.map((page, i) => <div key={i} className="kk-island-pair" aria-hidden={i !== step}>
+          {page.pair.map(([id, caption]) => <figure key={id}>
+            <img src={images + "isle-" + id + ".png"} alt={caption}
+              width={id === "giving" ? 692 : 710} height={id === "giving" ? 1158 : 1368}
+              loading="lazy" decoding="async"/>
+            <figcaption>{caption}</figcaption>
+          </figure>)}
+        </div>)}
+      </div>
+    </div>
+    <small className="kk-island-note">{t("两台设备间的来访需要手动传递链接。邀请只带匿名岛号和装饰位置，名字与相处手记留在本机。",
+      "Visits between devices use links shared by hand. Invitations carry an anonymous island code and decoration positions. Names and journals stay in the browser.")}</small>
+  </section>;
+}
+
+function ConceptFilm() {
+  const t = useCaption();
+  const player = useRef<HTMLVideoElement>(null);
+  const pending = useRef<number | null>(null);
+  const [started, setStarted] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [chapter, setChapter] = useState(-1);
+  const frames = [
+    { time: 24, label: "00:24", note: t("灯笼藏进纸箱", "A lantern inside a carton") },
+    { time: 52, label: "00:52", note: t("光跟着手指靠近", "Light follows a fingertip") },
+    { time: 76, label: "01:16", note: t("用动物联想不同的回应", "Imagining different responses") },
+  ];
+
+  useEffect(() => {
+    const video = player.current;
+    if (!video) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting && !document.fullscreenElement) video.pause();
+    });
+    observer.observe(video);
+    const hide = () => { if (document.hidden) video.pause(); };
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      observer.disconnect();
+      video.pause();
+    };
+  }, []);
+
+  function play(time: number) {
+    const video = player.current;
+    if (!video) return;
+    setStarted(true);
+    setFailed(false);
+    setBlocked(false);
+    if (video.error) video.load();
+    // A chapter can be the first click, before the browser knows the duration.
+    pending.current = video.readyState < 1 ? time : null;
+    if (pending.current === null) video.currentTime = time;
+    void video.play().catch((error: DOMException) => {
+      if (error.name === "NotAllowedError") setBlocked(true);
+      else if (error.name !== "AbortError") setFailed(true);
+    });
+  }
+
+  return <div className="kk-screening">
+    <div className="kk-film">
+      <div className="kk-player">
+        <video ref={player} controls={started && !failed} playsInline preload="none"
+          aria-label={t("KNOCK KNOCK 小组概念短片", "KNOCK KNOCK team concept film")}
+          poster={images + "52.webp"} src={images + "film.mp4"}
+          onLoadedMetadata={event => {
+            if (pending.current !== null) event.currentTarget.currentTime = pending.current;
+            pending.current = null;
+          }}
+          onPlaying={() => { setBlocked(false); setFailed(false); }}
+          onTimeUpdate={event => {
+            const time = event.currentTarget.currentTime;
+            setChapter(frames.filter(frame => frame.time <= time).length - 1);
+          }}
+          onError={() => setFailed(true)}
+        />
+        {(!started || failed) && <button type="button" className="kk-film-start" onClick={() => {
+          play(0);
+          player.current?.focus({ preventScroll: true });
+        }}>
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M5 3.6a1 1 0 0 1 1.5-.87l11 6.4a1 1 0 0 1 0 1.74l-11 6.4A1 1 0 0 1 5 16.4Z"/></svg>
+          {failed ? t("重新加载", "Retry") : t("播放短片", "Play film")}
+        </button>}
+      </div>
+      <div className="kk-strip" role="group" aria-label={t("从片段开始播放", "Play from a scene")}>
+        {frames.map(({ time, label, note }, index) => <button type="button" key={time}
+          title={note} aria-label={t("从 ", "Play from ") + label + " · " + note}
+          aria-current={index === chapter ? "step" : undefined} onClick={() => play(time)}>
+          <img src={images + time + ".webp"} width="852" height="478" loading="lazy" alt=""/>
+          <time dateTime={"PT" + time + "S"}>{label}</time>
+        </button>)}
+      </div>
+    </div>
+    <div className="kk-credit">
+      <span>{t("小组概念短片", "Team concept film")} · 01:40</span>
+      {started ? <button type="button" onClick={() => play(0)}>{t("从头播放", "Play from start")}</button>
+        : <span>{t("点选画面，跳到这一幕", "Select a frame to start there")}</span>}
+    </div>
+    {(failed || blocked) && <p role="status">{failed
+      ? t("短片加载失败，请点重新加载。", "The film couldn’t load. Select Retry.")
+      : t("请在播放器中按播放键继续。", "Press play in the video to continue.")}</p>}
+  </div>;
+}
+
 export function KnockCase({ entry }: { entry: ArchiveEntry }) {
   const t = useCaption();
   const demo = useKnock();
-  const frames = [
-    ["24", t("灯笼藏进纸箱", "A lantern inside a carton")],
-    ["52", t("光跟着手指靠近", "Light follows a fingertip")],
-    ["76", t("用动物联想不同的回应", "Imagining different responses")],
-  ];
   return <article className="kk-case" data-phase={demo.phase}>
     <header className="kk-cover">
       <div className="kk-running">
@@ -405,16 +551,7 @@ export function KnockCase({ entry }: { entry: ArchiveEntry }) {
         <p>{t("在 Robot with Care 课上，我们一直在想，养过一只小动物，后来最想念的是它的模样，还是一起过日子的习惯？短片里，我们把一盏纸灯笼藏进纸箱。猫的迟疑、狗的雀跃，留给光和声音去演。",
           "In Robot with Care, our group wondered what we miss most about a pet. The way it looked, or the little things we did together? In the film we tucked a paper lantern inside a carton. Light and sound played the part of a hesitant cat or an eager dog.")}</p>
       </div>
-      <div className="kk-film">
-        {frames.map(([time, caption]) => <figure key={time}>
-          <img src={images + time + ".webp"} width="852" height="478" loading="lazy" alt={caption}/>
-          <figcaption>{Number(time) < 60 ? "00:" + time : "01:16"}</figcaption>
-        </figure>)}
-      </div>
-      <div className="kk-credit">
-        <span>{t("早期概念短片截帧", "Frames from the concept film")}</span>
-        <a href={film} target="_blank" rel="noreferrer">{t("观看短片", "Watch film")} · 01:40 ↗</a>
-      </div>
+      <ConceptFilm/>
       <div className="kk-revision">
         <figure><img src={images + "hit.webp"} width="800" height="612" loading="lazy" alt={t("早期网页截图，敲击贴纸在方盒旁出现，界面显示「它停了一下」。", "Early web prototype showing the hand beside the box and the message ‘It paused.’")}/></figure>
         <div>
@@ -429,11 +566,12 @@ export function KnockCase({ entry }: { entry: ArchiveEntry }) {
     <ResponseScore demo={demo}/>
     <Gestures/>
     <Records/>
+    <IslandExchange/>
     <footer className="kk-foot">
       <div>Robot with Care<br/>{t("小组概念短片 · 网页交互延展", "Team concept film · Web interaction study")}</div>
       <nav aria-label={t("项目链接", "Project links")}>
         <ProjectLink href={entry.links[0].url} target="_blank" rel="noreferrer">{t("进入原型", "Prototype")} ↗</ProjectLink>
-        <a href={repo + "/tree/feat/knock-echo-island"} target="_blank" rel="noreferrer">{t("新版源码", "Prototype code")} ↗</a>
+        <a href={repo + "/tree/codex/knock-studio"} target="_blank" rel="noreferrer">{t("新版源码", "Prototype code")} ↗</a>
         <a href={entry.links[1].url} target="_blank" rel="noreferrer">GitHub ↗</a>
       </nav>
     </footer>
