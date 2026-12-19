@@ -14,7 +14,7 @@ const sections: Partial<Record<string, Chapter[]>> = {
   "knock-knock": [
     ["", "敲两下", "Knock twice"], [".kk-concept", "课程与造型", "Course & form"],
     [".kk-score", "再见面", "Next time"], [".kk-inputs", "手势取舍", "Gestures"],
-    [".kk-records", "声纹与捎信", "Rhythm & mail"],
+    [".kk-records", "声纹与捎信", "Rhythm & mail"], [".kk-island-story", "群岛与成长", "Islands & growth"],
   ],
   peekaboo: [
     ["", "放映", "Screening"], [".pb-book", "两局捉迷藏", "Two rounds"],
