@@ -1,7 +1,9 @@
 import type { ArchiveEntry } from "../data/library";
 import { projectText, useLanguage } from "../i18n";
 import { ProjectLink } from "./ProjectLink";
+import { BioAZRedesign, CaseOpening, bioazPdf } from "./BioAZRedesign";
 import "./BioAZCase.css";
+import "./BioAZRedesign.css";
 
 const assets = "/portfolio/bioaz-case/";
 
@@ -15,7 +17,7 @@ function Screen({ name, alt, caption, zoom }: {
   return (
     <figure className={"az-screen az-screen--" + name}>
       <span className="az-frame">
-        <img src={src} alt={alt} width="2880" height="1800" loading={name === "space" ? "eager" : "lazy"} />
+        <img src={src} alt={alt} width="2880" height="1800" loading="lazy" />
       </span>
       <figcaption>
         <span>{caption}</span>
@@ -86,7 +88,7 @@ export function BioAZCase({ entry }: { entry: ArchiveEntry }) {
   function links(...labels: string[]) {
     return entry.links.map(({ label, url }, index) => labels.includes(label) && (
       <ProjectLink key={url} href={url} target="_blank" rel="noopener noreferrer">
-        {project.links[index]} <span aria-hidden="true">↗</span>
+        {label === "打开原型" ? t("公开原型", "Public demo") : project.links[index]} <span aria-hidden="true">↗</span>
       </ProjectLink>
     ));
   }
@@ -95,17 +97,19 @@ export function BioAZCase({ entry }: { entry: ArchiveEntry }) {
     <article className="az-case">
       <header className="az-mast">
         <div className="az-byline">
-          <span><img src={assets + "symbol.svg"} width="22" height="22" alt="" />{entry.year} / {t("AI 产品设计实习", "AI product design internship")}</span>
-          <div className="az-links">{links("打开原型", "GitHub")}</div>
+          <span><img src={assets + "symbol.svg"} width="22" height="22" alt="" />{entry.year} / {t("产品设计实习 · 个人重构", "Internship · Redesign")}</span>
+          <div className="az-links">
+            <a href={bioazPdf} target="_blank" rel="noopener noreferrer">{t("完整案例 PDF", "PDF · Chinese")} <span aria-hidden="true">↗</span></a>
+            {links("打开原型", "GitHub")}
+          </div>
         </div>
-        <h2 id="project-detail-title">{project.title}</h2>
-        <p>{t("同一项研究交给了几位「数字同事」，材料该留在哪儿？",
-          "When several AI assistants work on one study, where should the files live?")}</p>
+        <CaseOpening zh={zh} />
       </header>
+      <BioAZRedesign zh={zh} />
 
-      <section className="az-entry" id="bioaz-workbench">
+      <section className="az-entry" id="bioaz-workbench" tabIndex={-1}>
         <div>
-          <span className="az-label">01 / {t("工作台入口", "Workspace")}</span>
+          <span className="az-label">{t("实习记录 / 公开原型", "Internship notes / public prototype")}</span>
           <h3>{t("先找到项目", "Start with the study")}</h3>
           <p>{t("最初，每位助手都有自己的工作区。要接手一份报告，我得先知道同事上次找了谁。",
             "Each assistant originally had a separate workspace. To pick up a report, I had to know which assistant my colleague had used.")}</p>
@@ -117,17 +121,17 @@ export function BioAZCase({ entry }: { entry: ArchiveEntry }) {
           caption={t("项目空间 · 公开演示，模拟数据", "Project space · prototype with sample data")} />
       </section>
 
-      <section className="az-chapter">
+      <section className="az-chapter" id="bioaz-panels">
         <header className="az-head">
           <div>
-            <span className="az-label">02 / {t("任务与面板", "Tasks and panels")}</span>
+            <span className="az-label">{t("任务与面板", "Tasks and panels")}</span>
             <h3>{t("同一个右栏，为什么一开一关？", "When should the side panel open?")}</h3>
           </div>
           <p>{t("我把报价和写报告并排看。报价从第一句话起就有参数要核对，报告却要等初稿出来，右边才有东西可读。",
             "A quote has inputs to check from the first message. A report has little to show alongside the conversation until a draft exists.")}</p>
         </header>
         <div className="az-pair">
-          <div id="bioaz-dmpk">
+          <div>
             <Screen name="parameters" zoom={zoom}
               alt={t("DMPK 参数收集面板与输入材料并排，分组中可以看到待填项", "DMPK parameters and their source material side by side, including incomplete fields")}
               caption={t("DMPK 报价 · 右栏展开", "DMPK quote · panel open")} />
@@ -136,7 +140,7 @@ export function BioAZCase({ entry }: { entry: ArchiveEntry }) {
               "If a client circles one line, sales needs to work backwards. I grouped the inputs in the same order as the charges. The model reads and explains them, pricing rules determine the amount, and people confirm missing information.")}</p>
             <div className="az-links">{links("报价源码")}</div>
           </div>
-          <div id="bioaz-report">
+          <div>
             <Screen name="report" zoom={zoom}
               alt={t("肿瘤报告会话等待上传方案与数据，右栏尚未打开", "The oncology report workspace awaits a protocol and data, with the side panel closed")}
               caption={t("肿瘤报告 · 右栏收起", "Oncology report · panel closed")} />
@@ -172,7 +176,7 @@ export function BioAZCase({ entry }: { entry: ArchiveEntry }) {
       <section className="az-chapter" id="bioaz-qa">
         <header className="az-head">
           <div>
-            <span className="az-label">03 / {t("QA 画布审核", "QA review canvas")}</span>
+            <span className="az-label">{t("QA 画布审核", "QA review canvas")}</span>
             <h3>{t("「这里再核对一下」", "“Check this again.”")}</h3>
           </div>
           <p>{t("隔几天再打开报告，「这里」是哪儿？我们把批注放回原页，选中有疑问的文字，意见就带上了引文和位置。纸面页码也可能出错，所以要同时保留版本、文档页和纸面标注。",
@@ -189,7 +193,7 @@ export function BioAZCase({ entry }: { entry: ArchiveEntry }) {
       <section className="az-chapter" id="bioaz-knowledge">
         <header className="az-head">
           <div>
-            <span className="az-label">04 / {t("知识库检索", "Knowledge base")}</span>
+            <span className="az-label">{t("知识库检索", "Knowledge base")}</span>
             <h3>{t("从一架书里找出一页", "From a shelf to a page")}</h3>
           </div>
           <p>{t("去图书馆找资料，我会先挑书，再翻目录。知识库也这样查。jev 先筛书，系统顺着目录找到相关章节，再把每一页和原问题配对，交给 jev 逐页评相关性。系统选出得分靠前的几页，细读后再作答。",
@@ -198,7 +202,7 @@ export function BioAZCase({ entry }: { entry: ArchiveEntry }) {
         <Retrieval zh={zh} />
         <div className="az-eval" id="bioaz-eval">
           <div>
-            <span className="az-label">05 / Benchmark &amp; Evals</span>
+            <span className="az-label">Benchmark &amp; Evals</span>
             <h3>{t("答对了，却引错了页呢？", "Right answer, wrong page?")}</h3>
             <p>{t("团队用自动化评测反复跑同一套基准题。相关性高，只说明这一页值得读。如果由我给这道题打分，我会把「找对页」「原文能支持」「结论正确」拆开判。",
               "Our team ran automated evaluations against a fixed benchmark. Relevance tells us what to read. I’d score three things separately when writing a test — finding the page, grounding the answer in the text and getting the conclusion right.")}</p>
@@ -228,7 +232,7 @@ export function BioAZCase({ entry }: { entry: ArchiveEntry }) {
       <section className="az-chapter az-system">
         <header className="az-head">
           <div>
-            <span className="az-label">06 / {t("设计系统", "Design system")}</span>
+            <span className="az-label">{t("设计系统", "Design system")}</span>
             <h3>{t("一次悬停，整张卡片都动了", "A card that jumped on hover")}</h3>
           </div>
           <p>{t("鼠标移上去，卡片会把旁边的按钮挤开。翻到工作台的设计记录才发现，业务模块给卡片四边各加了 4 px 内边距。这个细节让我重新看了一遍，哪些样式该留给模块改？",
@@ -266,8 +270,8 @@ export function BioAZCase({ entry }: { entry: ArchiveEntry }) {
         </div>
       </section>
       <footer className="az-foot">
-        <p>{t("我参与了 BioAZ 工作台、报价与报告助手、知识库、QA 和自动化评测的产品设计。截图取自 2026 年 9 月的公开原型，使用模拟数据。",
-          "I contributed to the workbench, quoting and reporting assistants, knowledge retrieval, QA and automated evaluations. Screens are from the September 2026 public prototype and use mock data.")}</p>
+        <p>{t("我参与了 BioAZ 工作台、报价与报告助手、知识库、QA 和自动化评测的产品设计。实习记录里的截图来自 2026 年 9 月的公开原型。开篇 V2 是实习后个人重构，使用模拟数据，开发与走查有 Codex 辅助。",
+          "I contributed to the workbench, quoting and reporting assistants, knowledge retrieval, QA and automated evaluations. The internship notes show the September 2026 public prototype. I revisited it independently after the internship with sample data, using Codex to help implement and test V2.")}</p>
         <div className="az-links">
           {repo && <a href={repo + "/blob/main/modules/qa-review/reviewData.ts"} target="_blank" rel="noopener noreferrer">{t("QA 示例数据", "QA sample data")} <span aria-hidden="true">↗</span></a>}
           {links("邀请函")}

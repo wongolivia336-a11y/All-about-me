@@ -1,6 +1,6 @@
 import { ProjectLink } from "./ProjectLink";
 import { useId } from "react";
-import { library } from "../data/library";
+import { library, type ArchiveEntry } from "../data/library";
 import { tactileFeedback } from "../interaction/tactile";
 import { cases, type BioAZProjectId } from "./bioazCases";
 import "./BioAZProjects.css";
@@ -28,10 +28,11 @@ function LibraryPath({ zh }: { zh: boolean }) {
   );
 }
 
-export function BioAZProjects({ language, project, onSelect }: {
+export function BioAZProjects({ language, project, onSelect, onOpen }: {
   language: "zh" | "en";
   project: BioAZProjectId;
   onSelect: (id: BioAZProjectId) => void;
+  onOpen: (entry: ArchiveEntry, origin: { x: number; y: number }) => void;
 }) {
   const group = useId();
   const zh = language === "zh";
@@ -68,8 +69,16 @@ export function BioAZProjects({ language, project, onSelect }: {
         <p>{note.context}</p>
         {active.id === "knowledge" && <LibraryPath zh={zh} />}
         <p>{note.decision}</p>
-        {active.links.length > 0 && (
-          <div className="bioaz-projects__links">
+        <div className="bioaz-projects__links">
+            {workbench && <button type="button" className="bioaz-read-case"
+              data-project-entry={workbench.id} data-project-context="quick-read"
+              onClick={event => {
+                event.currentTarget.focus({ preventScroll: true });
+                const rect = event.currentTarget.getBoundingClientRect();
+                onOpen(workbench, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+              }}>
+              {zh ? "阅读完整案例" : "Read the case study"} <span aria-hidden="true">→</span>
+            </button>}
             {active.links.map(link => {
               const url = workbench?.links.find(item => item.label === link.label)?.url;
               return url && (
@@ -78,8 +87,7 @@ export function BioAZProjects({ language, project, onSelect }: {
                 </ProjectLink>
               );
             })}
-          </div>
-        )}
+        </div>
       </article>
     </div>
   );
